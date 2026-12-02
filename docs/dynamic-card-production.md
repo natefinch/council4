@@ -175,7 +175,13 @@ the current review-fix budget, and normal PR/CI landing gates still apply.
 Validation-failed units without a final review retain a JSON `null` verdict in
 the durable resume checkpoint; this means no review has approved the work.
 Conflicts with current main are handled by the integration repair described
-below. Card units cannot be resumed because their queue claim would need to be
+below. If the resulting patch is empty, the independent reviewer maps the
+task's acceptance behavior and every retained finding to named behavioral
+tests on that main revision. The coordinator reruns those tests uncached.
+Only a complete set of observed passes on unchanged main earns `already_supported`;
+missing, skipped or failing scenarios leave the unit `blocked`. Neither outcome
+opens a PR or closes an issue. An empty fresh submission is still an error.
+Card units cannot be resumed because their queue claim would need to be
 re-established. `maxTasks` must cover every resumed unit; any remaining units
 select work normally. This explicit recovery does not resume or modify the
 old run, or bypass its workflow-revision guard.
