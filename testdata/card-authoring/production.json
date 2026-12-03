@@ -2436,6 +2436,34 @@
     "oracle_text_sha256": "2cd748be4182fd5924ba03aea3f77241cf914624c59febc825aff65bdd01044a",
     "revision": "c3fbee7a-7e73-43cf-bc39-ccb1c63bf837",
     "rulings_uri": "https://api.scryfall.com/cards/c3fbee7a-7e73-43cf-bc39-ccb1c63bf837/rulings"
+   },
+   {
+    "name": "Twisted Image",
+    "oracle_id": "4a40cee1-fc09-4f97-aef8-440778d8c0ca",
+    "oracle_text_sha256": "fbdea7910f625380148aa620e80e0635abfae282b4a9700d6beda18da5f59723",
+    "revision": "60c38f83-32af-4819-b259-a986860f484a",
+    "rulings_uri": "https://api.scryfall.com/cards/60c38f83-32af-4819-b259-a986860f484a/rulings"
+   },
+   {
+    "name": "Inside Out",
+    "oracle_id": "623d9db1-a3af-4a1c-9643-975de364e073",
+    "oracle_text_sha256": "fbdea7910f625380148aa620e80e0635abfae282b4a9700d6beda18da5f59723",
+    "revision": "a51180ee-8677-4d5a-9685-3861c67a1d1f",
+    "rulings_uri": "https://api.scryfall.com/cards/a51180ee-8677-4d5a-9685-3861c67a1d1f/rulings"
+   },
+   {
+    "name": "Transmutation",
+    "oracle_id": "72a75113-4ddf-460d-8d9b-03931c2788da",
+    "oracle_text_sha256": "6e52135956c37bcc74234d8e3b4801ecd36c4b3664a1fb6a3f1cc7650145828c",
+    "revision": "e2d90519-68f8-43ab-902a-0fed0f526488",
+    "rulings_uri": "https://api.scryfall.com/cards/e2d90519-68f8-43ab-902a-0fed0f526488/rulings"
+   },
+   {
+    "name": "About Face",
+    "oracle_id": "8a810017-06ac-4824-bc2f-a7d303d58ad7",
+    "oracle_text_sha256": "6e52135956c37bcc74234d8e3b4801ecd36c4b3664a1fb6a3f1cc7650145828c",
+    "revision": "85e71828-095b-4729-ab11-c6c39ba29aab",
+    "rulings_uri": "https://api.scryfall.com/cards/85e71828-095b-4729-ab11-c6c39ba29aab/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10542,6 +10570,22 @@
     "ordinary activated-ability mana costs and payment"
    ],
    "review": "Capability fit only (not source review): mtg/game/ability_body.go defines ActivatedAbility.ActivateOnlyOnce; mtg/rules/actions_activation.go records the per-object use; mtg/game/primitive.go defines game.AddCounter. The author must complete the required per-card Oracle/rulings and verified Comprehensive Rules review."
+  },
+  {
+   "id": "switch-power-toughness-20261203",
+   "family": "switch-power-toughness-until-end-of-turn",
+   "oracle_ids": [
+    "8a810017-06ac-4824-bc2f-a7d303d58ad7",
+    "623d9db1-a3af-4a1c-9643-975de364e073",
+    "72a75113-4ddf-460d-8d9b-03931c2788da",
+    "4a40cee1-fc09-4f97-aef8-440778d8c0ca"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.ApplyContinuous",
+    "game.LayerPowerToughnessSwitch"
+   ],
+   "review": "Capability-fit checked against game.ApplyContinuous and game.LayerPowerToughnessSwitch; prior art: mtg/cards/w/windreaver.go and layer-order scenario mtg/rules/continuous_property_test.go. Card source and rules review remain for the author."
   }
  ],
  "records": [
@@ -118343,8 +118387,10 @@
    "oracle_id": "4a40cee1-fc09-4f97-aef8-440778d8c0ca",
    "revision": "60c38f83-32af-4819-b259-a986860f484a",
    "name": "Twisted Image",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "switch-power-toughness-until-end-of-turn",
+   "batch": "switch-power-toughness-20261203",
+   "evidence": "mtg/rules/switch_power_toughness_test.go: TestTwistedImageSwitchesAndDraws"
   },
   {
    "oracle_id": "4a430fa3-e693-424b-9981-d7d8193445e3",
@@ -138541,8 +138587,10 @@
    "oracle_id": "623d9db1-a3af-4a1c-9643-975de364e073",
    "revision": "a51180ee-8677-4d5a-9685-3861c67a1d1f",
    "name": "Inside Out",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "switch-power-toughness-until-end-of-turn",
+   "batch": "switch-power-toughness-20261203",
+   "evidence": "mtg/rules/switch_power_toughness_test.go: TestInsideOutSwitchesAndDraws"
   },
   {
    "oracle_id": "623e261c-d4b9-4dea-930d-e0573a1deaee",
@@ -152856,8 +152904,10 @@
    "oracle_id": "72a75113-4ddf-460d-8d9b-03931c2788da",
    "revision": "e2d90519-68f8-43ab-902a-0fed0f526488",
    "name": "Transmutation",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "switch-power-toughness-until-end-of-turn",
+   "batch": "switch-power-toughness-20261203",
+   "evidence": "mtg/rules/switch_power_toughness_test.go: TestTransmutationSwitchesTargetCreaturePowerAndToughness"
   },
   {
    "oracle_id": "72a7faa0-cb0c-4841-84f3-e340b19fe045",
@@ -173302,8 +173352,10 @@
    "oracle_id": "8a810017-06ac-4824-bc2f-a7d303d58ad7",
    "revision": "85e71828-095b-4729-ab11-c6c39ba29aab",
    "name": "About Face",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "switch-power-toughness-until-end-of-turn",
+   "batch": "switch-power-toughness-20261203",
+   "evidence": "mtg/rules/switch_power_toughness_test.go: TestAboutFaceSwitchesTargetCreaturePowerAndToughness"
   },
   {
    "oracle_id": "8a825e4c-4a87-4b8d-84f7-3e50b896d7cb",
