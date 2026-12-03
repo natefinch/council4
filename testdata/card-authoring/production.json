@@ -2492,6 +2492,13 @@
     "oracle_text_sha256": "ecfadf987f628bd512ac426449df78e177809ae64462c2617657dc6ce8617ab1",
     "revision": "5b3c5144-7e15-46c6-b819-d729ecb30bb1",
     "rulings_uri": "https://api.scryfall.com/cards/5b3c5144-7e15-46c6-b819-d729ecb30bb1/rulings"
+   },
+   {
+    "name": "Palace Guard",
+    "oracle_id": "5c92f375-ae6a-4be5-a499-ab87d6bdc49b",
+    "oracle_text_sha256": "1d8dc2be37680fe5777777f0d23bcd48ea3c45594df3844508d1f1f39b37b1be",
+    "revision": "51e73c28-bf82-413e-bec2-adbb52fa6993",
+    "rulings_uri": "https://api.scryfall.com/cards/51e73c28-bf82-413e-bec2-adbb52fa6993/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10662,6 +10669,18 @@
     "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
    ],
    "review": "Card Krosan Reclamation, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
+  },
+  {
+   "id": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-10",
+   "family": "card-followup",
+   "oracle_ids": [
+    "5c92f375-ae6a-4be5-a499-ab87d6bdc49b"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected Palace Guard, after paying {2}{W}, to block any number of otherwise legal attackers. The Engine models only one plus a fixed AdditionalBlockCount; the retained three-attacker probe was rejected."
+   ],
+   "review": "Card Palace Guard, checked Engine result for #4120 on fbea12d22eb4378b320ffce9ae1d3f41d64abceb: Added RuleEffectCanBlockAnyNumber to declaration validation, generated blocker actions, and staged choices. It removes only the numerical limit. Palace Guard remains unregistered.\nOn unchanged main b5f6f1dee, go test -overlay \"$PWD/.cardwork/palace_guard_overlay.json\" ./mtg/rules -run '^TestPalaceGuardUnboundedBlockProbe$' -count=1 -v reproduced the three-block rejection.\ngo test ./mtg/game ./mtg/rules -run '^(TestRuleEffectKindValid|TestPalaceGuardUnboundedBlockerCapacity)$' -count=1 -v passed. The fixture paid {2}{W}, blocked three ground attackers, rejected the flyer, and satisfied all three staged requirements alongside a finite grant.\ngo test ./mtg/game ./mtg/rules -count=1 and git diff --check passed."
   }
  ],
  "records": [
@@ -133810,8 +133829,10 @@
    "oracle_id": "5c92f375-ae6a-4be5-a499-ab87d6bdc49b",
    "revision": "51e73c28-bf82-413e-bec2-adbb52fa6993",
    "name": "Palace Guard",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-10",
+   "evidence": "mtg/rules/palace_guard_test.go: TestPalaceGuardPaysManaThenBlocksAnyNumber; printing 51e73c28-bf82-413e-bec2-adbb52fa6993; CR 2026-11-06 506.1, 509.1a-c, 509.1g-h"
   },
   {
    "oracle_id": "5c93ec85-f87f-4121-9fbf-61fd598d1e65",
