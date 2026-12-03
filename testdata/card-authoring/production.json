@@ -2464,6 +2464,13 @@
     "oracle_text_sha256": "6e52135956c37bcc74234d8e3b4801ecd36c4b3664a1fb6a3f1cc7650145828c",
     "revision": "85e71828-095b-4729-ab11-c6c39ba29aab",
     "rulings_uri": "https://api.scryfall.com/cards/85e71828-095b-4729-ab11-c6c39ba29aab/rulings"
+   },
+   {
+    "name": "Dwell on the Past",
+    "oracle_id": "08f361c5-bcb5-4a9b-9610-70609cdc047f",
+    "oracle_text_sha256": "3c0196004156bf11d770aeca642cb1c3bcbea5e54246d2a9b920ce2ca9b23f04",
+    "revision": "77ac905a-839b-4fb5-8c17-7fd6c2c0c492",
+    "rulings_uri": "https://api.scryfall.com/cards/77ac905a-839b-4fb5-8c17-7fd6c2c0c492/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10586,6 +10593,18 @@
     "game.LayerPowerToughnessSwitch"
    ],
    "review": "Capability-fit checked against game.ApplyContinuous and game.LayerPowerToughnessSwitch; prior art: mtg/cards/w/windreaver.go and layer-order scenario mtg/rules/continuous_property_test.go. Card source and rules review remain for the author."
+  },
+  {
+   "id": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-4",
+   "family": "card-followup",
+   "oracle_ids": [
+    "08f361c5-bcb5-4a9b-9610-70609cdc047f"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
+   ],
+   "review": "Card Dwell on the Past, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
   }
  ],
  "records": [
@@ -62827,8 +62846,10 @@
    "oracle_id": "08f361c5-bcb5-4a9b-9610-70609cdc047f",
    "revision": "77ac905a-839b-4fb5-8c17-7fd6c2c0c492",
    "name": "Dwell on the Past",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-4",
+   "evidence": "mtg/rules/dwell_on_the_past_test.go: TestDwellOnThePastShufflesTargetedPlayersChosenGraveyardCards; printing 77ac905a-839b-4fb5-8c17-7fd6c2c0c492; Scryfall rulings retrieved 2026-12-03: empty; CR 2026-09-25 115.1a, 601.2c, 608.2b, 404.1-2, 701.24a,d"
   },
   {
    "oracle_id": "08fa1bee-cedf-4a29-9b02-cbdcc0926f8f",
