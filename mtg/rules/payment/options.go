@@ -164,6 +164,12 @@ func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *gam
 				continue
 			}
 			permission = SpellCastPermissionHarmonize
+		case isMayhemAlternative(alternative):
+			if sourceZone != zone.Graveyard || !alternative.ManaCost.Exists ||
+				!slices.Contains(permissions, SpellCastPermissionMayhem) {
+				continue
+			}
+			permission = SpellCastPermissionMayhem
 		case canCastWithSneak && alternative.Mechanic == cost.AlternativeMechanicSneak:
 			permission = SpellCastPermissionSneak
 		default:
@@ -238,6 +244,10 @@ func spellCostOptionsForRequest(s State, req SpellRequest) []spellCostOption {
 
 func isHarmonizeAlternative(alternative cost.Alternative) bool {
 	return alternative.Mechanic == cost.AlternativeMechanicHarmonize
+}
+
+func isMayhemAlternative(alternative cost.Alternative) bool {
+	return alternative.Mechanic == cost.AlternativeMechanicMayhem
 }
 
 // Replicate adds mana to every otherwise available cost option, not another
@@ -506,8 +516,8 @@ func spellCostOptionsForRequestWithoutModes(s State, req SpellRequest) []spellCo
 		return nil
 	}
 	alternative := req.Alternative.Val
-	if isHarmonizeAlternative(alternative) {
-		return nil // Only the card's own graveyard route supplies Harmonize.
+	if isHarmonizeAlternative(alternative) || isMayhemAlternative(alternative) {
+		return nil // These alternatives must use the card's own graveyard route.
 	}
 	sneak := alternative.Mechanic == cost.AlternativeMechanicSneak
 	if !alternativeCostConditionSatisfied(s, req.PlayerID, alternative) || !req.Sneak.allows(sneak) {
@@ -621,7 +631,8 @@ func escalateModeManaCost(card *game.CardDef, chosenModes []int) cost.Mana {
 func firstNormalPermission(permissions []SpellCastPermission) (SpellCastPermission, bool) {
 	for _, permission := range permissions {
 		switch permission {
-		case SpellCastPermissionFlashback, SpellCastPermissionEscape, SpellCastPermissionSneak, SpellCastPermissionHarmonize:
+		case SpellCastPermissionFlashback, SpellCastPermissionEscape, SpellCastPermissionSneak,
+			SpellCastPermissionHarmonize, SpellCastPermissionMayhem:
 		default:
 			return permission, true
 		}

@@ -1701,6 +1701,9 @@ func independentCastPermissions(g *game.Game, playerID game.PlayerID, cardID id.
 	}) {
 		permissions = append(permissions, payment.SpellCastPermissionHarmonize)
 	}
+	if cardOK && mayhemCastPermitted(g, playerID, card, cardFaceOrDefault(card, face)) {
+		permissions = append(permissions, payment.SpellCastPermissionMayhem)
+	}
 	if face == game.FaceFront && cardOK &&
 		!slices.Contains(permissions, payment.SpellCastPermissionEscape) &&
 		slices.ContainsFunc(grantedGraveyardCastAlternatives(g, playerID, cardFaceOrDefault(card, game.FaceFront)), func(alternative cost.Alternative) bool {

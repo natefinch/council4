@@ -394,7 +394,15 @@ const (
 	// AlternativeMechanicHarmonize grants a graveyard cast with an optional
 	// creature tap and a generic reduction based on that creature (CR 702.180).
 	AlternativeMechanicHarmonize
+	// AlternativeMechanicMayhem grants a graveyard cast for the stated cost
+	// if the caster discarded that card this turn (CR 702.187b).
+	AlternativeMechanicMayhem
 )
+
+// MayhemAlternative declares the costed Mayhem graveyard casting permission.
+func MayhemAlternative(manaCost Mana) Alternative {
+	return Alternative{Label: "Mayhem", ManaCost: opt.Val(manaCost), Mechanic: AlternativeMechanicMayhem}
+}
 
 // HarmonizeAlternative declares the graveyard alternative cost (CR 702.180).
 // The caster chooses whether and which creature to tap when announcing it.
