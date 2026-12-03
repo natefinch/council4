@@ -2485,6 +2485,13 @@
     "oracle_text_sha256": "3c0196004156bf11d770aeca642cb1c3bcbea5e54246d2a9b920ce2ca9b23f04",
     "revision": "4faef057-8734-442b-a213-c309c219cdee",
     "rulings_uri": "https://api.scryfall.com/cards/4faef057-8734-442b-a213-c309c219cdee/rulings"
+   },
+   {
+    "name": "Krosan Reclamation",
+    "oracle_id": "e69252a6-8c27-4af9-8cbe-11eb416a6a46",
+    "oracle_text_sha256": "ecfadf987f628bd512ac426449df78e177809ae64462c2617657dc6ce8617ab1",
+    "revision": "5b3c5144-7e15-46c6-b819-d729ecb30bb1",
+    "rulings_uri": "https://api.scryfall.com/cards/5b3c5144-7e15-46c6-b819-d729ecb30bb1/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10643,6 +10650,18 @@
     "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
    ],
    "review": "Card Stream of Consciousness, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
+  },
+  {
+   "id": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-7",
+   "family": "card-followup",
+   "oracle_ids": [
+    "e69252a6-8c27-4af9-8cbe-11eb416a6a46"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
+   ],
+   "review": "Card Krosan Reclamation, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
   }
  ],
  "records": [
@@ -251152,8 +251171,10 @@
    "oracle_id": "e69252a6-8c27-4af9-8cbe-11eb416a6a46",
    "revision": "5b3c5144-7e15-46c6-b819-d729ecb30bb1",
    "name": "Krosan Reclamation",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-7",
+   "evidence": "mtg/rules/krosan_reclamation_test.go: TestKrosanReclamationUsesManaAndFlashbackPaths; printing 5b3c5144-7e15-46c6-b819-d729ecb30bb1; Scryfall rulings retrieved 2026-12-03: six WotC rulings; CR 2026-11-06 115.1a, 400.1-3, 404.1-2, 601.2b,c,f-h, 608.2b, 701.24a,d, 702.34a"
   },
   {
    "oracle_id": "e69279f6-50a1-4db5-83be-30a2ea7fc6a9",
