@@ -27,9 +27,11 @@ type conditionContext struct {
 // conditionParametersNegative reports whether any numeric condition parameter is
 // negative, which is structurally invalid and must fail closed.
 func conditionParametersNegative(cond *game.Condition) bool {
-	for _, agg := range cond.Aggregates {
-		if agg.Value < 0 {
-			return true
+	for _, comparisons := range [][]game.AggregateComparison{cond.Aggregates, cond.AnyAggregates} {
+		for _, agg := range comparisons {
+			if agg.Value < 0 {
+				return true
+			}
 		}
 	}
 	return cond.AnyPlayerLifeAtMost < 0 ||
@@ -156,20 +158,48 @@ func aggregateValue(g *game.Game, ctx conditionContext, kind game.AggregateKind)
 	return 0, false
 }
 
-// aggregateComparisonThreshold resolves the value an aggregate comparison is
-// compared against. It is the comparison's fixed Value unless ValueAmount
-// supplies a resolution-time dynamic amount (CR 608.2c), in which case the
-// amount is evaluated against the condition's resolving stack object and
-// controller. A dynamic threshold that cannot be evaluated because the context
-// carries no resolving stack object fails the comparison closed.
 func aggregateComparisonThreshold(g *game.Game, ctx conditionContext, agg game.AggregateComparison) (int, bool) {
 	if !agg.ValueAmount.Exists {
 		return agg.Value, true
 	}
+	amount := agg.ValueAmount.Val
+	if amount.Player == nil && amount.Object.Kind() == game.ObjectReferenceSourcePermanent &&
+		(amount.Kind == game.DynamicAmountObjectPower || amount.Kind == game.DynamicAmountObjectToughness) {
+		// Compare signed characteristics of the current source, not a resolution
+		// quantity (which may floor negative power at zero) or a past snapshot.
+		source := ctx.source
+		if source == nil {
+			sourceID := ctx.sourceObjectID
+			if sourceID == 0 && ctx.obj != nil {
+				sourceID = ctx.obj.SourceID
+			}
+			source, _ = permanentByObjectID(g, sourceID)
+		}
+		if !activeBattlefieldPermanent(source) {
+			return 0, false
+		}
+		values := permanentValuesForCondition(g, source, ctx)
+		if !slices.Contains(values.types, types.Creature) {
+			return 0, false
+		}
+		if amount.Kind == game.DynamicAmountObjectPower {
+			return scaleDynamicAmount(values.power, amount), values.powerOK
+		}
+		return scaleDynamicAmount(values.toughness, amount), values.toughnessOK
+	}
 	if ctx.obj == nil {
 		return 0, false
 	}
-	return dynamicAmountValue(g, ctx.obj, ctx.controller, agg.ValueAmount.Val), true
+	return dynamicAmountValue(g, ctx.obj, ctx.controller, amount), true
+}
+
+func aggregateComparisonMatches(g *game.Game, ctx conditionContext, agg game.AggregateComparison) bool {
+	value, ok := aggregateComparisonValue(g, ctx, agg)
+	if !ok {
+		return false
+	}
+	threshold, ok := aggregateComparisonThreshold(g, ctx, agg)
+	return ok && compare.Int{Op: agg.Op, Value: threshold}.Matches(value)
 }
 
 // aggregateComparisonValue evaluates the quantity a comparison measures. Most
@@ -211,9 +241,12 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		matches = matches && controllerControlsMatchingSelection(g, ctx, cond.ControlsMatching.Val)
 	}
 	for _, agg := range cond.Aggregates {
-		value, ok := aggregateComparisonValue(g, ctx, agg)
-		threshold, thresholdOK := aggregateComparisonThreshold(g, ctx, agg)
-		matches = matches && ok && thresholdOK && compare.Int{Op: agg.Op, Value: threshold}.Matches(value)
+		matches = matches && aggregateComparisonMatches(g, ctx, agg)
+	}
+	if len(cond.AnyAggregates) != 0 {
+		matches = matches && slices.ContainsFunc(cond.AnyAggregates, func(agg game.AggregateComparison) bool {
+			return aggregateComparisonMatches(g, ctx, agg)
+		})
 	}
 	if cond.AnyOpponentPoisonAtLeast > 0 {
 		matches = matches && anyOpponentPoisonAtLeast(g, ctx.controller, cond.AnyOpponentPoisonAtLeast)

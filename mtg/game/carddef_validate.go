@@ -2546,11 +2546,8 @@ func (v *cardDefValidator) validateTargetIndex(faceName, path string, targetInde
 }
 
 func (v *cardDefValidator) validateCondition(faceName, path string, condition *Condition, targets []TargetSpec) {
-	for i := range condition.Aggregates {
-		if condition.Aggregates[i].Value < 0 {
-			v.add(faceName, appendPath(path, fmt.Sprintf("Aggregates[%d].Value", i)), CardDefIssueInvalidCondition, "aggregate threshold cannot be negative")
-		}
-	}
+	v.validateAggregateThresholds(faceName, appendPath(path, "Aggregates"), condition.Aggregates)
+	v.validateAggregateThresholds(faceName, appendPath(path, "AnyAggregates"), condition.AnyAggregates)
 	if condition.AnyPlayerLifeAtMost < 0 {
 		v.add(faceName, appendPath(path, "AnyPlayerLifeAtMost"), CardDefIssueInvalidCondition, "life threshold cannot be negative")
 	}
@@ -2615,6 +2612,14 @@ func (v *cardDefValidator) validateCondition(faceName, path string, condition *C
 	}
 	if condition.SpellSameColorManaSpentAtLeast < 0 {
 		v.add(faceName, appendPath(path, "SpellSameColorManaSpentAtLeast"), CardDefIssueInvalidCondition, "same-color-mana-spend threshold cannot be negative")
+	}
+}
+
+func (v *cardDefValidator) validateAggregateThresholds(faceName, path string, comparisons []AggregateComparison) {
+	for i, comparison := range comparisons {
+		if comparison.Value < 0 {
+			v.add(faceName, fmt.Sprintf("%s[%d].Value", path, i), CardDefIssueInvalidCondition, "aggregate threshold cannot be negative")
+		}
 	}
 }
 
