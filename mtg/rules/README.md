@@ -511,10 +511,13 @@ typed `Attack`/`Block` describe each decision without parsing labels. Only
 prefixes with a legal globally maximum-requirement completion are offered.
 Attack taxes remain voluntary, but paying one creature's tax does not waive
 another creature's freely satisfiable attack requirement. Joint blocker
-feasibility includes lure, menace, maximum-one, additional capacity and distinct
-creature alone restrictions. Ordinary must-block assignments use residual
-bipartite b-matching rather than factorial enumeration. Blocker-side
-requirements (CR 509.1c) come from `RuleEffectMustBlock`, created by
+feasibility includes lure, menace, maximum-one, blocker capacity and distinct
+creature alone restrictions. `RuleEffectCanBlockAdditional` adds a finite
+number of blocks; `RuleEffectCanBlockAnyNumber` (e.g. `AffectedSource: true`
+for Palace Guard) removes only the numerical limit. Both are honored by
+complete declarations, policy samples and staged choices. Ordinary must-block
+assignments use residual bipartite b-matching rather than factorial enumeration.
+Blocker-side requirements (CR 509.1c) come from `RuleEffectMustBlock`, created by
 `ApplyRule`: without `RequiredBlockAttackerRef` the creature must block some
 attacker; with it the reference is resolved once to the named permanent and the
 creature must block that object. Each obeyed requirement counts once beside lure

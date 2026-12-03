@@ -16,7 +16,7 @@ type mustBlockSearchResult struct {
 }
 
 // maximumSatisfiedMustBlockRequirements assigns blocker capacity to required
-// attackers optimally. A blocker with additional-block capacity may satisfy more
+// attackers optimally. A blocker with extra or unbounded capacity may satisfy more
 // than one requirement, while every requirement consumes distinct blockers.
 func maximumSatisfiedMustBlockRequirements(g *game.Game, required map[id.ID]int, blockers []*game.Permanent) (int, []game.BlockDeclaration) {
 	if len(required) == 0 || len(blockers) == 0 {
@@ -44,7 +44,7 @@ func maximumSatisfiedMustBlockRequirements(g *game.Game, required map[id.ID]int,
 	}
 	capacities := make([]int, len(blockers))
 	for i, blocker := range blockers {
-		capacities[i] = blockerBlockLimit(g, blocker)
+		capacities[i] = blockerBlockCapacity(g, blocker, len(attackerIDs))
 	}
 	memo := make(map[string]mustBlockSearchResult)
 	var search func(int) mustBlockSearchResult
@@ -134,7 +134,7 @@ func maximumUnitMustBlockMatching(g *game.Game, required map[id.ID]int, blockers
 
 	capacities := make([]int, len(blockers))
 	for i, blocker := range blockers {
-		capacities[i] = blockerBlockLimit(g, blocker)
+		capacities[i] = blockerBlockCapacity(g, blocker, len(required))
 	}
 	var declarations []game.BlockDeclaration
 	if forced != nil {

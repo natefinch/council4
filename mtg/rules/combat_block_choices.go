@@ -61,8 +61,9 @@ func newBlockDeclarationProblem(g *game.Game, player game.PlayerID) *blockDeclar
 		p.bands = append(p.bands, band)
 	}
 	for _, blocker := range p.blockers {
-		p.capacities = append(p.capacities, blockerBlockLimit(g, blocker))
-		if banded && p.capacities[len(p.capacities)-1] > 1 {
+		capacity := blockerBlockCapacity(g, blocker, len(p.attackers))
+		p.capacities = append(p.capacities, capacity)
+		if banded && capacity > 1 {
 			p.unit = false
 		}
 		allowed, lures := make([]bool, len(p.attackers)), make([]int, len(p.attackers))
