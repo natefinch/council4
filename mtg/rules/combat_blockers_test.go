@@ -8,8 +8,10 @@ import (
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/compare"
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/id"
+	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/opt"
 )
@@ -330,6 +332,94 @@ func TestLegalDeclareBlockersOffersMultiAttackerBlockForCapableBlocker(t *testin
 	}
 	if !found {
 		t.Fatal("enumerator did not offer a declaration blocking both attackers with the capable blocker")
+	}
+}
+
+// Source review: Palace Guard, Oracle ID 5c92f375-ae6a-4be5-a499-ab87d6bdc49b,
+// printing 51e73c28-bf82-413e-bec2-adbb52fa6993 (Scryfall, 2026-12-03; no
+// rulings): {2}{W}, 1/4 Human Soldier with no numerical blocking limit.
+// Official CR 2026-09-25: 509.1a–c governs capacity, restrictions and
+// requirements; 509.1g–h makes each legally assigned attacker blocked.
+func TestPalaceGuardUnboundedBlockerCapacity(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	guardCard := addCardToHand(g, game.Player2, &game.CardDef{CardFace: game.CardFace{
+		Name:      "Palace Guard",
+		ManaCost:  opt.Val(cost.Mana{cost.O(2), cost.W}),
+		Types:     []types.Card{types.Creature},
+		Subtypes:  []types.Sub{types.Human, types.Soldier},
+		Power:     opt.Val(game.PT{Value: 1}),
+		Toughness: opt.Val(game.PT{Value: 4}),
+		StaticAbilities: []game.StaticAbility{{RuleEffects: []game.RuleEffect{{
+			Kind: game.RuleEffectCanBlockAnyNumber, AffectedSource: true,
+		}}}},
+	}})
+	setMainPhasePriority(g, game.Player2)
+	g.Players[game.Player2].ManaPool.Add(mana.C, 2)
+	g.Players[game.Player2].ManaPool.Add(mana.W, 1)
+	if !engine.applyAction(g, game.Player2, action.CastSpell(guardCard, nil, 0, nil)) ||
+		!g.Players[game.Player2].ManaPool.IsEmpty() {
+		t.Fatal("Palace Guard did not cast for {2}{W}")
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	var guardID id.ID
+	for _, permanent := range g.Battlefield {
+		if permanent.CardInstanceID == guardCard {
+			guardID = permanent.ObjectID
+			break
+		}
+	}
+	if guardID == 0 {
+		t.Fatal("Palace Guard did not resolve onto the battlefield")
+	}
+
+	g.Turn.ActivePlayer, g.Turn.TurnNumber = game.Player1, g.Turn.TurnNumber+1
+	g.Turn.Phase, g.Turn.Step = game.PhaseCombat, game.StepDeclareBlockers
+	g.Combat = &game.CombatState{}
+	var blocks []game.BlockDeclaration
+	for range 3 {
+		attacker := addCombatCreaturePermanentWithPower(g, game.Player1, 2)
+		g.Combat.Attackers = append(g.Combat.Attackers, attackAt(attacker, game.AttackTarget{Player: game.Player2}))
+		blocks = append(blocks, game.BlockDeclaration{Blocker: guardID, Blocking: attacker.ObjectID})
+	}
+	flyer := addCombatCreaturePermanentWithPower(g, game.Player1, 2, game.Flying)
+	g.Combat.Attackers = append(g.Combat.Attackers, attackAt(flyer, game.AttackTarget{Player: game.Player2}))
+
+	declare := action.DeclareBlockers(blocks)
+	sim := engine.Simulator()
+	policies := simPassPolicies()
+	if !containsAction(legalDeclareBlockersActions(g, game.Player2), declare) {
+		t.Fatal("policy samples did not offer one blocker against all three ground attackers")
+	}
+	if _, ok := sim.Apply(g, game.Player2, action.DeclareBlockers(append(slices.Clone(blocks),
+		game.BlockDeclaration{Blocker: guardID, Blocking: flyer.ObjectID})), policies); ok {
+		t.Fatal("unbounded capacity let Palace Guard block a creature with flying")
+	}
+	after, ok := sim.Apply(g, game.Player2, declare, policies)
+	if !ok || !slices.Equal(after.Combat.Blockers, blocks) {
+		t.Fatal("Engine rejected the three ground blocks")
+	}
+	for _, block := range blocks {
+		if !after.Combat.BlockedAttackers[block.Blocking] {
+			t.Fatalf("attacker %d was not marked blocked", block.Blocking)
+		}
+	}
+
+	for _, block := range blocks {
+		addRuleEffectSource(g, game.Player1, game.RuleEffectMustBeBlocked, block.Blocking)
+	}
+	g.RuleEffects = append(g.RuleEffects, game.RuleEffect{
+		Kind: game.RuleEffectCanBlockAdditional, AffectedObjectID: guardID,
+		Duration: game.DurationThisTurn, AdditionalBlockCount: 1,
+	})
+	if _, ok := sim.Apply(g, game.Player2, action.DeclareBlockers(blocks[:2]), policies); ok {
+		t.Fatal("accepted a declaration that omitted a satisfiable third requirement")
+	}
+	staged := &stagedCombatPolicy{t: t, proposal: action.ChooseBlockers(), blocks: blocks, oracle: [][]game.BlockDeclaration{blocks}}
+	policies[game.Player2] = staged
+	after, ok = sim.Apply(g, game.Player2, action.ChooseBlockers(), policies)
+	if !ok || !slices.Equal(after.Combat.Blockers, blocks) || len(staged.fixed) != len(blocks) {
+		t.Fatal("staged requirements did not preserve all three blocks alongside a finite grant")
 	}
 }
 

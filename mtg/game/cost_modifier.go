@@ -800,6 +800,10 @@ const (
 	// Object (or AffectedSource) names the exact permanent; it follows that
 	// object, so a new object after a zone change is unaffected (CR 400.7).
 	RuleEffectAssignNoCombatDamage
+	// RuleEffectCanBlockAnyNumber removes the affected creature's numerical
+	// limit on blocking attackers (Palace Guard). Other blocking restrictions
+	// and requirements still apply (CR 509.1a–c).
+	RuleEffectCanBlockAnyNumber
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -880,7 +884,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectDamageToCantBePreventedOrRedirected,
 		RuleEffectCastSpellsFromGraveyardWithSneak,
 		RuleEffectMustBlock,
-		RuleEffectAssignNoCombatDamage:
+		RuleEffectAssignNoCombatDamage,
+		RuleEffectCanBlockAnyNumber:
 		return true
 	default:
 		return false

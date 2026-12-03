@@ -1104,22 +1104,26 @@ func ruleEffectLimitsBlockersToOne(g *game.Game, attacker *game.Permanent) bool 
 	return false
 }
 
-// blockerBlockLimit reports how many attackers the given blocker may block. A
-// creature blocks at most one attacker by default (CR 509.1a); each active
-// RuleEffectCanBlockAdditional matching the blocker raises that limit by its
-// AdditionalBlockCount ("This creature can block an additional creature each
-// combat.", Brave the Sands, and the group "Each creature you control can block
-// an additional creature each combat." forms).
-func blockerBlockLimit(g *game.Game, blocker *game.Permanent) int {
+// blockerBlockCapacity clips the blocker's numerical limit to the number of
+// blocks under consideration. An unbounded blocker has that full capacity;
+// otherwise the CR 509.1a default of one increases by each matching finite grant.
+func blockerBlockCapacity(g *game.Game, blocker *game.Permanent, maxBlocks int) int {
 	limit := 1
 	effects := activeRuleEffects(g)
 	for i := range effects {
 		effect := &effects[i]
-		if effect.Kind == game.RuleEffectCanBlockAdditional && ruleEffectMatchesPermanent(g, effect, blocker) {
-			limit += effect.AdditionalBlockCount
+		switch effect.Kind {
+		case game.RuleEffectCanBlockAnyNumber:
+			if ruleEffectMatchesPermanent(g, effect, blocker) {
+				return maxBlocks
+			}
+		case game.RuleEffectCanBlockAdditional:
+			if ruleEffectMatchesPermanent(g, effect, blocker) {
+				limit += effect.AdditionalBlockCount
+			}
 		}
 	}
-	return limit
+	return min(limit, maxBlocks)
 }
 
 // ruleEffectRestrictsBlocker reports whether a restricted block prohibition

@@ -394,19 +394,17 @@ func (combatEngine) legalBlockers(g *game.Game, playerID game.PlayerID) []action
 }
 
 // multiAttackerBlockActions enumerates declare-blockers actions in which a single
-// creature that can block more than one attacker ("can block an additional
-// creature", blockerBlockLimit > 1) blocks a subset of the attackers it can
-// legally block. Sampling is bounded independently of exact legality and staged
-// choices. Menace attackers (which need at
-// least two blockers) are excluded because a lone blocker can't satisfy them, and
-// every declaration is validated against the same must-block, lure, and alone
-// restrictions as the single-attacker declarations.
+// creature with extra or unbounded capacity blocks a subset of the attackers it
+// can legally block. Sampling is bounded independently of exact legality and
+// staged choices. Menace attackers are excluded because a lone blocker can't
+// satisfy them, and every declaration is validated against the same must-block,
+// lure, and alone restrictions as the single-attacker declarations.
 func multiAttackerBlockActions(g *game.Game, attackers []game.AttackDeclaration, blockers []*game.Permanent, problem *blockDeclarationProblem, maximum int) []action.Action {
 	var actions []action.Action
 	const sampledSubsetBudget = 64
 	examined := 0
 	for _, blocker := range blockers {
-		limit := blockerBlockLimit(g, blocker)
+		limit := blockerBlockCapacity(g, blocker, len(attackers))
 		if limit < 2 {
 			continue
 		}
@@ -772,7 +770,8 @@ func (combatEngine) blockersLegal(g *game.Game, playerID game.PlayerID, declare 
 		if eligibleByID[block.Blocker] == nil {
 			return false
 		}
-		if seenBlockers[block.Blocker]+alreadyBlocking[block.Blocker] > blockerBlockLimit(g, eligibleByID[block.Blocker]) {
+		requested := seenBlockers[block.Blocker] + alreadyBlocking[block.Blocker]
+		if blockerBlockCapacity(g, eligibleByID[block.Blocker], requested) < requested {
 			return false
 		}
 		if !attackersByID[block.Blocking] {
