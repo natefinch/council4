@@ -2534,6 +2534,34 @@
     "oracle_text_sha256": "71aa9f69f12d63d52d5a3ac38f05d1fc4e8dfb461f2f56ae7539c945c4432cfa",
     "revision": "c4bb1185-2ba1-42e8-908d-a249b70dcef9",
     "rulings_uri": "https://api.scryfall.com/cards/c4bb1185-2ba1-42e8-908d-a249b70dcef9/rulings"
+   },
+   {
+    "name": "Possessed Aven",
+    "oracle_id": "1a5f1670-3e71-4379-90ee-a883c8dc6070",
+    "oracle_text_sha256": "630d9926910ae35547f224b0a88195def57d2bfd72c90eb8ed011b4c9d620f83",
+    "revision": "997c56c7-c625-4209-b4b6-d274dee2db48",
+    "rulings_uri": "https://api.scryfall.com/cards/997c56c7-c625-4209-b4b6-d274dee2db48/rulings"
+   },
+   {
+    "name": "Possessed Centaur",
+    "oracle_id": "2fd1707b-917c-4842-a5c6-dfffbedcf918",
+    "oracle_text_sha256": "6d96915c5dc51330c2addbb84b097673a8182d6f52e16d381c45f5fc1d69a5c1",
+    "revision": "608e11b2-9636-48a0-8705-f5ce3bc98117",
+    "rulings_uri": "https://api.scryfall.com/cards/608e11b2-9636-48a0-8705-f5ce3bc98117/rulings"
+   },
+   {
+    "name": "Possessed Nomad",
+    "oracle_id": "9bf9870e-32a3-494c-bd42-f9f013463619",
+    "oracle_text_sha256": "fa1dbb12485fd030ebc89c89ec5fb1bc8f3b93501aa203f00d442e16f3b85313",
+    "revision": "5d9dfae5-63f6-401a-9dec-afe838190824",
+    "rulings_uri": "https://api.scryfall.com/cards/5d9dfae5-63f6-401a-9dec-afe838190824/rulings"
+   },
+   {
+    "name": "Possessed Barbarian",
+    "oracle_id": "ee51365b-9f36-44a7-8706-ae5b2f86bd29",
+    "oracle_text_sha256": "75f78c2e0f34c5790c9a61e6108a88cd9bc04992d3132bca7879d65d21cfbfb6",
+    "revision": "57e79610-8cfe-4711-bc71-8c25d68036da",
+    "rulings_uri": "https://api.scryfall.com/cards/57e79610-8cfe-4711-bc71-8c25d68036da/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10779,6 +10807,27 @@
     "Expected: after discarding Sadistic Slash this turn, cast it from the graveyard for {1}{B} and resolve its -5/-5 effect. Actual: the Engine offers no such cast action."
    ],
    "review": "Card Sadistic Slash, checked Engine result for #4129 on 7252ecde8b84a1bcdd60306f859f296c6117e137: Implemented costed Mayhem. Only the exact graveyard object discarded by the caster this turn qualifies. Normal timing, cost modifiers, and stack destinations apply. Sadistic Slash remains unregistered.\nBaseline df91a939b: `go test -tags cardworkprobe ./mtg/rules -run '^TestSadisticSlashMayhemCastFromGraveyardProbe$' -count=1 -v` reproduced the missing cast action.\n`go test ./mtg/rules -run '^TestMayhem(Sadistic|Requires|Combined|AndIndependent|Hand|Direct|Fizzle)' -count=1 -v` passed all seven scenarios. Sadistic Slash paid {1}{B}, gave its target -5/-5, and returned to the graveyard.\n`go test ./mtg/rules -run '^Test.*(Harmonize|Flashback|Madness|Escape|Graveyard|Buyback|Storm|Aftermath|Sneak|Discard)' -count=1` passed.\n`go test ./mtg/game/cost ./mtg/rules/payment -count=1` and `git diff --check` passed. Source review is retained in `mtg/rules/mayhem_test.go`."
+  },
+  {
+   "id": "possessed-threshold-cycle-20261203",
+   "family": "Possessed threshold creature cycle",
+   "oracle_ids": [
+    "1a5f1670-3e71-4379-90ee-a883c8dc6070",
+    "2fd1707b-917c-4842-a5c6-dfffbedcf918",
+    "9bf9870e-32a3-494c-bd42-f9f013463619",
+    "ee51365b-9f36-44a7-8706-ae5b2f86bd29"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Condition.Aggregates: AggregateControllerGraveyardCardCount",
+    "StaticAbility.Condition",
+    "ContinuousEffect.LayerPowerToughnessModify",
+    "ContinuousEffect.LayerColor",
+    "ContinuousEffect.LayerAbility/AddAbilities",
+    "TargetSpec.Selection.ColorsAny",
+    "Context.Destroy"
+   ],
+   "review": "Capability-fit review only: mtg/cardprogram/README.md (conditional layers and Context.Destroy); mtg/game/aggregate.go (graveyard-card count); mtg/game/condition.go (aggregate conditions); mtg/game/continuous.go (color, P/T, and ability layers); mtg/game/selection.go (ColorsAny); mtg/rules/continuous_granted_ability_test.go and mtg/rules/conditions_ability_test.go (behavioral prior art). Per assignment, card source, rulings, and Comprehensive Rules review remain for the author."
   }
  ],
  "records": [
@@ -78338,8 +78387,10 @@
    "oracle_id": "1a5f1670-3e71-4379-90ee-a883c8dc6070",
    "revision": "997c56c7-c625-4209-b4b6-d274dee2db48",
    "name": "Possessed Aven",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "Possessed threshold creature cycle",
+   "batch": "possessed-threshold-cycle-20261203",
+   "evidence": "mtg/rules/possessed_threshold_cycle_test.go: TestPossessedAvenThresholdAbility"
   },
   {
    "oracle_id": "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
@@ -95837,8 +95888,10 @@
    "oracle_id": "2fd1707b-917c-4842-a5c6-dfffbedcf918",
    "revision": "608e11b2-9636-48a0-8705-f5ce3bc98117",
    "name": "Possessed Centaur",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "Possessed threshold creature cycle",
+   "batch": "possessed-threshold-cycle-20261203",
+   "evidence": "mtg/rules/possessed_threshold_cycle_test.go: TestPossessedCentaurThresholdAbility"
   },
   {
    "oracle_id": "2fd1cfc5-fbcd-4d31-ba8b-759d8c41b435",
@@ -188420,8 +188473,10 @@
    "oracle_id": "9bf9870e-32a3-494c-bd42-f9f013463619",
    "revision": "5d9dfae5-63f6-401a-9dec-afe838190824",
    "name": "Possessed Nomad",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "Possessed threshold creature cycle",
+   "batch": "possessed-threshold-cycle-20261203",
+   "evidence": "mtg/rules/possessed_threshold_cycle_test.go: TestPossessedNomadThresholdAbility"
   },
   {
    "oracle_id": "9bf9fe83-b0df-4ef8-ac54-c0d223d4e410",
@@ -258274,8 +258329,10 @@
    "oracle_id": "ee51365b-9f36-44a7-8706-ae5b2f86bd29",
    "revision": "57e79610-8cfe-4711-bc71-8c25d68036da",
    "name": "Possessed Barbarian",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "Possessed threshold creature cycle",
+   "batch": "possessed-threshold-cycle-20261203",
+   "evidence": "mtg/rules/possessed_threshold_cycle_test.go: TestPossessedBarbarianThresholdAbility"
   },
   {
    "oracle_id": "ee55ca31-73f3-4e9d-8373-0a44009a25bd",
