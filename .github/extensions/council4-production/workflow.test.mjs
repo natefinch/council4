@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile, mkdir, rm, chmod, rename } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, carryGaps, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction } from "./workflow.mjs";
+import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction } from "./workflow.mjs";
 import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, seedFromRetained } from "./git.mjs";
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
@@ -215,6 +215,48 @@ test("Resumed drafts cannot skip independent review or use incomplete implementa
     assert.notEqual((await executeUnit(incomplete)).status, "accepted");
     assert.deepEqual(incomplete.calls, []);
   }
+});
+
+test("An empty resumed Engine patch requires current evidence for the task and every retained finding; it never lands", async () => {
+  const resume = { result: complete, history: [{ findings: ["hidden source text"] }],
+    verdict: { verdict: "changes_needed", findings: ["lost binding"] } };
+  for (const status of ["already_supported", "blocked"]) {
+    const f = fixture({ resume, snapshot: async () => ({ digest: "clean", files: [] }),
+      verifyResume: async (result, history) => {
+        assert.deepEqual(result, complete);
+        assert.deepEqual(history.flatMap(r => r.findings), ["hidden source text", "lost binding"]);
+        return { status, result: { status, evidence: ["fresh probe on main"] } };
+      } });
+    const outcome = await executeUnit(f);
+    assert.equal(outcome.status, status);
+    assert.deepEqual(f.calls, ["validate"]);
+  }
+  const fresh = fixture({ snapshot: async () => ({ digest: "clean", files: [] }) });
+  await assert.rejects(executeUnit(fresh), /No deliverable changes/);
+});
+
+test("Resumed proof requires executed named scenarios, not a green package or a partial mapping", async () => {
+  const requirements = ["public bindings", "lost dash binding"], pkg = "./mtg/rules", name = "TestObservationDashReturnBindsDashedPermanent";
+  const probes = requirements.map((behavior, requirement) => ({ requirement, pkg, test: name, behavior }));
+  const verify = (claims, run) => proveResume(requirements, { probes: claims }, [pkg], "main-sha", run);
+  const pass = JSON.stringify({ Action: "pass", Test: name });
+  let executions = 0;
+  const result = await verify(probes, async args => {
+    executions++;
+    assert.deepEqual(args, ["test", "-json", "-count=1", "-run", `^${name}$`, pkg]);
+    return pass;
+  });
+  assert.equal(executions, 1);
+  assert.equal(result.evidence.length, 2);
+  for (const claims of [probes.slice(1), [probes[0], { ...probes[1], test: ".*" }]]) {
+    assert.ok((await verify(claims, async () => pass)).reason);
+  }
+  for (const log of [JSON.stringify({ Action: "pass" }), JSON.stringify({ Action: "skip", Test: name }),
+    `${JSON.stringify({ Action: "skip", Test: `${name}/source-left` })}\n${pass}`]) {
+    assert.ok((await verify(probes, async () => log)).reason);
+  }
+  const failed = await verify(probes, async () => { throw new Error("bound ID absent", { cause: { code: 1 } }); });
+  assert.equal(failed.reason, "bound ID absent");
 });
 
 test("Re-reviews and fixes see earlier rounds, and repairs keep earlier gaps", async () => {

@@ -70,6 +70,13 @@ const reviewSchema = {
   },
 };
 
+const resumeProofSchema = {
+  type: "object", required: ["summary", "probes"], properties: { summary: text, probes: {
+    type: "array", items: { type: "object", required: ["requirement", "pkg", "test", "behavior"],
+      properties: { requirement: { type: "integer" }, pkg: text, test: text, behavior: text } },
+  } },
+};
+
 // What blocks approval. A change lands when it is strictly better than its
 // base; remaining gaps in new behavior become tracked follow-up issues.
 export const reviewBar = (base, issue) => `Decide what blocks approval. A finding blocks only if it is one of:
@@ -466,10 +473,44 @@ export function carryGaps(previous, next) {
     gaps: [...gaps.values()] };
 }
 
+// A successful go test exit alone includes skipped and unmatched tests.
+export async function proveResume(requirements, proof, packages, base, run) {
+  const probes = proof?.probes ?? [];
+  if (!requirements.every((_, i) => probes.some(p => p.requirement === i))) {
+    return { reason: `Missing behavioral coverage on ${base}: ${proof?.summary || "no proof returned"}` };
+  }
+  const passed = new Set(), evidence = [];
+  for (const { requirement, pkg, test, behavior } of probes) {
+    if (!Number.isInteger(requirement) || !requirements[requirement] || !packages.includes(pkg) || pkg.endsWith("/...") ||
+        typeof test !== "string" || !/^Test[A-Za-z0-9_]+(?:\/[A-Za-z0-9_-]+)*$/.test(test) || !behavior?.trim()) {
+      return { reason: "Invalid behavioral probe for the resumed unit" };
+    }
+    const selector = test.split("/").map(part => `^${part}$`).join("/");
+    const args = ["test", "-json", "-count=1", "-run", selector, pkg];
+    const cmd = `go ${args.join(" ")}`;
+    if (!passed.has(cmd)) {
+      let output;
+      try { output = await run(args); }
+      catch (error) {
+        if (error.cause?.code !== 1) throw error;
+        return { reason: error.message };
+      }
+      const events = output.split("\n").filter(Boolean).map(line => JSON.parse(line));
+      if (!events.some(e => e.Test === test && e.Action === "pass") ||
+          events.some(e => e.Action === "skip" && (e.Test === test || e.Test?.startsWith(`${test}/`)))) {
+        return { reason: `No complete pass for ${test} on ${base}: ${cmd}` };
+      }
+      passed.add(cmd);
+    }
+    evidence.push(`${base}: ${cmd} passed for ${requirements[requirement]}: ${behavior}`);
+  }
+  return { evidence };
+}
+
 // The same state machine is tested with fake agents, without spending credits.
 // A resumed unit revalidates and reviews retained work before repairing any
 // remaining findings, using the current policy's bounded repair rounds.
-export async function executeUnit({ task, policy, stage, validate, snapshot, review, publish, resume }) {
+export async function executeUnit({ task, policy, stage, validate, snapshot, review, publish, resume, verifyResume }) {
   // Earlier rounds' findings and the author's responses, given to each later
   // reviewer and fixer so repairs are verified rather than reviewed afresh.
   const history = [...(resume?.history ?? [])];
@@ -512,6 +553,11 @@ export async function executeUnit({ task, policy, stage, validate, snapshot, rev
     if (!result.evidence?.some(e => typeof e === "string" && e.trim())) return { status: "evidence_missing", result };
   }
   let approved = await snapshot();
+  const emptySubmission = () => {
+    if (!resume || task.taskType !== "engine") throw new Error("No deliverable changes");
+    return verifyResume(result, history);
+  };
+  if (!approved.files.length) return emptySubmission();
   let deferred;
   // Card units cannot change shared Engine code (cardBoundaryOutcome blocks
   // them), so under "never" only Engine units get independent review.
@@ -541,6 +587,7 @@ export async function executeUnit({ task, policy, stage, validate, snapshot, rev
       validation = await validate(`review-fix-${round + 1}`);
       if (!validation.ok) return { status: "validation_failed", result, validation };
       approved = await snapshot();
+      if (!approved.files.length) return emptySubmission();
     }
   }
   return { status: "accepted", result, prepared: await publish(approved), reviewed: needsReview,
@@ -609,7 +656,7 @@ export async function runProduction(ctx) {
   const invoke = async (task, phase, round, prompt, schema) => {
     const label = `${task.taskType}/${task.id}/unit-${task.unitIndex ?? "selection"}/${phase}/${round}`;
     const settings = phase === "selection" ? policy.models.selection
-      : policy.models[task.taskType]?.[reviewPhases.includes(phase) ? "review" : phase === "integration_fix" ? "review_fix" : phase];
+      : policy.models[task.taskType]?.[reviewPhases.includes(phase) || phase === "resume_proof" ? "review" : phase === "integration_fix" ? "review_fix" : phase];
     if (!settings) throw new Error(`No explicit model settings for ${task.taskType}/${phase}`);
     const model = settings.model;
     let record = state.stages.find(s => s.label === label);
@@ -837,6 +884,26 @@ Return status complete with a summary of how each file was resolved and the exac
         const result = await ctx.step(`accepted-v1-${index}`, () => executeUnit({
           task, policy,
           resume: resumed && { result: resumed.result, verdict: resumed.verdict, history: resumed.history },
+          verifyResume: (implementation, history) => ctx.step(`resume-proof-v1-${index}`, async () => {
+            ctx.phase("Review");
+            const requirements = [task.title, ...new Set(history.flatMap(r => r.findings ?? []))];
+            const proof = await invoke(task, "resume_proof", 0, `${contract}
+Read-only verification: the resumed worktree has no patch. On the given main revision ${work.base}, inspect the bounded task, its retained claims (${JSON.stringify(implementation)}) and each indexed requirement: ${JSON.stringify(requirements)}.
+For requirement 0 (the task's acceptance behavior) and every retained finding, identify committed Go behavioral scenarios that actually assert it, in packages ${JSON.stringify(validationPackages)}. Return all applicable probes with the zero-based requirement index, exact package, exact test or subtest name and what it proves. The coordinator will execute them. Do not write tests, change files or issues, or treat a green package or empty diff as proof. If any requirement cannot be proved, omit its probes and explain why in summary.`, resumeProofSchema);
+            const assertCleanBase = async () => {
+              if (await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base ||
+                  (await changes(work.path, ctx.signal)).files.length) throw new Error("Resumed verification worktree changed");
+            };
+            await assertCleanBase();
+            const checked = await proveResume(requirements, proof, validationPackages, work.base,
+              args => command(work.path, "go", args, ctx.signal));
+            await assertCleanBase();
+            const head = await git(work.path, ["ls-remote", "--exit-code", "origin", "refs/heads/main"], ctx.signal);
+            const reason = checked.reason || (head.split(/\s/)[0] !== work.base && "Main changed during resumed verification");
+            const status = reason ? "blocked" : "already_supported";
+            return { status, ...(reason && { reason }), result: { ...implementation, status,
+              summary: reason || proof.summary, evidence: checked.evidence ?? [] } };
+          }),
           stage: async (phase, round, feedback) => ctx.step(`work-stage-v1-${index}-${phase}-${round}`, async () => {
             ctx.phase(phase === "implementation" ? "Implementation" : "Review fixes");
             if (await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Agent committed outside landing stage");
@@ -858,7 +925,6 @@ Return status complete or blocked (Engine implementation may instead return alre
           }),
           snapshot: async () => ctx.step(`snapshot-v1-${index}-${snapshotIndex++}`, async () => {
             const snapshot = await changes(work.path, ctx.signal);
-            if (!snapshot.files.length) throw new Error("No deliverable changes");
             if (snapshot.files.some(file => file.startsWith(".github/extensions/") || file.startsWith(".github/workflows/"))) {
               throw new Error("Production agent changed workflow/CI control code; use a separately reviewed setup change");
             }
