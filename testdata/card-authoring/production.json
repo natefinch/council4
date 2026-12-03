@@ -2506,6 +2506,13 @@
     "oracle_text_sha256": "e52e6c883478bf4559ed64c93e767d64ee99b4e66cb8e427408b8bee6965f53c",
     "revision": "5f159193-fcf8-437c-b14a-06718a446a5c",
     "rulings_uri": "https://api.scryfall.com/cards/5f159193-fcf8-437c-b14a-06718a446a5c/rulings"
+   },
+   {
+    "name": "Ironfist Crusher",
+    "oracle_id": "ba4c9337-4cdf-44d8-849b-ffd808e5407d",
+    "oracle_text_sha256": "dda97c553ea26d833c07566040e8d854bfcec0fea1be3ce24847b3cfccffd75a",
+    "revision": "c7284e32-de54-4c83-a7de-7b249c47319a",
+    "rulings_uri": "https://api.scryfall.com/cards/c7284e32-de54-4c83-a7de-7b249c47319a/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10700,6 +10707,19 @@
     "game.RuleEffectCanBlockAnyNumber"
    ],
    "review": "Capability evidence: mtg/game/cost_modifier.go (RuleEffectCanBlockAnyNumber), mtg/cards/authored/palace_guard.go, and mtg/rules/palace_guard_test.go. Pinned-source review remains for the author."
+  },
+  {
+   "id": "ironfist-crusher-20261203",
+   "family": "single-card-existing-blocking-operation-investigation",
+   "oracle_ids": [
+    "ba4c9337-4cdf-44d8-849b-ffd808e5407d"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "StaticAbility.RuleEffectCanBlockAnyNumber",
+    "Morph face-down casting and turn-face-up"
+   ],
+   "review": "docs/card-authoring.md#reviewed-continuation-commands; mtg/cardprogram/README.md#capability-lookup (any-number blocking is listed; Morph support requires author investigation)"
   }
  ],
  "records": [
@@ -213776,8 +213796,10 @@
    "oracle_id": "ba4c9337-4cdf-44d8-849b-ffd808e5407d",
    "revision": "c7284e32-de54-4c83-a7de-7b249c47319a",
    "name": "Ironfist Crusher",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "single-card-existing-blocking-operation-investigation",
+   "batch": "ironfist-crusher-20261203",
+   "evidence": "mtg/rules/ironfist_crusher_test.go: TestIronfistCrusherMorphCastTurnsFaceUpThenBlocksAnyNumber; printing c7284e32-de54-4c83-a7de-7b249c47319a; CR 2026-11-06 509.1a-c, 509.1g-h, 601.2a-b/f-h, 702.37a/c-e, 708.2/4-8"
   },
   {
    "oracle_id": "ba4e4afb-24bb-47de-aba8-89d21b11d45c",
