@@ -2499,6 +2499,13 @@
     "oracle_text_sha256": "1d8dc2be37680fe5777777f0d23bcd48ea3c45594df3844508d1f1f39b37b1be",
     "revision": "51e73c28-bf82-413e-bec2-adbb52fa6993",
     "rulings_uri": "https://api.scryfall.com/cards/51e73c28-bf82-413e-bec2-adbb52fa6993/rulings"
+   },
+   {
+    "name": "Wall of Glare",
+    "oracle_id": "a59897cb-7ead-494a-a1d0-c9baf79bf18b",
+    "oracle_text_sha256": "e52e6c883478bf4559ed64c93e767d64ee99b4e66cb8e427408b8bee6965f53c",
+    "revision": "5f159193-fcf8-437c-b14a-06718a446a5c",
+    "rulings_uri": "https://api.scryfall.com/cards/5f159193-fcf8-437c-b14a-06718a446a5c/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10681,6 +10688,18 @@
     "Expected Palace Guard, after paying {2}{W}, to block any number of otherwise legal attackers. The Engine models only one plus a fixed AdditionalBlockCount; the retained three-attacker probe was rejected."
    ],
    "review": "Card Palace Guard, checked Engine result for #4120 on fbea12d22eb4378b320ffce9ae1d3f41d64abceb: Added RuleEffectCanBlockAnyNumber to declaration validation, generated blocker actions, and staged choices. It removes only the numerical limit. Palace Guard remains unregistered.\nOn unchanged main b5f6f1dee, go test -overlay \"$PWD/.cardwork/palace_guard_overlay.json\" ./mtg/rules -run '^TestPalaceGuardUnboundedBlockProbe$' -count=1 -v reproduced the three-block rejection.\ngo test ./mtg/game ./mtg/rules -run '^(TestRuleEffectKindValid|TestPalaceGuardUnboundedBlockerCapacity)$' -count=1 -v passed. The fixture paid {2}{W}, blocked three ground attackers, rejected the flyer, and satisfied all three staged requirements alongside a finite grant.\ngo test ./mtg/game ./mtg/rules -count=1 and git diff --check passed."
+  },
+  {
+   "id": "wall-of-glare-20261203",
+   "family": "any-number-blocker",
+   "oracle_ids": [
+    "a59897cb-7ead-494a-a1d0-c9baf79bf18b"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.RuleEffectCanBlockAnyNumber"
+   ],
+   "review": "Capability evidence: mtg/game/cost_modifier.go (RuleEffectCanBlockAnyNumber), mtg/cards/authored/palace_guard.go, and mtg/rules/palace_guard_test.go. Pinned-source review remains for the author."
   }
  ],
  "records": [
@@ -196383,8 +196402,10 @@
    "oracle_id": "a59897cb-7ead-494a-a1d0-c9baf79bf18b",
    "revision": "5f159193-fcf8-437c-b14a-06718a446a5c",
    "name": "Wall of Glare",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "any-number-blocker",
+   "batch": "wall-of-glare-20261203",
+   "evidence": "mtg/rules/wall_of_glare_test.go: TestWallOfGlarePaysManaCannotAttackAndBlocksAnyNumber; printing 5f159193-fcf8-437c-b14a-06718a446a5c; CR 2026-09-25/2026-11-06, 506.1, 508.1a, 509.1a-c, 509.1g-h, 702.3a-b"
   },
   {
    "oracle_id": "a598e6ce-21ee-49c1-989e-ee864208262f",
