@@ -2471,6 +2471,13 @@
     "oracle_text_sha256": "3c0196004156bf11d770aeca642cb1c3bcbea5e54246d2a9b920ce2ca9b23f04",
     "revision": "77ac905a-839b-4fb5-8c17-7fd6c2c0c492",
     "rulings_uri": "https://api.scryfall.com/cards/77ac905a-839b-4fb5-8c17-7fd6c2c0c492/rulings"
+   },
+   {
+    "name": "Memory's Journey",
+    "oracle_id": "75e9ac31-5993-4039-93b2-9380ced2499a",
+    "oracle_text_sha256": "9864632d206dcbf2a685e71be600845a14c463e39a2ab3004cc139728cad5405",
+    "revision": "265aaa73-1a1e-4282-a860-f7c422f21db3",
+    "rulings_uri": "https://api.scryfall.com/cards/265aaa73-1a1e-4282-a860-f7c422f21db3/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10605,6 +10612,18 @@
     "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
    ],
    "review": "Card Dwell on the Past, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
+  },
+  {
+   "id": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-5",
+   "family": "card-followup",
+   "oracle_ids": [
+    "75e9ac31-5993-4039-93b2-9380ced2499a"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected a card target from the targeted player's graveyard; the Engine accepted a card from another player's graveyard."
+   ],
+   "review": "Card Memory's Journey, checked Engine result for #4113 on cece421a5b08357b457b9dcfd2579815f0fe5472: Added TargetSpec.GraveyardOfPreviousTargetPlayer. The Engine enforces the link during announcement, retargeting, and resolution, while allowing zero card targets. No cards were registered.\nOn baseline cbf805bc9, `go test ./mtg/rules -run '^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1` reproduced wrong-graveyard acceptance for all four named plays.\n`go test ./mtg/game ./mtg/rules -run 'LinkedGraveyardTargets|^TestGraveyardShuffleTargetPlayerBindingProbe$' -count=1 -v` passed all four retained probes with the new declaration and the shared hand, flashback, retargeting, resolution, spell-copy, storm-copy, clone/replay, and free card-copy scenarios.\n`go test ./mtg/game ./mtg/cardprogram ./mtg/rules` and `git diff --check` passed."
   }
  ],
  "records": [
@@ -155624,8 +155643,10 @@
    "oracle_id": "75e9ac31-5993-4039-93b2-9380ced2499a",
    "revision": "265aaa73-1a1e-4282-a860-f7c422f21db3",
    "name": "Memory's Journey",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-5",
+   "evidence": "mtg/rules/memory_s_journey_test.go: TestMemorySJourneyUsesManaAndFlashbackPaths; printing 265aaa73-1a1e-4282-a860-f7c422f21db3; Scryfall rulings retrieved 2026-12-03: 11 WotC rulings; CR 2026-09-25 115.1a, 400.1-3, 404.1-2, 601.2b,c,f-h, 608.2b, 701.24a,d, 702.34a"
   },
   {
    "oracle_id": "75eb30cc-688d-400a-abe3-5319b79fcbae",
