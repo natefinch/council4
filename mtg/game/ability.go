@@ -2314,6 +2314,14 @@ type TargetSpec struct {
 	// default false leaves the targets independently chosen.
 	SameGraveyard bool
 
+	// GraveyardOfPreviousTargetPlayer requires these card targets to come from
+	// the graveyard of the player chosen for the immediately preceding spec.
+	// Use a zone.Graveyard card spec after a required single-player spec on the
+	// same cast branch; both specs are chosen by the controller. The chosen
+	// player's identity, not their continued legality as a target, determines
+	// which graveyard is checked.
+	GraveyardOfPreviousTargetPlayer bool
+
 	// Gate names the cast branch under which this target spec is active
 	// (CR 601.2c). The default TargetGateAlways keeps the spec required on every
 	// cast; a gift- or kicker-gated spec is announced, required, and counted only

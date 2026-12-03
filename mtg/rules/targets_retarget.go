@@ -4,14 +4,15 @@ import (
 	"slices"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/opt"
 )
 
 // Retargeting preserves the number and position of targets and evaluates only
 // the final set (CR 115.7e). Changing targets offers each slot only another
 // legal target, so no combination exists unless every target changes (CR
 // 115.7a). Choosing new targets also offers each slot its unchanged target,
-// even an illegal one (CR 115.7d). The host stack object is never offered as
-// one of its own new targets (CR 115.5).
+// even an illegal one, unless the change makes it illegal (CR 115.7d).
+// The host stack object is never offered as one of its own new targets (CR 115.5).
 func retargetChoices(g *game.Game, controller game.PlayerID, specs stackObjectSpecs, event game.Event,
 	targets []game.Target, recorded []int, xValue int, rule game.RetargetRule) targetChoiceResult {
 	keepUnchanged := rule == game.RetargetChooseNewTargets
@@ -28,6 +29,14 @@ func retargetChoices(g *game.Game, controller game.PlayerID, specs stackObjectSp
 		}
 		spec := normalizeTargetSpecForEvent(&specs.specs[specIndex], event)
 		candidates := targetCandidatesForSpec(g, controller, specs.def, specs.sourceObjectID, event, &spec)
+		var graveyardPlayer, originalGraveyardPlayer opt.V[game.PlayerID]
+		if spec.GraveyardOfPreviousTargetPlayer {
+			graveyardPlayer = previousTargetPlayer(prefix, counts[:specIndex])
+			originalGraveyardPlayer = previousTargetPlayer(targets[:targetIndex], counts[:specIndex])
+			candidates = slices.DeleteFunc(candidates, func(target game.Target) bool {
+				return !targetInPlayerGraveyard(g, target, graveyardPlayer)
+			})
+		}
 		if specs.hostObjectID != 0 {
 			candidates = slices.DeleteFunc(candidates, func(target game.Target) bool {
 				return target.Kind == game.TargetStackObject && target.StackObjectID == specs.hostObjectID
@@ -44,7 +53,13 @@ func retargetChoices(g *game.Game, controller game.PlayerID, specs stackObjectSp
 			original := targets[targetIndex+member]
 			options := slices.Clone(candidates)
 			if keepUnchanged {
-				options = append(options, original)
+				makesOriginalIllegal := graveyardPlayer != originalGraveyardPlayer &&
+					targetInPlayerGraveyard(g, original, originalGraveyardPlayer) &&
+					targetLegalForSpecAtResolution(g, controller, specs.def, specs.sourceObjectID, event, &spec, original) &&
+					targetSatisfiesXBounds(g, &spec, original, xValue)
+				if !makesOriginalIllegal {
+					options = append(options, original)
+				}
 			} else {
 				options = slices.DeleteFunc(options, func(target game.Target) bool { return sameRetargetTarget(g, target, original) })
 			}

@@ -28,6 +28,33 @@ func TestValidateCardDefReportsInvalidTargetSpec(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefLinkedGraveyardTargets(t *testing.T) {
+	player := TargetSpec{MinTargets: 1, MaxTargets: 1, Allow: TargetAllowPlayer}
+	cards := TargetSpec{MaxTargets: 2, Allow: TargetAllowCard, TargetZone: zone.Graveyard, GraveyardOfPreviousTargetPlayer: true}
+	exiled := cards
+	exiled.TargetZone = zone.Exile
+	for _, tc := range []struct {
+		name        string
+		targets     []TargetSpec
+		wantInvalid bool
+	}{
+		{"player then graveyard cards", []TargetSpec{player, cards}, false},
+		{"missing player", []TargetSpec{cards}, true},
+		{"wrong zone", []TargetSpec{player, exiled}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			card := &CardDef{CardFace: CardFace{
+				Name:         "Linked graveyard targeting fixture",
+				Types:        []types.Card{types.Instant},
+				SpellAbility: opt.Val(Mode{Targets: tc.targets}.Ability()),
+			}}
+			if issues := ValidateCardDef(card); hasCardDefIssue(issues, CardDefIssueInvalidTargetSpec) != tc.wantInvalid {
+				t.Fatalf("invalid target spec = %v, want %v (issues: %+v)", !tc.wantInvalid, tc.wantInvalid, issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefDelayedCapturedTargetControllerBounds(t *testing.T) {
 	for _, test := range []struct {
 		name      string
