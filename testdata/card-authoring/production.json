@@ -2527,6 +2527,13 @@
     "oracle_text_sha256": "f4ae1f336c93eadc28b22157f60c610130147178ec145103eeb774e2224e61d0",
     "revision": "6384d135-7780-4d75-9e95-71bce506948e",
     "rulings_uri": "https://api.scryfall.com/cards/6384d135-7780-4d75-9e95-71bce506948e/rulings"
+   },
+   {
+    "name": "Sadistic Slash",
+    "oracle_id": "0e471b6d-4ba4-46aa-a802-81e401cbfa56",
+    "oracle_text_sha256": "71aa9f69f12d63d52d5a3ac38f05d1fc4e8dfb461f2f56ae7539c945c4432cfa",
+    "revision": "c4bb1185-2ba1-42e8-908d-a249b70dcef9",
+    "rulings_uri": "https://api.scryfall.com/cards/c4bb1185-2ba1-42e8-908d-a249b70dcef9/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10760,6 +10767,18 @@
     "Expected: spending two mana while Cuboid Colony is a 1/1 satisfies Increment’s trigger condition. Actual: the condition returns false because dynamic aggregate thresholds require a resolving stack object, which does not exist during trigger detection; the full OR comparison and creature guard therefore remain unsupported."
    ],
    "review": "Card Cuboid Colony, checked Engine result for #4126 on d3f5a9d55cb07a0be822beb6e7c631f864180b50: Implemented shared Engine support for #4126. An intervening-if condition can now compare actual mana spent against either current creature stat at cast and again at resolution. Cuboid Colony remains unregistered.\nOn current main (3c47945b3), the retained probe failed with `go test ./mtg/rules -run '^TestCuboidColonyIncrementDynamicThresholdAtTrigger$' -count=1`; it passed after the Engine fix.\n`go test ./mtg/game ./mtg/rules` passed. TestIncrementCastInterveningIf covers a two-mana cast on a 1/1, the 1/3-to-3/1 stat switch, strict equality, creature type loss at both checks, and negative power.\nVerified pinned Oracle text, five WotC rulings, and the September 25, 2026 Comprehensive Rules; source review is retained in mtg/rules/increment_condition_test.go.\n`git diff --check` passed. No spell payment, cast-event, or stack-object state changed."
+  },
+  {
+   "id": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-19",
+   "family": "card-followup",
+   "oracle_ids": [
+    "0e471b6d-4ba4-46aa-a802-81e401cbfa56"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: after discarding Sadistic Slash this turn, cast it from the graveyard for {1}{B} and resolve its -5/-5 effect. Actual: the Engine offers no such cast action."
+   ],
+   "review": "Card Sadistic Slash, checked Engine result for #4129 on 7252ecde8b84a1bcdd60306f859f296c6117e137: Implemented costed Mayhem. Only the exact graveyard object discarded by the caster this turn qualifies. Normal timing, cost modifiers, and stack destinations apply. Sadistic Slash remains unregistered.\nBaseline df91a939b: `go test -tags cardworkprobe ./mtg/rules -run '^TestSadisticSlashMayhemCastFromGraveyardProbe$' -count=1 -v` reproduced the missing cast action.\n`go test ./mtg/rules -run '^TestMayhem(Sadistic|Requires|Combined|AndIndependent|Hand|Direct|Fizzle)' -count=1 -v` passed all seven scenarios. Sadistic Slash paid {1}{B}, gave its target -5/-5, and returned to the graveyard.\n`go test ./mtg/rules -run '^Test.*(Harmonize|Flashback|Madness|Escape|Graveyard|Buyback|Storm|Aftermath|Sneak|Discard)' -count=1` passed.\n`go test ./mtg/game/cost ./mtg/rules/payment -count=1` and `git diff --check` passed. Source review is retained in `mtg/rules/mayhem_test.go`."
   }
  ],
  "records": [
@@ -67432,8 +67451,10 @@
    "oracle_id": "0e471b6d-4ba4-46aa-a802-81e401cbfa56",
    "revision": "c4bb1185-2ba1-42e8-908d-a249b70dcef9",
    "name": "Sadistic Slash",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9af6d748-1695-4e05-b33e-a95d130d1f97-19",
+   "evidence": "mtg/rules/sadistic_slash_test.go: TestSadisticSlashMayhemCastFromGraveyard; printing c4bb1185-2ba1-42e8-908d-a249b70dcef9; CR 2026-11-06 400.7, 701.9a, 702.187a-c, 118.9-118.9d, 601.2b/c/f-h, 608.2b, 611.2a, 613.4c"
   },
   {
    "oracle_id": "0e488c6c-aae2-450f-b969-7bb5a1b37a66",
