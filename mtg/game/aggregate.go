@@ -163,8 +163,7 @@ const (
 )
 
 // AggregateComparison compares a player- or board-derived quantity against a
-// threshold using a typed comparator. Conditions hold a slice of these so
-// multiple quantities can be ANDed without one Condition field per quantity.
+// threshold using a typed comparator.
 type AggregateComparison struct {
 	// Aggregate identifies which quantity to evaluate.
 	Aggregate AggregateKind
@@ -175,15 +174,11 @@ type AggregateComparison struct {
 	// Value is the threshold the quantity is compared against.
 	Value int
 
-	// ValueAmount, when present, supplies the comparison threshold as a
-	// resolution-time dynamic amount (CR 608.2c) instead of the fixed Value. It
-	// backs comparisons between two live quantities, such as Thassa's Oracle's
-	// "if X is greater than or equal to the number of cards in your library",
-	// where Aggregate is AggregateControllerLibrarySize, Op is LessOrEqual, and
-	// ValueAmount is the controller's devotion (X). It is evaluated against the
-	// condition's resolving stack object and controller; an amount that cannot be
-	// evaluated (for example, a stackless condition context) fails the comparison
-	// closed. When absent, the fixed Value is used.
+	// ValueAmount, when present, supplies the threshold instead of Value.
+	// ObjectPower and ObjectToughness with a SourcePermanentReference read the
+	// current source creature's signed characteristic, even before a triggered
+	// ability goes on the stack (CR 107.1b, 208.3, 603.4). Other amounts require
+	// a resolving stack object.
 	ValueAmount opt.V[DynamicAmount]
 
 	// Colors lists the colors evaluated by color-parameterized aggregates. It is

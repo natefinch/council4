@@ -209,6 +209,11 @@ Implemented now:
 - Chosen-creature-type trigger multipliers read the static source's recorded entry subtype, require another creature controlled by the same player with that event-time/LKI subtype, coalesce one-or-more batches before adding occurrences, and apply max-per-turn limits afterward. Each qualifying doubler adds exactly one original-derived occurrence before APNAP ordering and target preparation, so multiple doublers are additive and every occurrence chooses independently. Draw and beginning-of-step captures preserve the multiplier decision at event time.
 - Player- and permanent-targeted spell action generation using `TargetSpec` and runtime `game.Target` values, including min/max target counts, mixed target slots, structured target predicates with legacy string fallback, Shroud, Hexproof, Protection, and exact-one target slots chosen by an opponent during spell or ability announcement. Non-controller chooser support currently covers cast and activated ability announcement; triggered-ability stack placement remains on the existing controller-choice path.
 - Resolution-time target re-checking with counter-by-rules behavior when all targets become illegal.
+- `Condition.AnyAggregates` requires one comparison to match alongside all other
+  condition checks. For an intervening-if cast trigger such as Increment, compare
+  `AggregateEventSpellManaSpentToCast` against source power and toughness in
+  that group. The triggering event retains the paid amount; the thresholds
+  read the source creature's current signed stats at each check (CR 603.4).
 - Colorless and X-cost payment, with legal X choices capped for action generation and dynamic X-based effect amounts on resolution.
 - Joint sacrifice/mana cost reservations: a legal tap then sacrifice can share
   a permanent, while two consumptions cannot.

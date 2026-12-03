@@ -189,6 +189,7 @@ func TestValidateCardDefReportsNegativeConditionThresholds(t *testing.T) {
 		"controller life above starting":      {Aggregates: []AggregateComparison{{Aggregate: AggregateControllerLifeAboveStarting, Op: compare.GreaterOrEqual, Value: -1}}},
 		"any player life":                     {AnyPlayerLifeAtMost: -1},
 		"opponent count":                      {Aggregates: []AggregateComparison{{Aggregate: AggregateOpponentCount, Op: compare.GreaterOrEqual, Value: -1}}},
+		"alternative opponent count":          {AnyAggregates: []AggregateComparison{{Aggregate: AggregateOpponentCount, Op: compare.GreaterOrEqual, Value: -1}}},
 		"controller graveyard cards":          {Aggregates: []AggregateComparison{{Aggregate: AggregateControllerGraveyardCardCount, Op: compare.GreaterOrEqual, Value: -1}}},
 		"controller graveyard card types":     {Aggregates: []AggregateComparison{{Aggregate: AggregateControllerGraveyardCardTypeCount, Op: compare.GreaterOrEqual, Value: -1}}},
 		"controller basic land types":         {Aggregates: []AggregateComparison{{Aggregate: AggregateControllerBasicLandTypeCount, Op: compare.GreaterOrEqual, Value: -1}}},
