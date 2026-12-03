@@ -110,10 +110,11 @@ func targetCountsForSpecFrom(g *game.Game, controller game.PlayerID, source *gam
 	maxTargets := min(spec.MaxTargets, remaining)
 	for count := spec.MinTargets; count <= maxTargets; count++ {
 		slice := targets[targetIndex : targetIndex+count]
+		counts[specIndex] = count
 		if targetsMatchSpecSlice(g, controller, source, sourceObjectID, triggerEvent, &spec, slice) &&
+			targetsSatisfyTargetPlayerGraveyard(g, &spec, targets[:targetIndex], counts[:specIndex], slice) &&
 			targetSliceDistinctFromPrior(&spec, targets[:targetIndex], slice) &&
 			targetCountsForSpecFrom(g, controller, source, sourceObjectID, triggerEvent, specs, targets, counts, specIndex+1, targetIndex+count) {
-			counts[specIndex] = count
 			return true
 		}
 	}
@@ -349,6 +350,7 @@ func recordedTargetCountsValidForSpecs(g *game.Game, controller game.PlayerID, s
 			count > spec.MaxTargets ||
 			targetIndex+count > len(targets) ||
 			!targetsMatchSpecSlice(g, controller, source, sourceObjectID, game.Event{}, &spec, targets[targetIndex:targetIndex+count]) ||
+			!targetsSatisfyTargetPlayerGraveyard(g, &spec, targets[:targetIndex], recorded[:i], targets[targetIndex:targetIndex+count]) ||
 			!targetSliceDistinctFromPrior(&spec, targets[:targetIndex], targets[targetIndex:targetIndex+count]) {
 			return false
 		}
@@ -384,6 +386,7 @@ func appendMatchingTargetCounts(g *game.Game, controller game.PlayerID, source *
 	for count := spec.MinTargets; count <= maxTargets; count++ {
 		slice := targets[targetIndex : targetIndex+count]
 		if !targetsMatchSpecSlice(g, controller, source, sourceObjectID, triggerEvent, &spec, slice) ||
+			!targetsSatisfyTargetPlayerGraveyard(g, &spec, targets[:targetIndex], prefix, slice) ||
 			!targetSliceDistinctFromPrior(&spec, targets[:targetIndex], slice) {
 			continue
 		}
@@ -614,9 +617,16 @@ func rescreenTargetsAtResolution(
 	targetIndex := 0
 	for specIndex := range specs {
 		spec := normalizeTargetSpec(&specs[specIndex])
+		var graveyardPlayer opt.V[game.PlayerID]
+		if spec.GraveyardOfPreviousTargetPlayer {
+			// A player target can become illegal without changing which
+			// graveyard the other targets must be in.
+			graveyardPlayer = previousTargetPlayer(targets[:targetIndex], counts[:specIndex])
+		}
 		for range counts[specIndex] {
 			target := rechecked[targetIndex]
 			if targetLegalForSpecAtResolution(g, controller, source, sourceObjectID, triggerEvent, &spec, target) &&
+				(!spec.GraveyardOfPreviousTargetPlayer || targetInPlayerGraveyard(g, target, graveyardPlayer)) &&
 				targetSatisfiesXBounds(g, &spec, target, xValue) {
 				anyLegal = true
 			} else {

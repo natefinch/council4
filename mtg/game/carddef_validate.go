@@ -810,7 +810,9 @@ func (v *cardDefValidator) validateAbilityContentWithLinked(
 		}
 	}
 	for i := range content.SharedTargets {
-		v.validateTargetSpec(faceName, appendPath(path, fmt.Sprintf("SharedTargets[%d]", i)), &content.SharedTargets[i])
+		targetPath := appendPath(path, fmt.Sprintf("SharedTargets[%d]", i))
+		v.validateTargetSpec(faceName, targetPath, &content.SharedTargets[i])
+		v.validateTargetPlayerGraveyard(faceName, targetPath, &content.SharedTargets[i], content.SharedTargets[:i])
 	}
 	for i := range content.Modes {
 		mode := &content.Modes[i]
@@ -824,7 +826,13 @@ func (v *cardDefValidator) validateAbilityContentWithLinked(
 			}
 		}
 		for j := range mode.Targets {
-			v.validateTargetSpec(faceName, appendPath(modePath, fmt.Sprintf("Targets[%d]", j)), &mode.Targets[j])
+			targetPath := appendPath(modePath, fmt.Sprintf("Targets[%d]", j))
+			v.validateTargetSpec(faceName, targetPath, &mode.Targets[j])
+			prior := mode.Targets[:j]
+			if j == 0 {
+				prior = content.SharedTargets
+			}
+			v.validateTargetPlayerGraveyard(faceName, targetPath, &mode.Targets[j], prior)
 		}
 		targets := append([]TargetSpec(nil), content.SharedTargets...)
 		targets = append(targets, mode.Targets...)
@@ -1317,6 +1325,10 @@ func (v *cardDefValidator) validateTargetSpec(faceName, path string, target *Tar
 	if target.SuspendedCard && (!allowsCards || target.TargetZone != zone.Exile) {
 		v.add(faceName, appendPath(path, "SuspendedCard"), CardDefIssueInvalidTargetSpec, "suspended-card targets require an exiled card target")
 	}
+	if target.GraveyardOfPreviousTargetPlayer &&
+		(target.Allow != TargetAllowCard || target.TargetZone != zone.Graveyard || target.Chooser != TargetChooserController) {
+		v.add(faceName, appendPath(path, "GraveyardOfPreviousTargetPlayer"), CardDefIssueInvalidTargetSpec, "linked graveyard targets must be graveyard cards chosen by the controller")
+	}
 	if !allowsStackObjects && !target.Predicate.Empty() {
 		v.add(faceName, appendPath(path, "Predicate"), CardDefIssueInvalidTargetSpec, "stack-object predicate requires a stack-object target")
 	}
@@ -1357,6 +1369,23 @@ func (v *cardDefValidator) validateTargetSpec(faceName, path string, target *Tar
 		v.add(faceName, appendPath(path, "Chooser"), CardDefIssueInvalidTargetSpec, "unknown target chooser")
 	}
 	v.validateTargetControlledBy(faceName, path, target)
+}
+
+func (v *cardDefValidator) validateTargetPlayerGraveyard(faceName, path string, target *TargetSpec, prior []TargetSpec) {
+	if !target.GraveyardOfPreviousTargetPlayer {
+		return
+	}
+	if len(prior) > 0 {
+		previous := prior[len(prior)-1]
+		if previous.MatchableKinds() == TargetAllowPlayer && previous.MinTargets == 1 && previous.MaxTargets == 1 &&
+			previous.Chooser == TargetChooserController && !previous.CountEqualsX && !previous.CountEqualsKickerPlusOne &&
+			!previous.MaxTargetsFromTriggerEventX &&
+			(previous.Gate == TargetGateAlways || previous.Gate == target.Gate) &&
+			(previous.AlternativeCost == 0 || previous.AlternativeCost == target.AlternativeCost) {
+			return
+		}
+	}
+	v.add(faceName, appendPath(path, "GraveyardOfPreviousTargetPlayer"), CardDefIssueInvalidTargetSpec, "linked graveyard targets require a preceding spec for exactly one player on the same cast branch")
 }
 
 // validateTargetControlledBy checks a per-player target slot: it names a real

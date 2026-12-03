@@ -227,6 +227,15 @@ func visitTargetChoicesForSpec(g *game.Game, controller game.PlayerID, source *g
 		return visitTargetChoicesForSpec(g, controller, source, sourceObjectID, triggerEvent, specs, specIndex+1, next, nextCounts, result, targetCounts, choices)
 	}
 	candidates := targetCandidatesForSpec(g, controller, source, sourceObjectID, triggerEvent, &spec)
+	if spec.GraveyardOfPreviousTargetPlayer {
+		player := previousTargetPlayer(prefix, countPrefix)
+		if !player.Exists {
+			return true
+		}
+		candidates = slices.DeleteFunc(candidates, func(target game.Target) bool {
+			return !targetInPlayerGraveyard(g, target, player)
+		})
+	}
 	candidates = filterAnnouncedXBoundTargets(g, spec, candidates, choices.xValue)
 	if spec.DistinctFromPriorTargets {
 		candidates = filterTargetsDistinctFrom(candidates, prefix)
@@ -258,6 +267,36 @@ func visitTargetChoicesForSpec(g *game.Game, controller game.PlayerID, source *g
 			if choices.limit > 0 && len(*result) >= choices.limit {
 				return false
 			}
+		}
+	}
+	return true
+}
+
+func previousTargetPlayer(prior []game.Target, priorCounts []int) opt.V[game.PlayerID] {
+	if len(priorCounts) > 0 && priorCounts[len(priorCounts)-1] == 1 && len(prior) > 0 {
+		last := prior[len(prior)-1]
+		if last.Kind == game.TargetPlayer && last.PlayerID >= 0 && last.PlayerID < game.NumPlayers {
+			return opt.Val(last.PlayerID)
+		}
+	}
+	return opt.V[game.PlayerID]{}
+}
+
+func targetInPlayerGraveyard(g *game.Game, target game.Target, player opt.V[game.PlayerID]) bool {
+	return player.Exists && target.Kind == game.TargetCard && g.Players[player.Val].Graveyard.Contains(target.CardID)
+}
+
+func targetsSatisfyTargetPlayerGraveyard(g *game.Game, spec *game.TargetSpec, prior []game.Target, priorCounts []int, targets []game.Target) bool {
+	if !spec.GraveyardOfPreviousTargetPlayer {
+		return true
+	}
+	player := previousTargetPlayer(prior, priorCounts)
+	if !player.Exists {
+		return false
+	}
+	for _, target := range targets {
+		if !targetInPlayerGraveyard(g, target, player) {
+			return false
 		}
 	}
 	return true
