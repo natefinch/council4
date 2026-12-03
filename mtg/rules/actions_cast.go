@@ -1231,7 +1231,7 @@ func (route castRoute) castPermissionEntryCounters(castPermission payment.SpellC
 func isGraveyardKeywordPermission(permission payment.SpellCastPermission) bool {
 	switch permission {
 	case payment.SpellCastPermissionFlashback, payment.SpellCastPermissionEscape, payment.SpellCastPermissionAftermath,
-		payment.SpellCastPermissionSneak, payment.SpellCastPermissionHarmonize:
+		payment.SpellCastPermissionSneak, payment.SpellCastPermissionHarmonize, payment.SpellCastPermissionMayhem:
 		return true
 	default:
 		return false
@@ -1632,7 +1632,7 @@ func buildSpellCastRoutes(g *game.Game, playerID game.PlayerID, cardID id.ID, so
 // cast the face of cardID from a graveyard in mode. A cast authorized only by
 // its own keywords has a single route. When permissions need to be separated
 // (e.g. an entry-counter rider, limited uses, or a rule-effect cast competing
-// with Harmonize), each rule-effect permission is its own route (CR 118.14,
+// with Harmonize or Mayhem), each rule-effect permission is its own route (CR 118.14,
 // 601.2b) and the card's graveyard keywords share a separate route.
 func graveyardPermissionCastRoutes(g *game.Game, playerID game.PlayerID, cardID id.ID, face game.FaceIndex, mode castCostMode) []castRoute {
 	routes, _ := castFromZonePermissionRoutes(g, playerID, cardID, zone.Graveyard, face, mode.bestowed, !mode.otherAlternative())
@@ -1647,10 +1647,11 @@ func graveyardPermissionCastRoutes(g *game.Game, playerID game.PlayerID, cardID 
 		}
 		return nil
 	}
-	// Harmonize is its own permission even when a competing rule-effect route
-	// has no entry rider (for example an independent free cast).
-	harmonizeCast := slices.Contains(permissions, payment.SpellCastPermissionHarmonize)
-	if !(harmonizeCast && len(routes) != 0) && !slices.ContainsFunc(routes, func(route castRoute) bool {
+	// Harmonize and Mayhem get their own route even if a competing
+	// rule-effect permission has no entry rider (e.g. a free cast).
+	separateKeywordRoute := slices.Contains(permissions, payment.SpellCastPermissionHarmonize) ||
+		slices.Contains(permissions, payment.SpellCastPermissionMayhem)
+	if !(separateKeywordRoute && len(routes) != 0) && !slices.ContainsFunc(routes, func(route castRoute) bool {
 		return len(route.permission.CastEntryCounters) > 0 || route.permission.Kind == game.RuleEffectCastSpellsFromZone
 	}) {
 		return []castRoute{{}}

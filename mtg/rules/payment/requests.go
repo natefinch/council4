@@ -39,6 +39,9 @@ const (
 	// SpellCastPermissionHarmonize authorizes only the Harmonize alternative
 	// cost from the caster's graveyard (CR 702.180a).
 	SpellCastPermissionHarmonize
+	// SpellCastPermissionMayhem authorizes only the Mayhem alternative cost
+	// for a card the caster discarded to their graveyard this turn (CR 702.187b).
+	SpellCastPermissionMayhem
 )
 
 // SpellRequest bundles all parameters needed to check or pay spell costs.

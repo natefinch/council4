@@ -455,6 +455,11 @@ exercise the neighboring affected paths; the new card's passing scenarios alone
 do not establish that a shared change is safe. For spell or cost state, use the
 [spell-route checklist](#spell-route-checklist-for-shared-engine-changes).
 
+For costed Mayhem (CR 702.187b), declare `cost.MayhemAlternative(manaCost)`
+in the face's `AlternativeCosts`. The Engine checks whether the caster
+discarded that graveyard object this turn, applies the usual timing and cost
+rules, and leaves the spell's normal stack destination unchanged.
+
 For zone movement, keep cards in their actual source zone until the
 [shared transition machinery](../mtg/rules/README.md#shared-zone-transitions)
 applies replacements and commits the move. Do not bypass it with raw zone
