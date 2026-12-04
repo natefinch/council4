@@ -329,7 +329,7 @@ func (p Planner) completeSinglePayer(request Request, partial Partial) (Plan, co
 		req := request.ability
 		req.Source = source
 		if source == nil && req.SourceCardID == 0 ||
-			source != nil && (source.PhasedOut || p.s.EffectiveController(source) != req.PlayerID) {
+			source != nil && (source.PhasedOut || !req.AnyPlayerMayActivate && p.s.EffectiveController(source) != req.PlayerID) {
 			return plan, result, false
 		}
 		if partial.X.Exists {

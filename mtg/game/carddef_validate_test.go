@@ -1149,6 +1149,15 @@ func TestValidateCardDefChecksAbilityBodies(t *testing.T) {
 			code: CardDefIssueInvalidKeywordAbility,
 		},
 		{
+			name: "any-player permission off battlefield",
+			face: CardFace{ActivatedAbilities: []ActivatedAbility{{
+				ZoneOfFunction:       zone.Hand,
+				AnyPlayerMayActivate: true,
+				Content:              Mode{}.Ability(),
+			}}},
+			code: CardDefIssueInvalidAbilityBody,
+		},
+		{
 			name: "triggered keyword",
 			face: CardFace{TriggeredAbilities: []TriggeredAbility{{
 				KeywordAbilities: []KeywordAbility{WardKeyword{}},

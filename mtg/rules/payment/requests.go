@@ -159,6 +159,9 @@ type AbilityRequest struct {
 	AlternativeCosts []cost.Alternative
 	XValue           int
 	Prefs            *Preferences
+	// AnyPlayerMayActivate carries the declared exception to the activation
+	// source's control check. PlayerID is still the payer.
+	AnyPlayerMayActivate bool
 	// ForMana marks the {T} cost of a mana ability so the source's tap records
 	// tapped-for-mana provenance.
 	ForMana bool

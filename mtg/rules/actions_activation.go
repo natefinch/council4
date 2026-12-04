@@ -342,16 +342,24 @@ func costHasVariableMana(manaCost *cost.Mana) bool {
 	return false
 }
 
+func battlefieldAbilityAllowsActivator(ability game.Ability, controller, activator game.PlayerID) bool {
+	if activator == controller {
+		return true
+	}
+	body, ok := ability.(*game.ActivatedAbility)
+	return ok && body != nil && body.AnyPlayerMayActivate && bodyFunctionsOnBattlefield(body)
+}
+
 func activatedAbilitySource(g *game.Game, playerID game.PlayerID, sourceID id.ID, abilityIndex int) (*game.Permanent, game.Ability, bool) {
 	if abilityIndex < 0 {
 		return nil, nil, false
 	}
 	permanent, ok := permanentByObjectID(g, sourceID)
-	if !ok || permanent.PhasedOut || effectiveController(g, permanent) != playerID {
+	if !ok || permanent.PhasedOut {
 		return nil, nil, false
 	}
-	abilities := permanentEffectiveAbilities(g, permanent)
-	if abilityIndex >= len(abilities) {
+	abilities := permanentEffectiveAbilitiesView(g, permanent)
+	if abilityIndex >= len(abilities) || !battlefieldAbilityAllowsActivator(abilities[abilityIndex], effectiveController(g, permanent), playerID) {
 		return nil, nil, false
 	}
 	return permanent, abilities[abilityIndex], true
@@ -617,7 +625,8 @@ func generalActivation(g *game.Game, playerID game.PlayerID, permanent *game.Per
 	if xValue < 0 || xValue != 0 && !abilityCanAnnounceX(body) {
 		return activationCost{}
 	}
-	if body == nil || !canAct(g, playerID) || playerID != g.Turn.PriorityPlayer || permanent.PhasedOut || effectiveController(g, permanent) != playerID {
+	if body == nil || !canAct(g, playerID) || playerID != g.Turn.PriorityPlayer || permanent.PhasedOut ||
+		!battlefieldAbilityAllowsActivator(body, effectiveController(g, permanent), playerID) {
 		return activationCost{}
 	}
 	if bodyAttachesLikeEquip(body) || !bodyFunctionsOnBattlefield(body) {
@@ -641,13 +650,14 @@ func generalActivation(g *game.Game, playerID game.PlayerID, permanent *game.Per
 		return activationCost{}
 	}
 	return abilityRequestCost(payment.AbilityRequest{
-		PlayerID:         playerID,
-		Source:           permanent,
-		ManaCost:         body.ManaCost,
-		CostModifiers:    battlefieldAbilityCostModifiers(g, playerID, permanent, body),
-		AdditionalCosts:  abilityAdditionalCosts(body.AdditionalCosts),
-		AlternativeCosts: append([]cost.Alternative(nil), body.AlternativeCosts...),
-		XValue:           xValue,
+		PlayerID:             playerID,
+		Source:               permanent,
+		ManaCost:             body.ManaCost,
+		CostModifiers:        battlefieldAbilityCostModifiers(g, playerID, permanent, body),
+		AdditionalCosts:      abilityAdditionalCosts(body.AdditionalCosts),
+		AlternativeCosts:     append([]cost.Alternative(nil), body.AlternativeCosts...),
+		XValue:               xValue,
+		AnyPlayerMayActivate: body.AnyPlayerMayActivate,
 	}, permanentSource(permanent.ObjectID))
 }
 

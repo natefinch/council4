@@ -573,6 +573,9 @@ func (v *cardDefValidator) validateAbilityBody(faceName, path string, body Abili
 	case *AbilityContent:
 		v.validateAbilityContent(faceName, path, *abilityBody, targets)
 	case *ActivatedAbility:
+		if abilityBody.AnyPlayerMayActivate && abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
+			v.add(faceName, appendPath(path, "AnyPlayerMayActivate"), CardDefIssueInvalidAbilityBody, "any-player permission requires a battlefield activation")
+		}
 		if abilityBody.ReduceBySourceManaCostIfEnteredThisTurn && abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
 			v.add(faceName, appendPath(path, "ReduceBySourceManaCostIfEnteredThisTurn"), CardDefIssueInvalidAbilityBody, "source mana cost reduction requires a battlefield activation")
 		}

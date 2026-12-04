@@ -18,6 +18,9 @@ Mana abilities must use supported inspectable declarations and instruction
 sequences, not `Mode.Program`. Installing a program does not establish mana-ability
 classification; program-backed mana bodies are rejected at checked admission.
 Ordinary non-mana activations, triggers and resolving spells can use Go programs.
+For an ordinary battlefield `game.ActivatedAbility` that says “Any player may
+activate this ability,” set `AnyPlayerMayActivate` on that ability only. The
+activator still needs priority, pays the cost and controls the ability on the stack.
 
 ## A bounded worker loop
 
