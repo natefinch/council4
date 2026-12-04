@@ -2905,6 +2905,13 @@
     "oracle_text_sha256": "13d4d1ac99a50c8b6685ab937d87082d46f7c88cc129aebf1b1ea0178d0293db",
     "revision": "488152ce-2048-4ccb-b2d6-b9628958286f",
     "rulings_uri": "https://api.scryfall.com/cards/488152ce-2048-4ccb-b2d6-b9628958286f/rulings"
+   },
+   {
+    "name": "Silvergill Mentor",
+    "oracle_id": "dcf07f38-422f-46c3-aee9-50540b9c9115",
+    "oracle_text_sha256": "1f3dd03a8197131949abc5917010763f4e408715e89a4ca67345f5fb79980799",
+    "revision": "e6e37fe8-459c-4992-8ae9-f782cddab2fe",
+    "rulings_uri": "https://api.scryfall.com/cards/e6e37fe8-459c-4992-8ae9-f782cddab2fe/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11555,6 +11562,18 @@
     "Expected: with a Dragon controlled, no Dragon card in hand, and insufficient mana for {1}, cast Caustic Exhale for {B} by choosing the Dragon, then give a target creature -3/-3. Actual: no cost-choice option can represent that permanent selection; AdditionalReveal only selects cards from card zones."
    ],
    "review": "Card Caustic Exhale, checked Engine result for #4173 on 618487865989e54a60360ebe1263f99e1d243ad6: Added cost.AdditionalChoosePermanent for Behold. It selects a matching controlled permanent without targeting, tapping, or moving it. Existing reveal and mana branches remain available. No cards were registered.\nAt origin/main 57a611c6f, AdditionalReveal could select only cards in card zones; no non-consuming permanent cost was available.\ngo test ./mtg/rules -run '^TestBeholdCost' -count=1 -v: six scenarios passed, covering the targeted {B} cast, reveal and mana alternatives, combined costs, mana-ability timing, exile and card-copy casts, direct and storm copies, and clone replay.\ngo test ./mtg/game ./mtg/game/cost ./mtg/rules ./mtg/rules/payment -count=1 and git diff --check passed.\ngo test -overlay .cardwork/reveal_cost_duration_overlay.json ./mtg/rules -run '^TestExistingWrensRunVanquisherCostRevealVisibleOnStack$' -count=1 reproduced the pre-existing reveal visibility defect."
+  },
+  {
+   "id": "resume-2dc5ed1a-07da-449f-ac96-381f2adca883-4",
+   "family": "card-followup",
+   "oracle_ids": [
+    "dcf07f38-422f-46c3-aee9-50540b9c9115"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: with a Merfolk controlled, no Merfolk card in hand, and insufficient mana for {2}, cast Silvergill Mentor for {1}{U} by choosing the Merfolk, then create its token. Actual: no cost-choice option can represent that permanent selection; AdditionalReveal only selects cards from card zones."
+   ],
+   "review": "Card Silvergill Mentor, checked Engine result for #4173 on 618487865989e54a60360ebe1263f99e1d243ad6: Added cost.AdditionalChoosePermanent for Behold. It selects a matching controlled permanent without targeting, tapping, or moving it. Existing reveal and mana branches remain available. No cards were registered.\nAt origin/main 57a611c6f, AdditionalReveal could select only cards in card zones; no non-consuming permanent cost was available.\ngo test ./mtg/rules -run '^TestBeholdCost' -count=1 -v: six scenarios passed, covering the targeted {B} cast, reveal and mana alternatives, combined costs, mana-ability timing, exile and card-copy casts, direct and storm copies, and clone replay.\ngo test ./mtg/game ./mtg/game/cost ./mtg/rules ./mtg/rules/payment -count=1 and git diff --check passed.\ngo test -overlay .cardwork/reveal_cost_duration_overlay.json ./mtg/rules -run '^TestExistingWrensRunVanquisherCostRevealVisibleOnStack$' -count=1 reproduced the pre-existing reveal visibility defect."
   }
  ],
  "records": [
@@ -244314,8 +244333,10 @@
    "oracle_id": "dcf07f38-422f-46c3-aee9-50540b9c9115",
    "revision": "e6e37fe8-459c-4992-8ae9-f782cddab2fe",
    "name": "Silvergill Mentor",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-2dc5ed1a-07da-449f-ac96-381f2adca883-4",
+   "evidence": "mtg/rules/silvergill_mentor_test.go: TestSilvergillMentorBeholdsMerfolkAndCreatesToken"
   },
   {
    "oracle_id": "dcf105c1-d37b-4e92-a420-9872a2187764",
