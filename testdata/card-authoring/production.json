@@ -2912,6 +2912,13 @@
     "oracle_text_sha256": "1f3dd03a8197131949abc5917010763f4e408715e89a4ca67345f5fb79980799",
     "revision": "e6e37fe8-459c-4992-8ae9-f782cddab2fe",
     "rulings_uri": "https://api.scryfall.com/cards/e6e37fe8-459c-4992-8ae9-f782cddab2fe/rulings"
+   },
+   {
+    "name": "Mai and Zuko",
+    "oracle_id": "b86ba0aa-89f3-4924-b3c4-f7ca44468e9b",
+    "oracle_text_sha256": "fe97e45ef0fc5a8d943b568da4b484110d91359d54a1b8ffb2edeec4e5843199",
+    "revision": "4b50fe92-e596-4949-929b-54ae25a7992c",
+    "rulings_uri": "https://api.scryfall.com/cards/4b50fe92-e596-4949-929b-54ae25a7992c/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11574,6 +11581,19 @@
     "Expected: with a Merfolk controlled, no Merfolk card in hand, and insufficient mana for {2}, cast Silvergill Mentor for {1}{U} by choosing the Merfolk, then create its token. Actual: no cost-choice option can represent that permanent selection; AdditionalReveal only selects cards from card zones."
    ],
    "review": "Card Silvergill Mentor, checked Engine result for #4173 on 618487865989e54a60360ebe1263f99e1d243ad6: Added cost.AdditionalChoosePermanent for Behold. It selects a matching controlled permanent without targeting, tapping, or moving it. Existing reveal and mana branches remain available. No cards were registered.\nAt origin/main 57a611c6f, AdditionalReveal could select only cards in card zones; no non-consuming permanent cost was available.\ngo test ./mtg/rules -run '^TestBeholdCost' -count=1 -v: six scenarios passed, covering the targeted {B} cast, reveal and mana alternatives, combined costs, mana-ability timing, exile and card-copy casts, direct and storm copies, and clone replay.\ngo test ./mtg/game ./mtg/game/cost ./mtg/rules ./mtg/rules/payment -count=1 and git diff --check passed.\ngo test -overlay .cardwork/reveal_cost_duration_overlay.json ./mtg/rules -run '^TestExistingWrensRunVanquisherCostRevealVisibleOnStack$' -count=1 reproduced the pre-existing reveal visibility defect."
+  },
+  {
+   "id": "d91ea33b-cb1e-448c-b3d3-516e492a45be",
+   "family": "existing-firebending-and-typed-flash",
+   "oracle_ids": [
+    "b86ba0aa-89f3-4924-b3c4-f7ca44468e9b"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "EventAttackerDeclared trigger with AddMana(PersistUntilEndOfCombat)",
+    "RuleEffectCastSpellsAsThoughFlash with Ally-subtype and artifact-type filters"
+   ],
+   "review": "Capability-fit references only; no source review claimed: docs/card-authoring.md#Reviewed-continuation-commands; mtg/cardprogram/README.md#capability-lookup; mtg/cards/authored/fire_sages.go; mtg/cards/r/renari_merchant_of_marvels.go"
   }
  ],
  "records": [
@@ -213108,8 +213128,10 @@
    "oracle_id": "b86ba0aa-89f3-4924-b3c4-f7ca44468e9b",
    "revision": "4b50fe92-e596-4949-929b-54ae25a7992c",
    "name": "Mai and Zuko",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "existing-firebending-and-typed-flash",
+   "batch": "d91ea33b-cb1e-448c-b3d3-516e492a45be",
+   "evidence": "mtg/rules/mai_and_zuko_test.go: TestMaiAndZukoFirebendingAndFilteredFlash"
   },
   {
    "oracle_id": "b86c0c23-bb29-4af0-bbd4-50b3ae634375",
