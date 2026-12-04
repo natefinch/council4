@@ -2597,6 +2597,34 @@
     "oracle_text_sha256": "5b3caed62808c3d7a863d0dff01955d70ca562dcda50a11a2e4a4dcc18cefc0d",
     "revision": "0ec35e03-022b-417c-9987-7379cf3956f9",
     "rulings_uri": "https://api.scryfall.com/cards/0ec35e03-022b-417c-9987-7379cf3956f9/rulings"
+   },
+   {
+    "name": "Dusyut Earthcarver",
+    "oracle_id": "387b12b1-d8f5-487b-972f-5303b23eed5a",
+    "oracle_text_sha256": "7553cfb4572fda984a7ccbeaa6f81b291d86b29f8a075eeb1a7257d579f5e78a",
+    "revision": "b98ecc96-f557-479a-8685-2b5487d5b407",
+    "rulings_uri": "https://api.scryfall.com/cards/b98ecc96-f557-479a-8685-2b5487d5b407/rulings"
+   },
+   {
+    "name": "Kin-Tree Nurturer",
+    "oracle_id": "ad28a1f9-8893-4693-9464-c32ed760f6b1",
+    "oracle_text_sha256": "3b723a37867ebe7b0be09488f4824bee83e583db3c0393948f1a4a7f114014b6",
+    "revision": "2177ef64-28bf-4acf-b1f1-c1408f03c411",
+    "rulings_uri": "https://api.scryfall.com/cards/2177ef64-28bf-4acf-b1f1-c1408f03c411/rulings"
+   },
+   {
+    "name": "Sandskitter Outrider",
+    "oracle_id": "eae480fe-d9fe-4dbe-8b78-b65f398b0af3",
+    "oracle_text_sha256": "1845b39ba6ac3bc8c8f13d22f2b7ecad8c4eb9b31e0584416db640d9300e74ae",
+    "revision": "1c4bfebe-f10f-44bd-9368-33e273ba5a55",
+    "rulings_uri": "https://api.scryfall.com/cards/1c4bfebe-f10f-44bd-9368-33e273ba5a55/rulings"
+   },
+   {
+    "name": "Fortress Kin-Guard",
+    "oracle_id": "fa3ed0f6-e44e-433d-80d3-824de5e6135a",
+    "oracle_text_sha256": "6e6fc0ace0dfd5733493d28a18065260521533058334d62066ff7842a66b0ef5",
+    "revision": "b647a018-1d70-43a1-a265-928bcd863689",
+    "rulings_uri": "https://api.scryfall.com/cards/b647a018-1d70-43a1-a265-928bcd863689/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10925,6 +10953,24 @@
     "Expected Dragon Shadow to trigger from the graveyard when a creature with mana value 6 or greater enters, then optionally return attached. Actual: registry validation rejects the graveyard ETB declaration before gameplay."
    ],
    "review": "Card Dragon Shadow, checked Engine result for #4134 on 77e8f25dfb65bf1b0830ccc9aac7a37f6591e7cd: Implemented graveyard-sourced battlefield-entry triggers and atomic, non-targeting Aura return via PutOnBattlefield.EntryAttachedTo. Card drafts and registration were left unchanged.\nOn main 839562caf, `go test ./mtg/game -run '^TestValidateGraveyardEntryTrigger$' -count=1` reproduced the declaration rejection. `go test ./mtg/game -count=1` passed after the fix.\n`go test ./mtg/rules -run 'Test(GraveyardEntryTriggerReturnsAuraAttached|RecoverGraveyard|GraveyardTrigger|BattlefieldAndGraveyardStepSourcesStayDistinct|AuraEffectEntryAdmits|HowlOfTheHunt|VolitionReins)' -count=1` passed.\nThe Engine fixture proved attachment to the exact shrouded entrant, the mana-value threshold, decline, protection, source incarnation, entrant departure, and replacement redirection. The four named card scenarios remain in the retained handoff; they were not run."
+  },
+  {
+   "id": "endure-etb-family-20261203",
+   "family": "endure-etb",
+   "oracle_ids": [
+    "387b12b1-d8f5-487b-972f-5303b23eed5a",
+    "ad28a1f9-8893-4693-9464-c32ed760f6b1",
+    "eae480fe-d9fe-4dbe-8b78-b65f398b0af3",
+    "fa3ed0f6-e44e-433d-80d3-824de5e6135a"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "EventPermanentEnteredBattlefield",
+    "game.Choose",
+    "game.AddCounter",
+    "game.CreateToken"
+   ],
+   "review": "Capability-fit packet: mtg/cardprogram/README.md#capability-lookup and mtg/game/primitive.go declarations for Choose, AddCounter, and CreateToken. Source review was not performed; card-specific primary-source review remains required during authoring."
   }
  ],
  "records": [
@@ -103333,8 +103379,10 @@
    "oracle_id": "387b12b1-d8f5-487b-972f-5303b23eed5a",
    "revision": "b98ecc96-f557-479a-8685-2b5487d5b407",
    "name": "Dusyut Earthcarver",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "endure-etb",
+   "batch": "endure-etb-family-20261203",
+   "evidence": "mtg/rules/endure_etb_test.go: TestDusyutEarthcarverOwnText"
   },
   {
    "oracle_id": "387b6b07-a283-412d-94c3-f7f1dc76e858",
@@ -202879,8 +202927,10 @@
    "oracle_id": "ad28a1f9-8893-4693-9464-c32ed760f6b1",
    "revision": "2177ef64-28bf-4acf-b1f1-c1408f03c411",
    "name": "Kin-Tree Nurturer",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "endure-etb",
+   "batch": "endure-etb-family-20261203",
+   "evidence": "mtg/rules/endure_etb_test.go: TestKinTreeNurturerOwnText"
   },
   {
    "oracle_id": "ad2a1b07-58f5-44c2-92e0-464ea2d45e7e",
@@ -255494,8 +255544,10 @@
    "oracle_id": "eae480fe-d9fe-4dbe-8b78-b65f398b0af3",
    "revision": "1c4bfebe-f10f-44bd-9368-33e273ba5a55",
    "name": "Sandskitter Outrider",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "endure-etb",
+   "batch": "endure-etb-family-20261203",
+   "evidence": "mtg/rules/endure_etb_test.go: TestSandskitterOutriderOwnText"
   },
   {
    "oracle_id": "eae7dd41-3d5f-49a7-baaa-2c03bb341c3a",
@@ -268423,8 +268475,10 @@
    "oracle_id": "fa3ed0f6-e44e-433d-80d3-824de5e6135a",
    "revision": "b647a018-1d70-43a1-a265-928bcd863689",
    "name": "Fortress Kin-Guard",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "endure-etb",
+   "batch": "endure-etb-family-20261203",
+   "evidence": "mtg/rules/endure_etb_test.go: TestFortressKinGuardOwnText"
   },
   {
    "oracle_id": "fa43077b-5d8b-4fb1-8dda-2a9185e6715e",
