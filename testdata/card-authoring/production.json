@@ -2926,6 +2926,13 @@
     "oracle_text_sha256": "c63002307bce7c17228166b0ef365188f4fd897fcd80563838306be073840da7",
     "revision": "c9132e45-4ddb-4565-ac45-86f1ecc6230d",
     "rulings_uri": "https://api.scryfall.com/cards/c9132e45-4ddb-4565-ac45-86f1ecc6230d/rulings"
+   },
+   {
+    "name": "Topiary Lecturer",
+    "oracle_id": "5f5fe039-4be4-42ae-9fa4-4392328aa665",
+    "oracle_text_sha256": "36a41aae12da8d782580927c82c8460198066881c30e1329ee01b71dda0c1e96",
+    "revision": "4f16a1c2-0a80-45e4-b025-3aa0c0b03812",
+    "rulings_uri": "https://api.scryfall.com/cards/4f16a1c2-0a80-45e4-b025-3aa0c0b03812/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11613,6 +11620,21 @@
     "cost.MayhemAlternative"
    ],
    "review": "Capability-fit review only; no source or rules review claimed. Existing declaration: mtg/game/cost/additional.go (MayhemAlternative, AlternativeMechanicMayhem). Existing implementation and behavioral precedent: mtg/cards/authored/sadistic_slash.go and mtg/rules/sadistic_slash_test.go (TestSadisticSlashMayhemCastFromGraveyard). No shared Engine prerequisite identified."
+  },
+  {
+   "id": "topiary-lecturer-increment-20261204",
+   "family": "increment",
+   "oracle_ids": [
+    "5f5fe039-4be4-42ae-9fa4-4392328aa665"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "ManaAbility",
+    "EventSpellCast",
+    "AddMana",
+    "AddCounter"
+   ],
+   "review": "Selection-only capability review: pinned corpus identity and mtg/cardprogram/README.md; no card source or rules review claimed."
   }
  ],
  "records": [
@@ -137041,8 +137063,10 @@
    "oracle_id": "5f5fe039-4be4-42ae-9fa4-4392328aa665",
    "revision": "4f16a1c2-0a80-45e4-b025-3aa0c0b03812",
    "name": "Topiary Lecturer",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "increment",
+   "batch": "topiary-lecturer-increment-20261204",
+   "evidence": "mtg/rules/topiary_lecturer_test.go: TestTopiaryLecturerScenario; printing 4f16a1c2-0a80-45e4-b025-3aa0c0b03812; five Scryfall rulings dated 2026-03-20; CR 2026-09-25 601.2f-i, 603.2-4, 605.1a, 605.3a-c, 702.191a-b, 107.1b, 208.1, 122.1"
   },
   {
    "oracle_id": "5f601f48-d24b-4883-9fde-b3f620e7c9ea",
