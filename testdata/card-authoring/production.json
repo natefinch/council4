@@ -2765,6 +2765,27 @@
     "oracle_text_sha256": "66d992dd5f45e130be329593a636a892cb13a88f6052c0c429747428d8e5cdb6",
     "revision": "73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e",
     "rulings_uri": "https://api.scryfall.com/cards/73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e/rulings"
+   },
+   {
+    "name": "Taunting Challenge",
+    "oracle_id": "50c52320-9f84-4655-a91a-e09b71f9025c",
+    "oracle_text_sha256": "d9c0a615e0a55531a191313b70df4626761ea9e31c3276463f83a5d57b0e0554",
+    "revision": "4620867c-a3a6-4c81-b923-24007367132e",
+    "rulings_uri": "https://api.scryfall.com/cards/4620867c-a3a6-4c81-b923-24007367132e/rulings"
+   },
+   {
+    "name": "Alluring Scent",
+    "oracle_id": "ad218276-a44b-4a61-8e42-26a27929bbbb",
+    "oracle_text_sha256": "d9c0a615e0a55531a191313b70df4626761ea9e31c3276463f83a5d57b0e0554",
+    "revision": "543373fe-8623-4a2c-aa8f-57c80b2481ff",
+    "rulings_uri": "https://api.scryfall.com/cards/543373fe-8623-4a2c-aa8f-57c80b2481ff/rulings"
+   },
+   {
+    "name": "Bloodscent",
+    "oracle_id": "b2aabfaf-5996-4b41-987a-6bd941f6ae88",
+    "oracle_text_sha256": "d9c0a615e0a55531a191313b70df4626761ea9e31c3276463f83a5d57b0e0554",
+    "revision": "dca1eb7b-e964-4c36-8fc5-e1d2a98e841f",
+    "rulings_uri": "https://api.scryfall.com/cards/dca1eb7b-e964-4c36-8fc5-e1d2a98e841f/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11222,6 +11243,23 @@
     "RuleEffectCantActivateAbilities (PermanentTypes: Artifact, AffectedPlayer: PlayerAny)"
    ],
    "review": "Capability fit: mtg/game/ability_body.go StaticAbility.RuleEffects; mtg/game/cost_modifier.go RuleEffectCantActivateAbilities and PermanentTypes; mtg/rules/rule_effects.go abilityActivationProhibited and playerRelationMatches (PlayerAny applies to all players); behavioral prior art: mtg/rules/actions_opponent_restriction_test.go. Card source and rules review deferred to author."
+  },
+  {
+   "id": "ee6b9b9a-94bd-4b1a-9631-a33ecb141e86",
+   "family": "forced-blocking-targets",
+   "oracle_ids": [
+    "50c52320-9f84-4655-a91a-e09b71f9025c",
+    "ad218276-a44b-4a61-8e42-26a27929bbbb",
+    "b2aabfaf-5996-4b41-987a-6bd941f6ae88"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "ApplyRule",
+    "RuleEffectMustBlock",
+    "RequiredBlockAttackerRef",
+    "DurationUntilEndOfTurn"
+   ],
+   "review": "Capability-fit review only; source/rules review remains for the author. Existing declarations: mtg/game/primitive.go:792, mtg/game/cost_modifier.go:774 and :1235. Behavioral prior art: mtg/rules/combat_must_block_test.go and mtg/rules/README.md:525-532. Checked at 8907aae714b422e4b0562b019b48ecce3d5c6f4a."
   }
  ],
  "records": [
@@ -124388,8 +124426,10 @@
    "oracle_id": "50c52320-9f84-4655-a91a-e09b71f9025c",
    "revision": "4620867c-a3a6-4c81-b923-24007367132e",
    "name": "Taunting Challenge",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "forced-blocking-targets",
+   "batch": "ee6b9b9a-94bd-4b1a-9631-a33ecb141e86",
+   "evidence": "mtg/rules/forced_block_spells_test.go: TestTauntingChallengeForcesAllAbleBlockers"
   },
   {
    "oracle_id": "50c53ae0-51ba-4046-ac74-87c65e688032",
@@ -203199,8 +203239,10 @@
    "oracle_id": "ad218276-a44b-4a61-8e42-26a27929bbbb",
    "revision": "543373fe-8623-4a2c-aa8f-57c80b2481ff",
    "name": "Alluring Scent",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "forced-blocking-targets",
+   "batch": "ee6b9b9a-94bd-4b1a-9631-a33ecb141e86",
+   "evidence": "mtg/rules/forced_block_spells_test.go: TestAlluringScentForcesAllAbleBlockers"
   },
   {
    "oracle_id": "ad28a1f9-8893-4693-9464-c32ed760f6b1",
@@ -207952,8 +207994,10 @@
    "oracle_id": "b2aabfaf-5996-4b41-987a-6bd941f6ae88",
    "revision": "dca1eb7b-e964-4c36-8fc5-e1d2a98e841f",
    "name": "Bloodscent",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "forced-blocking-targets",
+   "batch": "ee6b9b9a-94bd-4b1a-9631-a33ecb141e86",
+   "evidence": "mtg/rules/forced_block_spells_test.go: TestBloodscentForcesAllAbleBlockers"
   },
   {
    "oracle_id": "b2ac84e3-cc3c-49c6-918b-a407ef1ee06c",
