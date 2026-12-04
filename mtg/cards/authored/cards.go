@@ -102,6 +102,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, WarriorEnKor, OutriderEnKor, NomadsEnKor, LancersEnKor, SpiritEnKor)
 	entries = append(entries, AboutFace, InsideOut, Transmutation, TwistedImage)
 	entries = append(entries, PossessedAven, PossessedCentaur, PossessedNomad, PossessedBarbarian)
+	entries = append(entries, DusyutEarthcarver, KinTreeNurturer, SandskitterOutrider, FortressKinGuard)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesCompiledEntry(entries[i].Name)
 	}
