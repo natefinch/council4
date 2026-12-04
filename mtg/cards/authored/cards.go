@@ -96,6 +96,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ExpeditionRaptor, AerieAuxiliary, SaddlebackLagac, ReliefCaptain)
 	entries = append(entries, Controvert, GrimHarvest, Icefall, KrovikanRot, Resize, SunsBounty)
 	entries = append(entries, RuinationGuide, BenthicInfiltrator, CullingDrone, SludgeCrawler, MistIntruder)
+	entries = append(entries, SpinEngine, ScreechingGriffin, DuctCrawler, KozileksPathfinder)
 	entries = append(entries, Solarion, SkyreachManta, PentadPrism, SuntouchedMyr, EtchedOracle)
 	entries = append(entries, StaffOfTheMindMagus, StaffOfTheWildMagus, StaffOfTheSunMagus,
 		StaffOfTheDeathMagus, StaffOfTheFlameMagus)
