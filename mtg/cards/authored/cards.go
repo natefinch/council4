@@ -35,6 +35,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Reiterate, Allay, Capsize)
 	entries = append(entries, ReapingTheRewards, ConstantMists)
 	entries = append(entries, JwarIsleAvenger, GoblinFreerunner, BoulderSalvo, FallOfTheTitans, ComparativeAnalysis,
+		IllusoryAngel,
 		ContainmentMembrane, GripOfTheRoil)
 	entries = append(entries, SearingTouch, SeethingAnger, MindPeel, ElvishFury)
 	entries = append(entries, RecruitTheWorthy, MindGames, HazeOfRage)
