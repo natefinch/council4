@@ -2569,6 +2569,10 @@ func (v *cardDefValidator) validateCondition(faceName, path string, condition *C
 	if condition.ControlComparison.Exists {
 		v.validateControlCountComparison(faceName, appendPath(path, "ControlComparison"), condition.ControlComparison.Val)
 	}
+	if c := condition.MostCommonPermanentColor; c.Exists && !slices.Contains(color.AllColors(), c.Val) {
+		v.add(faceName, appendPath(path, "MostCommonPermanentColor"), CardDefIssueInvalidCondition,
+			"most common permanent color must be one of the five colors")
+	}
 	if condition.Object.Exists {
 		v.validateObjectRef(faceName, appendPath(path, "Object"), condition.Object.Val, targets)
 	}
