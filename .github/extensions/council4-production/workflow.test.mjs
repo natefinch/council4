@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile, mkdir, rm, chmod, rename } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction } from "./workflow.mjs";
-import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, seedFromRetained } from "./git.mjs";
+import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, canRemoveLandedWorktree, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction } from "./workflow.mjs";
+import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, removeLandedWorktree, seedFromRetained } from "./git.mjs";
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
@@ -1061,7 +1061,7 @@ test("Missing registrations and stuck CI return distinct bounded pending reasons
   const stuck = successfulChecks(head);
   stuck.statuses.push({ context: "extra CI", state: "pending" });
   for (const [checks, limit, reason] of [
-    [{ head, runs: [], statuses: [] }, 8, /did not register.*Tests, Race Tests/],
+    [{ head, runs: [], statuses: [] }, 24, /did not register.*Tests, Race Tests/],
     [stuck, 240, /still pending.*inspect the PR checks/],
   ]) {
     let waits = 0;
@@ -1217,10 +1217,45 @@ test("Landing publishes only a PR branch and verifies CI before squash merge; re
   assert.ok(pushes.length);
   assert.ok(pushes.every(command => command.at(-1) === "HEAD:refs/heads/task"));
   await checkCoordinator(f.work.path, first.head, first.main);
+  // Main advancing after a squash merge or clean sync merge must not strand a clean coordinator worktree.
+  await writeFile(path.join(f.repo, "later.txt"), "later main change\n");
+  await git(f.repo, ["add", "later.txt"]);
+  await git(f.repo, ["commit", "-m", "later main commit"]);
+  const laterMain = await git(f.repo, ["rev-parse", "HEAD"]);
+  await checkCoordinator(f.work.path, first.head, laterMain);
+  await git(f.work.path, ["merge", "--no-edit", laterMain]);
+  const syncedHead = await git(f.work.path, ["rev-parse", "HEAD"]);
+  await writeFile(path.join(f.repo, "later2.txt"), "second main change\n");
+  await git(f.repo, ["add", "later2.txt"]);
+  await git(f.repo, ["commit", "-m", "second main commit"]);
+  const evenLaterMain = await git(f.repo, ["rev-parse", "HEAD"]);
+  await checkCoordinator(f.work.path, syncedHead, evenLaterMain);
   await writeFile(path.join(f.work.path, "unpublished.txt"), "unlanded work\n");
   await git(f.work.path, ["add", "unpublished.txt"]);
   await git(f.work.path, ["commit", "-m", "unpublished"]);
-  await assert.rejects(checkCoordinator(f.work.path, await git(f.work.path, ["rev-parse", "HEAD"]), first.main), /unlanded/);
+  await assert.rejects(checkCoordinator(f.work.path, await git(f.work.path, ["rev-parse", "HEAD"]), evenLaterMain), /unlanded/);
+});
+
+test("removeLandedWorktree deletes the task worktree and local branch idempotently without touching the coordinator", async t => {
+  const f = await repositoryFixture(t);
+  await assert.rejects(removeLandedWorktree(f.repo, { path: f.repo, branch: "main" }), /coordinator/);
+  await removeLandedWorktree(f.repo, f.work);
+  // Idempotent on replay.
+  await removeLandedWorktree(f.repo, f.work);
+  const listing = await git(f.repo, ["worktree", "list", "--porcelain"]);
+  assert.ok(!listing.includes(f.work.path));
+  assert.equal(await git(f.repo, ["for-each-ref", "--format=%(refname)", `refs/heads/${f.work.branch}`]), "");
+  // Cleanup guard preserves worktrees for partial card batches and repairs that emit blockedCards: [].
+  const blocked = [{ oracleId: "b", gap: 42, reason: "r", evidence: "e" }];
+  assert.deepEqual(carryGaps({ gaps: [], blockedCards: blocked }, { status: "complete", gaps: [], blockedCards: [] }).blockedCards, blocked);
+  const claim = { cards: [{ oracleId: "a" }, { oracleId: "b" }] };
+  assert.equal(canRemoveLandedWorktree(null, { result: { blockedCards: [] } }), true);
+  assert.equal(canRemoveLandedWorktree(claim, { result: { blockedCards: [] },
+    prepared: { delivered: { newlySupported: [{ oracleId: "a" }], existingSupportVerified: [{ oracleId: "b" }] } } }), true);
+  assert.equal(canRemoveLandedWorktree(claim, { result: { blockedCards: blocked },
+    prepared: { delivered: { newlySupported: [{ oracleId: "a" }], existingSupportVerified: [] } } }), false);
+  assert.equal(canRemoveLandedWorktree(claim, { result: { blockedCards: [] },
+    prepared: { delivered: { newlySupported: [{ oracleId: "a" }], existingSupportVerified: [] } } }), false);
 });
 
 test("Changed submission and unreviewed crash commits reject publication", async t => {

@@ -51,9 +51,9 @@ skipped-required, stale-head, draft or unmergeable PRs do not merge.
 
 Actual CI failures can trigger bounded `ci_fix` work, local validation and an
 independent `ci_review`. Only then does the workflow commit/push the repair and
-wait for fresh CI on its new head. The workflow allows eight 15-second waits for
-required checks to register, even if unrelated checks already exist. Once they
-register, it polls the PR and the reviewed commit's checks every 30 seconds.
+wait for fresh CI on its new head. The workflow allows 24 15-second waits (six
+minutes) for required checks to register, even if unrelated checks already
+exist. Once they register, it polls the PR and the reviewed commit's checks every 30 seconds.
 Queued and running checks do not need a manual resume, including checks that
 appear at the final merge gate. If checks are still pending after 240 active
 waits (two hours plus API request time), the workflow pauses with the head and
@@ -79,10 +79,13 @@ protections or conflicts stop safely. Local/unmerged PR work is preserved and
 never counted as delivered. The user's main checkout is never read or changed.
 
 Start from a clean coordinator checkout whose HEAD is on the ancestry of
-`origin/main`, or whose tree exactly matches main after a squash merge.
-Unlanded setup content must be deliberately integrated first.
-Each unit's worktree and failed drafts remain in
-`.cardwork/workflows/<run-id>/work/`; do not archive/delete unresolved work.
+`origin/main`, or whose tree matches a commit on `origin/main` after a squash
+merge or clean sync merge. Unlanded setup content must be deliberately
+integrated first.
+Fully landed unit worktrees (with no retained blocked cards) and their local
+branches are removed after verified landing on `origin/main`; unresolved,
+failed, and partially blocked unit drafts remain in
+`.cardwork/workflows/<run-id>/work/`. Do not archive/delete unresolved work.
 After an abnormal process kill, inspect the lock's `owner.json` and the native
 run state before manually clearing a stale lock. The workflow never steals it.
 
