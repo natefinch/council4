@@ -37,6 +37,7 @@ type ObjectSnapshot struct {
 	Controller            PlayerID
 	FromZone              zone.Type
 	Tapped                bool
+	Prepared              bool `json:",omitempty"`
 	Attacking             bool
 	Blocking              bool
 	Colors                []color.Color
