@@ -2681,6 +2681,34 @@
     "oracle_text_sha256": "ba8dcae2b358456c921dcd8cb15ab68f99060f69dd0fc51bfb89a1244e38b27f",
     "revision": "8ccb1e59-b858-42cf-93f8-8a3badb3eaad",
     "rulings_uri": "https://api.scryfall.com/cards/8ccb1e59-b858-42cf-93f8-8a3badb3eaad/rulings"
+   },
+   {
+    "name": "Spin Engine",
+    "oracle_id": "88e98269-fe0e-42f8-830d-776aa06a58dc",
+    "oracle_text_sha256": "8a0d6fd56e4e789e6d1e51ec534d9479ead91640298a1d0e10f40912f6bcf79b",
+    "revision": "fc820134-ae9a-4c99-a869-cee7f1f6d79b",
+    "rulings_uri": "https://api.scryfall.com/cards/fc820134-ae9a-4c99-a869-cee7f1f6d79b/rulings"
+   },
+   {
+    "name": "Screeching Griffin",
+    "oracle_id": "beae83d2-20b8-47ef-83d9-25a7f90d1da2",
+    "oracle_text_sha256": "01430448475ac4d2322790222e29abbd6effa61a9673636b0d56709c3233b921",
+    "revision": "5e2fa710-4615-42de-8716-41b009b56d32",
+    "rulings_uri": "https://api.scryfall.com/cards/5e2fa710-4615-42de-8716-41b009b56d32/rulings"
+   },
+   {
+    "name": "Duct Crawler",
+    "oracle_id": "d47a7aa5-3b64-4ff8-bb10-e46a34d1993c",
+    "oracle_text_sha256": "3577bedd3b18a6dcb7ef6edbae6ff3d24f36bad6e6363d09e2f797aee8016dbc",
+    "revision": "d913e4d2-3502-41f3-871e-59b3b13df58a",
+    "rulings_uri": "https://api.scryfall.com/cards/d913e4d2-3502-41f3-871e-59b3b13df58a/rulings"
+   },
+   {
+    "name": "Kozilek's Pathfinder",
+    "oracle_id": "de5a8edb-c41a-4f3a-9231-c54486ba7739",
+    "oracle_text_sha256": "2cc6a71ebbaad1c884935668bf53c6ca77049b89dc71f0aa1c45a1d9abd79131",
+    "revision": "b75585bd-fdd8-44d1-8c7c-b96df5fc473e",
+    "rulings_uri": "https://api.scryfall.com/cards/b75585bd-fdd8-44d1-8c7c-b96df5fc473e/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11062,6 +11090,25 @@
     "game.EventPlayerReference for the resolution chooser and game.AddMana recipient"
    ],
    "review": "Capability evidence: mtg/cardprogram/README.md#capability-lookup; mtg/game/mechanic_template.go:1702-1725; mtg/rules/trigger_land_produced_mana_test.go; mtg/rules/tap_land_any_player_trigger_test.go; mtg/rules/resolution_choices.go:217-227. No Oracle/rulings or Comprehensive Rules review performed for this selection."
+  },
+  {
+   "id": "targeted-cant-block-attacker-20261203",
+   "family": "targeted-cant-block-source",
+   "oracle_ids": [
+    "88e98269-fe0e-42f8-830d-776aa06a58dc",
+    "beae83d2-20b8-47ef-83d9-25a7f90d1da2",
+    "d47a7aa5-3b64-4ff8-bb10-e46a34d1993c",
+    "de5a8edb-c41a-4f3a-9231-c54486ba7739"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "ActivatedAbility",
+    "TargetSpec",
+    "TargetPermanentReference",
+    "ApplyRule",
+    "RuleEffectCantBlock.BlockedSource"
+   ],
+   "review": "Capability-fit only, not Oracle or rules source review. Checked origin/main aa1bceedd7fb37026982ecf023b505314b403f9d: mtg/game/primitive.go ApplyRule; mtg/rules/rule_effects.go createRuleEffectTemplates and ruleEffectProhibitsBlockingAttacker; mtg/game/cost_modifier.go RuleEffect.BlockedSource; behavioral prior art mtg/rules/static_creatures_cant_block_test.go."
   }
  ],
  "records": [
@@ -172570,8 +172617,10 @@
    "oracle_id": "88e98269-fe0e-42f8-830d-776aa06a58dc",
    "revision": "fc820134-ae9a-4c99-a869-cee7f1f6d79b",
    "name": "Spin Engine",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "targeted-cant-block-source",
+   "batch": "targeted-cant-block-attacker-20261203",
+   "evidence": "mtg/rules/targeted_cant_block_activations_test.go: TestSpinEngineTargetedCantBlockActivation; printing fc820134-ae9a-4c99-a869-cee7f1f6d79b; CR 2026-09-25 115.1c, 509.1a-b, 601.2c/f-h, 602.2a-b, 608.2b, 611.2a, 514.2"
   },
   {
    "oracle_id": "88ed66fc-7068-44a7-b00f-3be22fb500cb",
@@ -217876,8 +217925,10 @@
    "oracle_id": "beae83d2-20b8-47ef-83d9-25a7f90d1da2",
    "revision": "5e2fa710-4615-42de-8716-41b009b56d32",
    "name": "Screeching Griffin",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "targeted-cant-block-source",
+   "batch": "targeted-cant-block-attacker-20261203",
+   "evidence": "mtg/rules/targeted_cant_block_activations_test.go: TestScreechingGriffinTargetedCantBlockActivation; printing 5e2fa710-4615-42de-8716-41b009b56d32; CR 2026-09-25 702.9a-b, 115.1c, 509.1a-b, 601.2c/f-h, 602.2a-b, 608.2b, 611.2a, 514.2"
   },
   {
    "oracle_id": "beaf7a85-426a-4a33-80c8-33ad01614ad3",
@@ -236508,8 +236559,10 @@
    "oracle_id": "d47a7aa5-3b64-4ff8-bb10-e46a34d1993c",
    "revision": "d913e4d2-3502-41f3-871e-59b3b13df58a",
    "name": "Duct Crawler",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "targeted-cant-block-source",
+   "batch": "targeted-cant-block-attacker-20261203",
+   "evidence": "mtg/rules/targeted_cant_block_activations_test.go: TestDuctCrawlerTargetedCantBlockActivation; printing d913e4d2-3502-41f3-871e-59b3b13df58a; CR 2026-09-25 115.1c, 509.1a-b, 601.2c/f-h, 602.2a-b, 608.2b, 611.2a, 514.2"
   },
   {
    "oracle_id": "d47e55a6-7a16-4ed9-a94b-f1575588ee9e",
@@ -244910,8 +244963,10 @@
    "oracle_id": "de5a8edb-c41a-4f3a-9231-c54486ba7739",
    "revision": "b75585bd-fdd8-44d1-8c7c-b96df5fc473e",
    "name": "Kozilek's Pathfinder",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "targeted-cant-block-source",
+   "batch": "targeted-cant-block-attacker-20261203",
+   "evidence": "mtg/rules/targeted_cant_block_activations_test.go: TestKozileksPathfinderTargetedCantBlockActivation; printing b75585bd-fdd8-44d1-8c7c-b96df5fc473e; CR 2026-09-25 115.1c, 509.1a-b, 601.2c/f-h, 602.2a-b, 608.2b, 611.2a, 514.2"
   },
   {
    "oracle_id": "de5c6c9d-04a2-4287-8c6e-fdf56c411507",
