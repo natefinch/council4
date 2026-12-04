@@ -98,7 +98,7 @@ export function pullRequestAPI(command, signal, wait = ms => delay(ms, undefined
           (["Tests", "Race Tests"].includes(name) ||
             !checks.statuses.some(check => check.context === name)));
         if (missing.length) {
-          if (registrationWaits++ === 8) return { status: "pending",
+          if (registrationWaits++ === 24) return { status: "pending",
             reason: `Required CI checks did not register on ${expectedHead}: ${missing.join(", ")}` };
           await wait(15000);
         } else {

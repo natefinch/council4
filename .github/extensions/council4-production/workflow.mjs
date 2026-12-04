@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import os from "node:os";
-import { git, command, changes, stageReviewedTree, workspace, seedFromRetained, unresolvedConflicts, land, mainProtection, checkCoordinator } from "./git.mjs";
+import { git, command, changes, stageReviewedTree, workspace, removeLandedWorktree, seedFromRetained, unresolvedConflicts, land, mainProtection, checkCoordinator } from "./git.mjs";
 import { observeUsage, readReceipts, summarize, writeReport, writeJSON } from "./telemetry.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { knownGaps, chooseWork, gapTask, batchTask, followupTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
@@ -469,8 +469,19 @@ export function carryGaps(previous, next) {
   const resolved = new Set(next.resolvedGaps ?? []);
   const gaps = new Map((previous?.gaps ?? []).filter(gap => !resolved.has(gap.id)).map(gap => [gap.id, gap]));
   for (const gap of next.gaps ?? []) gaps.set(gap.id, gap);
-  return { ...next, ...(previous?.blockedCards && !next.blockedCards && { blockedCards: previous.blockedCards }),
+  return { ...next, ...(previous?.blockedCards?.length && !next.blockedCards?.length && { blockedCards: previous.blockedCards }),
     gaps: [...gaps.values()] };
+}
+
+// Only remove a landed worktree when no retained blocked-card drafts depend on it.
+export function canRemoveLandedWorktree(claim, outcome) {
+  if (outcome?.result?.blockedCards?.length) return false;
+  if (!claim?.cards?.length) return true;
+  const admitted = new Set([
+    ...(outcome?.prepared?.delivered?.newlySupported ?? []),
+    ...(outcome?.prepared?.delivered?.existingSupportVerified ?? []),
+  ].map(card => card.oracleId));
+  return claim.cards.every(card => admitted.has(card.oracleId));
 }
 
 // A successful go test exit alone includes skipped and unmatched tests.
@@ -920,7 +931,7 @@ Return status complete or blocked (Engine implementation may instead return alre
             if (answer?.status === "already_supported" && files.length) throw new Error("Existing capability handoff changed the worktree");
             return cardBoundaryOutcome(task, files, answer);
           }).then(answer => {
-            if (task.taskType === "card" && Array.isArray(answer?.blockedCards)) blockedCards = answer.blockedCards;
+            if (task.taskType === "card" && answer?.blockedCards?.length) blockedCards = answer.blockedCards;
             return answer;
           }),
           snapshot: async () => ctx.step(`snapshot-v1-${index}-${snapshotIndex++}`, async () => {
@@ -1083,6 +1094,9 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
           ctx.log(`${task.taskType}/${task.id} merged ${landing.pr.url}: ${landing.commit} on main`);
           if (task.taskType === "engine" && task.issue) {
             await ctx.step(`close-issue-v1-${index}`, () => closeLandedIssue(work.path, task.issue, result.result?.gaps ?? [], landing.pr, ctx.signal));
+          }
+          if (canRemoveLandedWorktree(claim, result)) {
+            await ctx.step(`cleanup-worktree-v1-${index}`, () => removeLandedWorktree(root, work, ctx.signal));
           }
         }
         return { index, task, base: work.base, worktree: work.path, claim, ...result,

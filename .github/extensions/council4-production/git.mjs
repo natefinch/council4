@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, stat, lstat, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, realpath, stat, lstat, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pullRequestAPI, landPullRequest } from "./pull-request.mjs";
@@ -23,11 +23,15 @@ export async function command(cwd, executable, args, signal, env = {}) {
 export const git = (cwd, args, signal, env) => command(cwd, "git", args, signal, env);
 
 export async function checkCoordinator(root, head, upstream, signal) {
-  if (await git(root, ["merge-base", head, upstream], signal) === head) return;
-  // A completed squash merge has a different commit identity but the same
-  // published tree; do not strand its original clean app worktree.
-  if (await git(root, ["rev-parse", `${head}^{tree}`], signal) ===
-      await git(root, ["rev-parse", `${upstream}^{tree}`], signal)) return;
+  const base = await git(root, ["merge-base", head, upstream], signal);
+  if (base === head) return;
+  // A completed squash merge (or clean sync merge of main) has a different
+  // commit identity but the same published tree as a commit on main, even if
+  // main later advances.
+  const headTree = await git(root, ["rev-parse", `${head}^{tree}`], signal);
+  if (headTree === await git(root, ["rev-parse", `${base}^{tree}`], signal)) return;
+  const trees = await git(root, ["rev-list", "--first-parent", "--format=%T", `${base}..${upstream}`], signal);
+  if (trees.split("\n").includes(headTree)) return;
   throw new Error("Coordinator has unlanded/divergent content. Integrate it deliberately before production.");
 }
 
@@ -115,6 +119,26 @@ export async function workspace(root, directory, runId, index, signal) {
   }
   if (await git(target, ["branch", "--show-current"], signal) !== branch) throw new Error("Task worktree branch changed");
   return { path: target, branch, base: await git(target, ["rev-parse", "HEAD"], signal) };
+}
+
+// Remove a verified-landed task worktree and its local branch so continuous
+// production does not fill the disk. Caller retains worktrees for unresolved
+// or partially blocked units.
+export async function removeLandedWorktree(root, work, signal) {
+  const rootReal = await realpath(root).catch(() => root);
+  const target = await realpath(work.path).catch(() => work.path);
+  if (target === rootReal) throw new Error("Refusing to remove coordinator worktree");
+  const listing = await git(root, ["worktree", "list", "--porcelain"], signal);
+  const paths = await Promise.all(listing.split("\n")
+    .filter(line => line.startsWith("worktree "))
+    .map(line => realpath(line.slice("worktree ".length)).catch(() => line.slice("worktree ".length))));
+  if (paths.includes(target)) {
+    await git(root, ["worktree", "remove", "--force", work.path], signal);
+  }
+  const branchRef = `refs/heads/${work.branch}`;
+  if (await git(root, ["for-each-ref", "--format=%(refname)", branchRef], signal) === branchRef) {
+    await git(root, ["branch", "-D", work.branch], signal);
+  }
 }
 
 // Apply a retained unit's uncommitted work, including new files, to a fresh
