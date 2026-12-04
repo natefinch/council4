@@ -1239,9 +1239,9 @@ test("Landing publishes only a PR branch and verifies CI before squash merge; re
 test("removeLandedWorktree deletes the task worktree and local branch idempotently without touching the coordinator", async t => {
   const f = await repositoryFixture(t);
   await assert.rejects(removeLandedWorktree(f.repo, { path: f.repo, branch: "main" }), /coordinator/);
-  await removeLandedWorktree(f.repo, f.work);
-  // Idempotent on replay.
-  await removeLandedWorktree(f.repo, f.work);
+  assert.deepEqual(await removeLandedWorktree(f.repo, f.work), { removedWorktree: true, deletedBranch: true });
+  // Idempotent on replay and returns a JSON-serializable result for ctx.step.
+  assert.deepEqual(await removeLandedWorktree(f.repo, f.work), { removedWorktree: false, deletedBranch: false });
   const listing = await git(f.repo, ["worktree", "list", "--porcelain"]);
   assert.ok(!listing.includes(f.work.path));
   assert.equal(await git(f.repo, ["for-each-ref", "--format=%(refname)", `refs/heads/${f.work.branch}`]), "");

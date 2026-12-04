@@ -132,13 +132,18 @@ export async function removeLandedWorktree(root, work, signal) {
   const paths = await Promise.all(listing.split("\n")
     .filter(line => line.startsWith("worktree "))
     .map(line => realpath(line.slice("worktree ".length)).catch(() => line.slice("worktree ".length))));
+  let removedWorktree = false;
   if (paths.includes(target)) {
     await git(root, ["worktree", "remove", "--force", work.path], signal);
+    removedWorktree = true;
   }
   const branchRef = `refs/heads/${work.branch}`;
+  let deletedBranch = false;
   if (await git(root, ["for-each-ref", "--format=%(refname)", branchRef], signal) === branchRef) {
     await git(root, ["branch", "-D", work.branch], signal);
+    deletedBranch = true;
   }
+  return { removedWorktree, deletedBranch };
 }
 
 // Apply a retained unit's uncommitted work, including new files, to a fresh
