@@ -2835,6 +2835,13 @@
     "oracle_text_sha256": "141b58e87ca9180f9a30dfdad237711d901c764dc2ccc97e887fe527564138da",
     "revision": "97a8a5fe-0391-489b-9556-0a1bf7e1900d",
     "rulings_uri": "https://api.scryfall.com/cards/97a8a5fe-0391-489b-9556-0a1bf7e1900d/rulings"
+   },
+   {
+    "name": "Illusory Angel",
+    "oracle_id": "6ee32b5e-3b29-47ff-87f8-913ec05f6b2f",
+    "oracle_text_sha256": "52820f8e226417c05f7f39fec3240af11fb1f4677a1c5e0c000633b3f2a5931f",
+    "revision": "0a88a855-827c-4b08-bc1c-2c8f7cf92660",
+    "rulings_uri": "https://api.scryfall.com/cards/0a88a855-827c-4b08-bc1c-2c8f7cf92660/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11381,6 +11388,18 @@
     "game.PreventDamage{Global:true, All:true, CombatOnly:true}"
    ],
    "review": "Pinned corpus entry for Constant Mists; mtg/cardprogram/README.md (BuybackKeyword); mtg/game/primitive.go (global combat prevention); mtg/cards/authored/reaping_the_rewards.go and mtg/rules/reaping_the_rewards_test.go (land-sacrifice buyback precedent)."
+  },
+  {
+   "id": "resume-4219dac4-9bd2-4c03-803c-e1485471b849-14",
+   "family": "card-followup",
+   "oracle_ids": [
+    "6ee32b5e-3b29-47ff-87f8-913ec05f6b2f"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: the caster cannot cast Illusory Angel before casting another spell this turn, but can afterward. Actual: the card-level restriction is not expressible through the current StaticAbility fields or cardCastRestrictionsSatisfied gate."
+   ],
+   "review": "Card Illusory Angel, checked Engine result for #4164 on 98a2b496bacf2742fc06eb7084055aef3ebf342e: Added StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn to the shared cast-legality gate. Illusory Angel remains unregistered for the card worker.\nVerified the missing gate on main at c6606baac. Before the fix, the Engine offered Illusory Angel as the first spell of the turn.\ngo test -count=1 -v ./mtg/rules -run 'Test(IllusoryAngelPriorSpellCastRestriction|PriorSpellCastRestriction)' passed. The named fixture paid {2}{U} and resolved as a flying 4/4 after its caster's earlier spell was countered. Other scenarios covered exile, library search, paid and free resolution casts, card copies, and turn rollover.\ngo test -count=1 ./mtg/game ./mtg/rules ./mtg/rules/payment and git diff --check passed."
   }
  ],
  "records": [
@@ -150390,8 +150409,10 @@
    "oracle_id": "6ee32b5e-3b29-47ff-87f8-913ec05f6b2f",
    "revision": "0a88a855-827c-4b08-bc1c-2c8f7cf92660",
    "name": "Illusory Angel",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-4219dac4-9bd2-4c03-803c-e1485471b849-14",
+   "evidence": "mtg/rules/illusory_angel_test.go: TestIllusoryAngelAfterCounteredSpell; printing 0a88a855-827c-4b08-bc1c-2c8f7cf92660; CR 109.5, 601.2e, 601.2i, 601.3, 702.9a-b"
   },
   {
    "oracle_id": "6ee431f3-64ec-4015-8f5a-9c2ac6004ebd",
