@@ -2744,6 +2744,27 @@
     "oracle_text_sha256": "e23b994e8b7371cb67b56aa6a7a0478628d38e42a5bb3e24885db5b4042291cc",
     "revision": "e400e520-b2b8-4c13-a4ea-f8810c927bf7",
     "rulings_uri": "https://api.scryfall.com/cards/e400e520-b2b8-4c13-a4ea-f8810c927bf7/rulings"
+   },
+   {
+    "name": "Collector Ouphe",
+    "oracle_id": "0c4bc9ea-a5fd-4f44-96a1-5448eee228c4",
+    "oracle_text_sha256": "66d992dd5f45e130be329593a636a892cb13a88f6052c0c429747428d8e5cdb6",
+    "revision": "085107a2-c1ec-473c-81d8-23e5a7197776",
+    "rulings_uri": "https://api.scryfall.com/cards/085107a2-c1ec-473c-81d8-23e5a7197776/rulings"
+   },
+   {
+    "name": "Stony Silence",
+    "oracle_id": "12c63a45-7eb2-4262-b571-3358182f5610",
+    "oracle_text_sha256": "66d992dd5f45e130be329593a636a892cb13a88f6052c0c429747428d8e5cdb6",
+    "revision": "8e7faede-f794-4bda-9d64-21390ba19266",
+    "rulings_uri": "https://api.scryfall.com/cards/8e7faede-f794-4bda-9d64-21390ba19266/rulings"
+   },
+   {
+    "name": "Null Rod",
+    "oracle_id": "2f83ca86-e23d-40f7-8085-6928d8cfef9b",
+    "oracle_text_sha256": "66d992dd5f45e130be329593a636a892cb13a88f6052c0c429747428d8e5cdb6",
+    "revision": "73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e",
+    "rulings_uri": "https://api.scryfall.com/cards/73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11187,6 +11208,20 @@
     "game.AbilityContent ApplyContinuous with game.ContinuousEffect PowerDelta/ToughnessDelta at LayerPowerToughnessModify and DurationUntilEndOfTurn"
    ],
    "review": "Capability-fit check only: declaration/runtime path and mtg/rules/flailing_soldier_any_player_activation_test.go at 6070c7d18dc9ffaf9f0935444c2e484eeb9b977a. Card source and rules review remain for the author."
+  },
+  {
+   "id": "artifact-ability-locks-20261204",
+   "family": "artifact-activated-ability-prohibition",
+   "oracle_ids": [
+    "0c4bc9ea-a5fd-4f44-96a1-5448eee228c4",
+    "12c63a45-7eb2-4262-b571-3358182f5610",
+    "2f83ca86-e23d-40f7-8085-6928d8cfef9b"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "RuleEffectCantActivateAbilities (PermanentTypes: Artifact, AffectedPlayer: PlayerAny)"
+   ],
+   "review": "Capability fit: mtg/game/ability_body.go StaticAbility.RuleEffects; mtg/game/cost_modifier.go RuleEffectCantActivateAbilities and PermanentTypes; mtg/rules/rule_effects.go abilityActivationProhibited and playerRelationMatches (PlayerAny applies to all players); behavioral prior art: mtg/rules/actions_opponent_restriction_test.go. Card source and rules review deferred to author."
   }
  ],
  "records": [
@@ -66274,8 +66309,10 @@
    "oracle_id": "0c4bc9ea-a5fd-4f44-96a1-5448eee228c4",
    "revision": "085107a2-c1ec-473c-81d8-23e5a7197776",
    "name": "Collector Ouphe",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "artifact-activated-ability-prohibition",
+   "batch": "artifact-ability-locks-20261204",
+   "evidence": "mtg/rules/artifact_ability_locks_test.go: TestCollectorOupheBlocksArtifactManaAbility; printing 085107a2-c1ec-473c-81d8-23e5a7197776; CR 2026-09-25 §§ 604.1-2, 605.1a, 611.3a-b"
   },
   {
    "oracle_id": "0c4e0e46-77f1-4ff6-afbc-1a67feceedfb",
@@ -72065,8 +72102,10 @@
    "oracle_id": "12c63a45-7eb2-4262-b571-3358182f5610",
    "revision": "8e7faede-f794-4bda-9d64-21390ba19266",
    "name": "Stony Silence",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "artifact-activated-ability-prohibition",
+   "batch": "artifact-ability-locks-20261204",
+   "evidence": "mtg/rules/artifact_ability_locks_test.go: TestStonySilenceBlocksArtifactActivatedAbility; printing 8e7faede-f794-4bda-9d64-21390ba19266; CR 2026-09-25 §§ 604.1-2, 602.2a-b, 611.3a-b"
   },
   {
    "oracle_id": "12c7289f-da53-403a-a607-227f43c7e171",
@@ -95820,8 +95859,10 @@
    "oracle_id": "2f83ca86-e23d-40f7-8085-6928d8cfef9b",
    "revision": "73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e",
    "name": "Null Rod",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "artifact-activated-ability-prohibition",
+   "batch": "artifact-ability-locks-20261204",
+   "evidence": "mtg/rules/artifact_ability_locks_test.go: TestNullRodBlocksOpponentArtifactActivatedAbility; printing 73ac9f52-e6ff-4e6f-9733-fe24a5fb4b4e; CR 2026-09-25 §§ 604.1-2, 602.2a-b, 611.3a-b"
   },
   {
    "oracle_id": "2f857ef6-c1e5-4b85-b3fb-8163be4895b5",
