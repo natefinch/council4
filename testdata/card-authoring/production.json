@@ -2814,6 +2814,13 @@
     "oracle_text_sha256": "32fe54de92a4606d76a6ef13d7238e1dda3820bed46c5891af8efe731b6d3dbe",
     "revision": "0fc72398-e594-4849-9dea-fc0eed82f26a",
     "rulings_uri": "https://api.scryfall.com/cards/0fc72398-e594-4849-9dea-fc0eed82f26a/rulings"
+   },
+   {
+    "name": "Paradox Shaper // Omit Variables",
+    "oracle_id": "511951ed-fbff-4e44-9429-27f237496672",
+    "oracle_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "revision": "e61b9d48-0ace-4453-afe0-a1024444bac0",
+    "rulings_uri": "https://api.scryfall.com/cards/e61b9d48-0ace-4453-afe0-a1024444bac0/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11320,6 +11327,18 @@
     "ContinuousEffect.ToughnessDelta"
    ],
    "review": "Capability fit only, based on origin dd3e5b9a5419d2ab12dc9c466212985c3a69697e: mtg/cardprogram/README.md#capability-lookup; mtg/game/continuous.go (ContinuousEffect.AddAbilities); mtg/rules/continuous.go (LayerAbility application); mtg/rules/continuous_granted_group_static_test.go (group-granted effect) and mtg/rules/any_player_temporary_pump_test.go (activated temporary P/T behavior). The card author must independently complete pinned-source and official-rules review."
+  },
+  {
+   "id": "resume-4219dac4-9bd2-4c03-803c-e1485471b849-9",
+   "family": "card-followup",
+   "oracle_ids": [
+    "511951ed-fbff-4e44-9429-27f237496672"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: at upkeep, an unprepared Paradox Shaper becomes prepared and its Omit Variables copy becomes castable. Actual: the trigger reaches and resolves on the real Engine, but no supported operation sets Prepared and creates the copy; the probe remains unprepared. Card left unregistered."
+   ],
+   "review": "Card Paradox Shaper // Omit Variables, checked Engine result for #40 on 927592173de33e501aaab172a89f5070db281d23: Added game.Prepare and the SourceNotPrepared intervening condition. Paradox Shaper’s upkeep now enables its paid Omit Variables copy through the existing exile-cast path. The card remains unregistered.\nOn current main (ff4820395), the retained TestParadoxShaperPreparedUpkeepProbe failed: the upkeep trigger resolved but left the source unprepared.\nPassed `go test ./mtg/rules -run '^TestPrepareEffect' -count=1 -v`: the paid copy milled three cards, and the intervening condition correctly handled preparation and source departure in response.\nPassed `go test ./mtg/game ./mtg/cardprogram ./mtg/rules ./mtg/rules/payment` and `git diff --check`."
   }
  ],
  "records": [
@@ -274098,8 +274117,10 @@
    "oracle_id": "511951ed-fbff-4e44-9429-27f237496672",
    "revision": "e61b9d48-0ace-4453-afe0-a1024444bac0",
    "name": "Paradox Shaper // Omit Variables",
-   "status": "unclaimed",
-   "family": "unreviewed/prepare"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-4219dac4-9bd2-4c03-803c-e1485471b849-9",
+   "evidence": "mtg/rules/paradox_shaper_omit_variables_test.go: TestParadoxShaperPreparesCastsCopyAndBottomsCard; printing e61b9d48-0ace-4453-afe0-a1024444bac0; Scryfall rulings retrieved 2026-12-04: 15 WotC rulings; CR 2026-11-06 115.1a, 202.2d, 400.7, 401.2, 404.1, 503.1a, 602.1a-b/602.2a-b, 601.2b-i, 603.4, 608.2b, 701.17a-b, 723.3a-c"
   },
   {
    "oracle_id": "517f84b5-cf99-410d-96ea-910740231dac",
