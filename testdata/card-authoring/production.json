@@ -2856,6 +2856,27 @@
     "oracle_text_sha256": "c8550fb4111b5b108195570ccc44d9a1c785519b0a6fc0f30ccfd7b4503f9f0d",
     "revision": "7418d65f-1017-4f98-b039-db4228769454",
     "rulings_uri": "https://api.scryfall.com/cards/7418d65f-1017-4f98-b039-db4228769454/rulings"
+   },
+   {
+    "name": "Ruham Djinn",
+    "oracle_id": "16ad3b64-a87f-47e8-8e7b-b97bf084a3d2",
+    "oracle_text_sha256": "36c5c5fc23cf3967e2c75617f1f3c0ef445ae0abfb5d04fc99788783481cff2d",
+    "revision": "a46c7718-1ecc-418c-b213-13be9de5cb7f",
+    "rulings_uri": "https://api.scryfall.com/cards/a46c7718-1ecc-418c-b213-13be9de5cb7f/rulings"
+   },
+   {
+    "name": "Goham Djinn",
+    "oracle_id": "e9db02fb-78e2-44b3-9e1b-ef0148234337",
+    "oracle_text_sha256": "f20141929db66f2fb1446c002fe401534142b4bb6af558b7bb0fac0ab7eb1206",
+    "revision": "d67796c7-4d93-4c50-8839-bb69e075bc42",
+    "rulings_uri": "https://api.scryfall.com/cards/d67796c7-4d93-4c50-8839-bb69e075bc42/rulings"
+   },
+   {
+    "name": "Halam Djinn",
+    "oracle_id": "fb85d8d1-6938-48bf-9a6d-d4616b05b4f6",
+    "oracle_text_sha256": "7bc59b2bdd6298565cb76bf45a8cd3c0de56bb175e639a3806b11cd683a57cf1",
+    "revision": "369ade1f-e909-47ae-bb01-19588269ad8f",
+    "rulings_uri": "https://api.scryfall.com/cards/369ade1f-e909-47ae-bb01-19588269ad8f/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11440,6 +11461,23 @@
     "CreateTokens"
    ],
    "review": "Preliminary capability-fit review at 336ddf11b666186ae1f4b1eb7d8f5a1bb376f074: pinned corpus entry for Pegasus Stampede; docs/card-authoring.md#reviewed-continuation-commands; mtg/cardprogram/README.md#capability-lookup (buyback and token creation). Official source/rules review remains for the card author."
+  },
+  {
+   "id": "djinn-color-dominance-20261204",
+   "family": "djinn-color-dominance",
+   "oracle_ids": [
+    "16ad3b64-a87f-47e8-8e7b-b97bf084a3d2",
+    "e9db02fb-78e2-44b3-9e1b-ef0148234337",
+    "fb85d8d1-6938-48bf-9a6d-d4616b05b4f6"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Condition.MostCommonPermanentColor",
+    "game.FirstStrikeStaticBody",
+    "game.HasteStaticBody",
+    "game.Regenerate"
+   ],
+   "review": "Capability-fit review only: Condition.MostCommonPermanentColor is present in mtg/game/condition.go and behavior-tested by mtg/rules/color_dominance_test.go; existing keyword templates and Regenerate support cover the remaining visible mechanics. Primary-source, rulings, and Comprehensive Rules review remains for the assigned author."
   }
  ],
  "records": [
@@ -75678,8 +75716,10 @@
    "oracle_id": "16ad3b64-a87f-47e8-8e7b-b97bf084a3d2",
    "revision": "a46c7718-1ecc-418c-b213-13be9de5cb7f",
    "name": "Ruham Djinn",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "djinn-color-dominance",
+   "batch": "djinn-color-dominance-20261204",
+   "evidence": "mtg/rules/ruham_djinn_test.go: TestRuhamDjinnFirstStrikeWhenWhiteTiedForMostCommon; printing a46c7718-1ecc-418c-b213-13be9de5cb7f"
   },
   {
    "oracle_id": "16aea5b3-9f43-4852-b8b8-80e87909b794",
@@ -255026,8 +255066,10 @@
    "oracle_id": "e9db02fb-78e2-44b3-9e1b-ef0148234337",
    "revision": "d67796c7-4d93-4c50-8839-bb69e075bc42",
    "name": "Goham Djinn",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "djinn-color-dominance",
+   "batch": "djinn-color-dominance-20261204",
+   "evidence": "mtg/rules/goham_djinn_test.go: TestGohamDjinnPaysToRegenerateWhileBlackIsTied; printing d67796c7-4d93-4c50-8839-bb69e075bc42"
   },
   {
    "oracle_id": "e9dbfda3-e162-49f0-b9bf-f8213e27c17d",
@@ -270312,8 +270354,10 @@
    "oracle_id": "fb85d8d1-6938-48bf-9a6d-d4616b05b4f6",
    "revision": "369ade1f-e909-47ae-bb01-19588269ad8f",
    "name": "Halam Djinn",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "djinn-color-dominance",
+   "batch": "djinn-color-dominance-20261204",
+   "evidence": "mtg/rules/halam_djinn_test.go: TestHalamDjinnHasteAttacksWhileRedTiedForMostCommon; printing 369ade1f-e909-47ae-bb01-19588269ad8f"
   },
   {
    "oracle_id": "fb868840-09fa-49b1-85cb-b08ad065e972",
