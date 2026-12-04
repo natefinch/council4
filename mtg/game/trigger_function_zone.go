@@ -16,7 +16,7 @@ func validTriggeredSourceZone(ability *TriggeredAbility) bool {
 	case EventBeginningOfStep:
 		return ability.Trigger.Type == TriggerAt &&
 			(pattern.Step == StepUpkeep || pattern.Step == StepBeginningOfCombat || pattern.Step == StepEnd)
-	case EventPermanentDied:
+	case EventPermanentDied, EventPermanentEnteredBattlefield:
 		return ability.Trigger.Type == TriggerWhen || ability.Trigger.Type == TriggerWhenever
 	default:
 		return false

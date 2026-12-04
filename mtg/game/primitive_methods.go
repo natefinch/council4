@@ -749,6 +749,9 @@ func (p PutOnBattlefield) instructionRefs() primitiveRefs {
 			refs.consumesLinked = append(refs.consumesLinked, key)
 		}
 	}
+	if p.EntryAttachedTo.Exists {
+		refs = mergePrimitiveRefs(refs, objectReferenceRefs(p.EntryAttachedTo.Val))
+	}
 	return refs
 }
 

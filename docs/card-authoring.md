@@ -466,6 +466,17 @@ applies replacements and commits the move. Do not bypass it with raw zone
 removals/additions or add card-specific commander handling. Commander SBAs
 remain at Engine checkpoints, not inside resolving card bodies.
 
+For an Aura that returns from its graveyard attached to an entering creature
+(#4134), declare a `ZoneOfFunction: zone.Graveyard` trigger on
+`EventPermanentEnteredBattlefield` with the printed `SubjectSelection`.
+After the resolution-time choice, execute `PutOnBattlefield` with
+`Source: game.CardBattlefieldSource(game.CardReference{Kind: game.CardReferenceSource})`
+and `EntryAttachedTo: opt.Val(game.EventPermanentReference())`. The Engine
+uses the captured source incarnation and entrant, checks attachment legality
+without targeting, and commits the Aura already attached. Do not follow an
+ordinary entry with `Attach`: that can choose another host or enter even when
+the specified host no longer exists.
+
 If actual rules are missing, capture the concrete operation/timing
 limitation and observable completion condition; search existing issues before
 filing through the issue tool. Use
