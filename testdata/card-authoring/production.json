@@ -2793,6 +2793,27 @@
     "oracle_text_sha256": "8f412f3d8d960720dff73f5abd0d21290f788197466b750b75ccb9ecf739d891",
     "revision": "57a3c1d5-0ca8-443b-ae7a-66e0363e377b",
     "rulings_uri": "https://api.scryfall.com/cards/57a3c1d5-0ca8-443b-ae7a-66e0363e377b/rulings"
+   },
+   {
+    "name": "Barbed Sliver",
+    "oracle_id": "8fbca9ba-8b83-40ca-9f7e-5c483ba76675",
+    "oracle_text_sha256": "e1bac0bd1fb8d24f777641132cfb80218f8859533bdcc2bb6da084862079e789",
+    "revision": "1415595e-d4cc-4572-800c-8fdfa1b0c2f1",
+    "rulings_uri": "https://api.scryfall.com/cards/1415595e-d4cc-4572-800c-8fdfa1b0c2f1/rulings"
+   },
+   {
+    "name": "Spectral Sliver",
+    "oracle_id": "b08d4381-1a75-4c59-9551-b3133f7495a3",
+    "oracle_text_sha256": "8ada6f7f01304454d66ddf508b71b6283faa27ce88df04cd760c09fbda514cf5",
+    "revision": "bec97e3c-7b75-4abb-a50e-86bc8cc3bf06",
+    "rulings_uri": "https://api.scryfall.com/cards/bec97e3c-7b75-4abb-a50e-86bc8cc3bf06/rulings"
+   },
+   {
+    "name": "Armor Sliver",
+    "oracle_id": "c284b1fd-f238-478a-bcf1-c4b8f32f11f3",
+    "oracle_text_sha256": "32fe54de92a4606d76a6ef13d7238e1dda3820bed46c5891af8efe731b6d3dbe",
+    "revision": "0fc72398-e594-4849-9dea-fc0eed82f26a",
+    "rulings_uri": "https://api.scryfall.com/cards/0fc72398-e594-4849-9dea-fc0eed82f26a/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11279,6 +11300,26 @@
     "Expected: Zanam Djinn is 3/4 when blue is globally maximal, including a tie, and 5/6 when it is not. Actual: no declaration can express that global live predicate; the probe returned controller-scoped blue count 1 where the global count was 2."
    ],
    "review": "Card Zanam Djinn, checked Engine result for #4153 on 35d1c86ff43ca4d550ead0950a927fd307735613: Added `Condition.MostCommonPermanentColor` for live battlefield color counts, including ties. An unregistered Zanam Djinn fixture verified 3/4 when blue leads or ties and 5/6 otherwise. Registration remains with the card worker.\nOn current main, `go test ./mtg/rules -run '^TestZanamDjinnGlobalColorCountProbe$' -count=1` reproduced the controller-only count: got 1, wanted 2.\n`go test ./mtg/game ./mtg/rules -run '^(TestValidateCardDefMostCommonPermanentColor|TestZanamDjinnMostCommonPermanentColor)$' -count=1 -v` passed, including live entry, departure, recoloring, and phasing.\n`go test ./mtg/game ./mtg/rules -count=1` and `git diff --check` passed."
+  },
+  {
+   "id": "sliver-activated-pump-20261204-0238",
+   "family": "sliver-activated-pump",
+   "oracle_ids": [
+    "8fbca9ba-8b83-40ca-9f7e-5c483ba76675",
+    "b08d4381-1a75-4c59-9551-b3133f7495a3",
+    "c284b1fd-f238-478a-bcf1-c4b8f32f11f3"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "StaticAbility.ContinuousEffects.Group",
+    "Selection.SubtypesAny",
+    "ContinuousEffect.AddAbilities",
+    "ActivatedAbility",
+    "ApplyContinuous",
+    "ContinuousEffect.PowerDelta",
+    "ContinuousEffect.ToughnessDelta"
+   ],
+   "review": "Capability fit only, based on origin dd3e5b9a5419d2ab12dc9c466212985c3a69697e: mtg/cardprogram/README.md#capability-lookup; mtg/game/continuous.go (ContinuousEffect.AddAbilities); mtg/rules/continuous.go (LayerAbility application); mtg/rules/continuous_granted_group_static_test.go (group-granted effect) and mtg/rules/any_player_temporary_pump_test.go (activated temporary P/T behavior). The card author must independently complete pinned-source and official-rules review."
   }
  ],
  "records": [
@@ -178556,8 +178597,10 @@
    "oracle_id": "8fbca9ba-8b83-40ca-9f7e-5c483ba76675",
    "revision": "1415595e-d4cc-4572-800c-8fdfa1b0c2f1",
    "name": "Barbed Sliver",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "sliver-activated-pump",
+   "batch": "sliver-activated-pump-20261204-0238",
+   "evidence": "mtg/rules/sliver_activated_pump_test.go: TestBarbedSliverGrantsActivatedPump"
   },
   {
    "oracle_id": "8fbdca3a-7aa3-4b5a-98d7-9168856045ac",
@@ -206302,8 +206345,10 @@
    "oracle_id": "b08d4381-1a75-4c59-9551-b3133f7495a3",
    "revision": "bec97e3c-7b75-4abb-a50e-86bc8cc3bf06",
    "name": "Spectral Sliver",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "sliver-activated-pump",
+   "batch": "sliver-activated-pump-20261204-0238",
+   "evidence": "mtg/rules/sliver_activated_pump_test.go: TestSpectralSliverGrantsActivatedPump"
   },
   {
    "oracle_id": "b090f1e5-1f7e-4492-9928-c5911a8ef95b",
@@ -221224,8 +221269,10 @@
    "oracle_id": "c284b1fd-f238-478a-bcf1-c4b8f32f11f3",
    "revision": "0fc72398-e594-4849-9dea-fc0eed82f26a",
    "name": "Armor Sliver",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "sliver-activated-pump",
+   "batch": "sliver-activated-pump-20261204-0238",
+   "evidence": "mtg/rules/sliver_activated_pump_test.go: TestArmorSliverGrantsActivatedPump"
   },
   {
    "oracle_id": "c2878f4e-3044-4d60-8ec1-b325edfca397",
