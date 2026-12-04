@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
@@ -13,43 +14,31 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-// Source review: Zanam Djinn (INV 90), Oracle ID 049fc248-4e46-43de-986d-fa023a3e8792,
-// printing 57a3c1d5-0ca8-443b-ae7a-66e0363e377b. Pinned corpus and current
-// Scryfall record agree: {5}{U}, Creature — Djinn, 5/6, “Flying. This creature
-// gets -2/-2 as long as blue is the most common color among all permanents
-// or is tied for most common.” Scryfall printing rulings fetched 2026-12-04:
-// none (https://api.scryfall.com/cards/57a3c1d5-0ca8-443b-ae7a-66e0363e377b/rulings).
-// Official CR 2026-09-25 (https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf):
-// 105.1–3 (five colors; a permanent can have
-// several or none; effects can change them), 110.1 (battlefield cards and
-// tokens are permanents), 604.1–2 and 611.3a–b (live static effects),
-// 613.1e and 613.4c (color before P/T modification), and 702.26b (phased-out
-// permanents are treated as nonexistent). The definition here is a test
-// fixture for #4153; it does not register Zanam Djinn.
+// Source review: pinned Oracle ID 049fc248-4e46-43de-986d-fa023a3e8792 and
+// printing 57a3c1d5-0ca8-443b-ae7a-66e0363e377b (INV 90); pinned corpus and
+// Scryfall card record fetched 2026-12-04 agree: {5}{U}, Creature — Djinn,
+// 5/6, “Flying. This creature gets -2/-2 as long as blue is the most common
+// color among all permanents or is tied for most common.” Scryfall's printing
+// rulings URI was fetched 2026-12-04 and returned no rulings:
+// https://api.scryfall.com/cards/57a3c1d5-0ca8-443b-ae7a-66e0363e377b/rulings.
+// Official Comprehensive Rules, 2026-09-25, read from Wizards'
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf
+// (verified local copy: .cardwork/source/MagicCompRules-20260925.pdf):
+// 105.1-3 (colors and color changes), 110.1 (battlefield cards and tokens are
+// permanents), 604.1-2 and 611.3a-b (static abilities generate live continuous
+// effects), 613.1e (color layer precedes power/toughness), 613.4c (P/T
+// modification layer), and 702.26b (phased-out permanents do not exist).
 func TestZanamDjinnMostCommonPermanentColor(t *testing.T) {
 	s := newScenario(t)
 	g := s.game()
-	const dominance = "This creature gets -2/-2 as long as blue is the most common color among all permanents or is tied for most common."
-	djinn := &game.CardDef{CardFace: game.CardFace{
-		Name:       "Zanam Djinn",
-		OracleText: "Flying\n" + dominance,
-		Types:      []types.Card{types.Creature},
-		Subtypes:   []types.Sub{types.Djinn},
-		Colors:     []color.Color{color.Blue},
-		ManaCost:   opt.Val(cost.Mana{cost.O(5), cost.U}),
-		Power:      opt.Val(game.PT{Value: 5}),
-		Toughness:  opt.Val(game.PT{Value: 6}),
-		StaticAbilities: []game.StaticAbility{
-			{KeywordAbilities: game.SimpleKeywords(game.Flying)},
-			{
-				Text:      dominance,
-				Condition: opt.Val(game.Condition{MostCommonPermanentColor: opt.Val(color.Blue)}),
-				ContinuousEffects: []game.ContinuousEffect{{
-					Layer: game.LayerPowerToughnessModify, AffectedSource: true, PowerDelta: -2, ToughnessDelta: -2,
-				}},
-			},
-		},
-	}}
+	registry := cards.NewDefaultRegistry()
+	djinn, err := registry.LookupOracleID("049fc248-4e46-43de-986d-fa023a3e8792")
+	if err != nil {
+		t.Fatalf("exact Zanam Djinn registry lookup failed: %v", err)
+	}
+	if djinn.Name != "Zanam Djinn" {
+		t.Fatalf("exact Zanam Djinn lookup returned %q", djinn.Name)
+	}
 	multicolor := s.permanent(game.Player2, &game.CardDef{CardFace: game.CardFace{
 		Name: "Blue-red artifact", Types: []types.Card{types.Artifact}, Colors: []color.Color{color.Blue, color.Red},
 	}}).permanent()
