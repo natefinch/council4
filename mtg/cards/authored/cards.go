@@ -113,6 +113,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BarbedSliver, SpectralSliver, ArmorSliver)
 	entries = append(entries, CollectorOuphe, StonySilence, NullRod)
 	entries = append(entries, ZanamDjinn)
+	entries = append(entries, RuhamDjinn, GohamDjinn, HalamDjinn)
 	entries = append(entries, ParadoxShaperOmitVariables)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesCompiledEntry(entries[i].Name)
