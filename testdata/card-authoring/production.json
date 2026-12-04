@@ -2569,6 +2569,13 @@
     "oracle_text_sha256": "46cd4612780c40037c7f044d689bc28cb70e1645c79b6c909fa012ff2b708b80",
     "revision": "25fe063f-35e4-4fca-9889-06834a8ef9b9",
     "rulings_uri": "https://api.scryfall.com/cards/25fe063f-35e4-4fca-9889-06834a8ef9b9/rulings"
+   },
+   {
+    "name": "Dragon Fangs",
+    "oracle_id": "0131d2ac-d677-45fd-9729-a5428139cb5b",
+    "oracle_text_sha256": "e269784e25553961d3282d3e848612210b97f72320efc70170c86a401ed9e60f",
+    "revision": "9754f52f-8937-4402-8956-2c18b520898a",
+    "rulings_uri": "https://api.scryfall.com/cards/9754f52f-8937-4402-8956-2c18b520898a/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10849,6 +10856,18 @@
     "game.Damage"
    ],
    "review": "Capability-fit review only: the pinned candidate text uses Mayhem {1}{R} and deals 4 damage to target creature. Existing Mayhem prior art: mtg/cards/authored/sadistic_slash.go and mtg/rules/sadistic_slash_test.go (TestSadisticSlashMayhemCastFromGraveyard); target/damage declarations are existing Engine operations. No source or Comprehensive Rules review is claimed; author must complete those checks."
+  },
+  {
+   "id": "resume-9aa5060e-5832-42b4-a650-331faba0a293-4",
+   "family": "card-followup",
+   "oracle_ids": [
+    "0131d2ac-d677-45fd-9729-a5428139cb5b"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected Dragon Fangs to trigger from the graveyard when a creature with mana value 6 or greater enters, then optionally return attached. Actual: registry validation rejects the graveyard ETB declaration before gameplay."
+   ],
+   "review": "Card Dragon Fangs, checked Engine result for #4134 on 77e8f25dfb65bf1b0830ccc9aac7a37f6591e7cd: Implemented graveyard-sourced battlefield-entry triggers and atomic, non-targeting Aura return via PutOnBattlefield.EntryAttachedTo. Card drafts and registration were left unchanged.\nOn main 839562caf, `go test ./mtg/game -run '^TestValidateGraveyardEntryTrigger$' -count=1` reproduced the declaration rejection. `go test ./mtg/game -count=1` passed after the fix.\n`go test ./mtg/rules -run 'Test(GraveyardEntryTriggerReturnsAuraAttached|RecoverGraveyard|GraveyardTrigger|BattlefieldAndGraveyardStepSourcesStayDistinct|AuraEffectEntryAdmits|HowlOfTheHunt|VolitionReins)' -count=1` passed.\nThe Engine fixture proved attachment to the exact shrouded entrant, the mana-value threshold, decline, protection, source incarnation, entrant departure, and replacement redirection. The four named card scenarios remain in the retained handoff; they were not run."
   }
  ],
  "records": [
@@ -56423,8 +56442,10 @@
    "oracle_id": "0131d2ac-d677-45fd-9729-a5428139cb5b",
    "revision": "9754f52f-8937-4402-8956-2c18b520898a",
    "name": "Dragon Fangs",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9aa5060e-5832-42b4-a650-331faba0a293-4",
+   "evidence": "mtg/rules/dragon_fangs_test.go: TestDragonFangsReturnsFromGraveyardToEnteredCreature"
   },
   {
    "oracle_id": "013a465b-7034-45fe-bf62-c3d273131ec5",
