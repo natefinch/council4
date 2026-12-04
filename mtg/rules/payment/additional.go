@@ -37,6 +37,7 @@ type additionalCostPlan struct {
 	randomDiscardBatches [][]string
 	exiles               []cardZoneSelection
 	reveals              []cardZoneSelection
+	chosenPermanents     []chosenPermanent
 	evidence             []evidencePayment
 	lifePaid             int
 	energyPaid           int
@@ -73,6 +74,11 @@ type counterPlacement struct {
 type returnToHand struct {
 	permanent  *game.Permanent
 	additional cost.Additional
+}
+
+type chosenPermanent struct {
+	object id.ID
+	filter objectCostChoice
 }
 
 type cardZoneSelection struct {
@@ -460,6 +466,19 @@ func buildSelectedAdditionalCostPlan(s State, playerID game.PlayerID, costs []co
 			}
 			plan.reveals = append(plan.reveals, chosen...)
 			plan.paid = append(plan.paid, AdditionalCostText(additional))
+		case cost.AdditionalChoosePermanent:
+			filter, ok := objectCostChoiceForCost(additional)
+			if !ok {
+				return plan, false
+			}
+			chosen := choosePermanentsForCost(s, playerID, filter, amount, source, prefs)
+			if len(chosen) != amount {
+				return plan, false
+			}
+			for _, object := range chosen {
+				plan.chosenPermanents = append(plan.chosenPermanents, chosenPermanent{object: object, filter: filter})
+			}
+			plan.paid = append(plan.paid, AdditionalCostText(additional))
 		case cost.AdditionalExileSource:
 			if sourceZone == zone.Battlefield {
 				if amount != 1 ||
@@ -759,6 +778,8 @@ func AdditionalCostText(additional cost.Additional) string {
 		return "Exile this card"
 	case cost.AdditionalReveal:
 		return "Reveal a card"
+	case cost.AdditionalChoosePermanent:
+		return "Choose a permanent you control"
 	case cost.AdditionalTap:
 		return "{T}"
 	case cost.AdditionalTapPermanents:

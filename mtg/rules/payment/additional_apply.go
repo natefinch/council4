@@ -105,6 +105,14 @@ func additionalCostPlanStillValid(s State, player *game.Player, plan additionalC
 			return false
 		}
 	}
+	// Mana abilities can remove a candidate or change what it is. The payer
+	// must still control a matching permanent when the cost is actually paid.
+	for _, chosen := range plan.chosenPermanents {
+		permanent, ok := s.PermanentByObjectID(chosen.object)
+		if !ok || !permanentSatisfiesObjectCost(s, player.ID, permanent, chosen.filter, nil) {
+			return false
+		}
+	}
 	for _, evidence := range plan.evidence {
 		if !evidenceCardsMeetThreshold(s, player.ID, evidence.cards, evidence.threshold) {
 			return false

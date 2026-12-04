@@ -1128,6 +1128,8 @@ func (p Planner) nextComponentChoices(player game.PlayerID, additional cost.Addi
 	threshold := 0
 	var weight func(id.ID) int
 	switch additional.Kind {
+	case cost.AdditionalChoosePermanent:
+		candidates = permanentIDs(CandidatePermanentsForCost(p.s, player, additional, source))
 	case cost.AdditionalSacrifice, cost.AdditionalTapPermanents, cost.AdditionalReturnToHand, cost.AdditionalReturnUnblockedAttacker:
 		candidates = permanentIDs(CandidatePermanentsForCost(p.s, player, additional, returnCostSource(p.s, additional, source, sourceCardID)))
 		threshold = additional.TotalPowerAtLeast
