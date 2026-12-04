@@ -117,6 +117,34 @@ func TestGeneralActivatedAbilityUsesStackAndResolves(t *testing.T) {
 	}
 }
 
+func TestAnyPlayerPermissionDoesNotUnlockOtherAbilitiesOnSource(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	gainLife := game.Mode{Sequence: []game.Instruction{{
+		Primitive: game.GainLife{Player: game.ControllerReference(), Amount: game.Fixed(1)},
+	}}}.Ability()
+	source := addCombatPermanent(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
+		Name: "Two Abilities",
+		ActivatedAbilities: []game.ActivatedAbility{
+			{AnyPlayerMayActivate: true, Content: gainLife},
+			{Content: gainLife},
+		},
+	}})
+	anyPlayer := action.ActivateAbility(source.ObjectID, 0, nil, 0)
+	controllerOnly := action.ActivateAbility(source.ObjectID, 1, nil, 0)
+
+	setMainPhasePriority(g, game.Player1)
+	legal := engine.legalActions(g, game.Player1)
+	if !containsAction(legal, anyPlayer) || !containsAction(legal, controllerOnly) {
+		t.Fatal("source controller must be offered both abilities")
+	}
+	g.Turn.PriorityPlayer = game.Player2
+	legal = engine.legalActions(g, game.Player2)
+	if !containsAction(legal, anyPlayer) || containsAction(legal, controllerOnly) || engine.applyAction(g, game.Player2, controllerOnly) {
+		t.Fatal("opponent must be able to activate only the ability that explicitly permits it")
+	}
+}
+
 func TestModalActivatedAbilityEnumeratesPaysAndResolvesChosenMode(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)

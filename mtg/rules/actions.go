@@ -613,15 +613,19 @@ func (e *Engine) legalActivateAbilityActions(g *game.Game, playerID game.PlayerI
 
 	var actions []action.Action
 	for _, permanent := range g.Battlefield {
-		if permanent.PhasedOut || effectiveController(g, permanent) != playerID {
+		if permanent.PhasedOut {
 			continue
 		}
 		card, ok := permanentCardDef(g, permanent)
 		if !ok {
 			continue
 		}
+		controller := effectiveController(g, permanent)
 		var seenManualMana []*game.ManaAbility
 		for idx, ability := range permanentEffectiveAbilitiesView(g, permanent) {
+			if !battlefieldAbilityAllowsActivator(ability, controller, playerID) {
+				continue
+			}
 			if body, ok := ability.(*game.ManaAbility); ok {
 				if !payment.IsAutomaticManaAbility(body) &&
 					!containsEquivalentManaAbility(seenManualMana, body) &&

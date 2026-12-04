@@ -106,6 +106,10 @@ type ActivatedAbility struct {
 	CostModifiers    []CostModifier
 	ZoneOfFunction   zone.Type
 	Timing           TimingRestriction
+	// AnyPlayerMayActivate allows a player other than the permanent's
+	// controller to activate this ability from the battlefield (CR 602.1b–2).
+	// The activator must still meet timing and other restrictions and pay.
+	AnyPlayerMayActivate bool
 	// MaxActivationsPerTurn caps how many times this ability may be activated
 	// each turn ("Activate no more than twice each turn."). Zero means no cap. It
 	// is distinct from the Timing OncePerTurn restriction, which is recorded
