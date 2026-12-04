@@ -2898,6 +2898,13 @@
     "oracle_text_sha256": "a563dcd33028b97218c02a39888d3c86b1b428a6d75a294e432f1d3c5221a800",
     "revision": "56dfdab1-ea3f-4663-a855-a9e72505f85e",
     "rulings_uri": "https://api.scryfall.com/cards/56dfdab1-ea3f-4663-a855-a9e72505f85e/rulings"
+   },
+   {
+    "name": "Caustic Exhale",
+    "oracle_id": "c4023e1f-26e3-4225-98d0-3d33f6654616",
+    "oracle_text_sha256": "13d4d1ac99a50c8b6685ab937d87082d46f7c88cc129aebf1b1ea0178d0293db",
+    "revision": "488152ce-2048-4ccb-b2d6-b9628958286f",
+    "rulings_uri": "https://api.scryfall.com/cards/488152ce-2048-4ccb-b2d6-b9628958286f/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11536,6 +11543,18 @@
     "Expected: with a Kithkin controlled, no Kithkin card in hand, and insufficient mana for {2}, cast Kinsbaile Aspirant for {W} by choosing the Kithkin. Actual: no cost-choice option can represent that permanent selection; AdditionalReveal only selects cards from card zones."
    ],
    "review": "Card Kinsbaile Aspirant, checked Engine result for #4173 on 618487865989e54a60360ebe1263f99e1d243ad6: Added cost.AdditionalChoosePermanent for Behold. It selects a matching controlled permanent without targeting, tapping, or moving it. Existing reveal and mana branches remain available. No cards were registered.\nAt origin/main 57a611c6f, AdditionalReveal could select only cards in card zones; no non-consuming permanent cost was available.\ngo test ./mtg/rules -run '^TestBeholdCost' -count=1 -v: six scenarios passed, covering the targeted {B} cast, reveal and mana alternatives, combined costs, mana-ability timing, exile and card-copy casts, direct and storm copies, and clone replay.\ngo test ./mtg/game ./mtg/game/cost ./mtg/rules ./mtg/rules/payment -count=1 and git diff --check passed.\ngo test -overlay .cardwork/reveal_cost_duration_overlay.json ./mtg/rules -run '^TestExistingWrensRunVanquisherCostRevealVisibleOnStack$' -count=1 reproduced the pre-existing reveal visibility defect."
+  },
+  {
+   "id": "resume-2dc5ed1a-07da-449f-ac96-381f2adca883-3",
+   "family": "card-followup",
+   "oracle_ids": [
+    "c4023e1f-26e3-4225-98d0-3d33f6654616"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: with a Dragon controlled, no Dragon card in hand, and insufficient mana for {1}, cast Caustic Exhale for {B} by choosing the Dragon, then give a target creature -3/-3. Actual: no cost-choice option can represent that permanent selection; AdditionalReveal only selects cards from card zones."
+   ],
+   "review": "Card Caustic Exhale, checked Engine result for #4173 on 618487865989e54a60360ebe1263f99e1d243ad6: Added cost.AdditionalChoosePermanent for Behold. It selects a matching controlled permanent without targeting, tapping, or moving it. Existing reveal and mana branches remain available. No cards were registered.\nAt origin/main 57a611c6f, AdditionalReveal could select only cards in card zones; no non-consuming permanent cost was available.\ngo test ./mtg/rules -run '^TestBeholdCost' -count=1 -v: six scenarios passed, covering the targeted {B} cast, reveal and mana alternatives, combined costs, mana-ability timing, exile and card-copy casts, direct and storm copies, and clone replay.\ngo test ./mtg/game ./mtg/game/cost ./mtg/rules ./mtg/rules/payment -count=1 and git diff --check passed.\ngo test -overlay .cardwork/reveal_cost_duration_overlay.json ./mtg/rules -run '^TestExistingWrensRunVanquisherCostRevealVisibleOnStack$' -count=1 reproduced the pre-existing reveal visibility defect."
   }
  ],
  "records": [
@@ -222718,8 +222737,10 @@
    "oracle_id": "c4023e1f-26e3-4225-98d0-3d33f6654616",
    "revision": "488152ce-2048-4ccb-b2d6-b9628958286f",
    "name": "Caustic Exhale",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-2dc5ed1a-07da-449f-ac96-381f2adca883-3",
+   "evidence": "mtg/rules/caustic_exhale_test.go: TestCausticExhaleChoosesDragonAndGivesTargetCreatureMinusThreeMinusThree"
   },
   {
    "oracle_id": "c4033d97-769f-4811-8b11-f85b8817b7a2",
