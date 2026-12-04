@@ -2709,6 +2709,13 @@
     "oracle_text_sha256": "2cc6a71ebbaad1c884935668bf53c6ca77049b89dc71f0aa1c45a1d9abd79131",
     "revision": "b75585bd-fdd8-44d1-8c7c-b96df5fc473e",
     "rulings_uri": "https://api.scryfall.com/cards/b75585bd-fdd8-44d1-8c7c-b96df5fc473e/rulings"
+   },
+   {
+    "name": "Raging Goblinoids",
+    "oracle_id": "c807b53f-2917-41a0-812c-57240b623365",
+    "oracle_text_sha256": "7738301bd6bb01c5a1732383502466f9925087c1205f2a0d3110fdc692b645cf",
+    "revision": "8519598f-ab7f-49b0-90cc-c0b6422ebdf8",
+    "rulings_uri": "https://api.scryfall.com/cards/8519598f-ab7f-49b0-90cc-c0b6422ebdf8/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11109,6 +11116,19 @@
     "RuleEffectCantBlock.BlockedSource"
    ],
    "review": "Capability-fit only, not Oracle or rules source review. Checked origin/main aa1bceedd7fb37026982ecf023b505314b403f9d: mtg/game/primitive.go ApplyRule; mtg/rules/rule_effects.go createRuleEffectTemplates and ruleEffectProhibitsBlockingAttacker; mtg/game/cost_modifier.go RuleEffect.BlockedSource; behavioral prior art mtg/rules/static_creatures_cant_block_test.go."
+  },
+  {
+   "id": "raging-goblinoids-20261203",
+   "family": "mayhem-haste-singleton",
+   "oracle_ids": [
+    "c807b53f-2917-41a0-812c-57240b623365"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "cost.MayhemAlternative",
+    "game.HasteStaticBody"
+   ],
+   "review": "Capability-fit references only (not primary-source or rules review): mtg/cards/authored/electro_s_bolt.go and mtg/rules/electro_s_bolt_test.go for Mayhem; mtg/cards/authored/legate_cycle.go and mtg/rules/legate_cycle_test.go for Haste. Verify Mayhem on this creature during authoring."
   }
  ],
  "records": [
@@ -225559,8 +225579,10 @@
    "oracle_id": "c807b53f-2917-41a0-812c-57240b623365",
    "revision": "8519598f-ab7f-49b0-90cc-c0b6422ebdf8",
    "name": "Raging Goblinoids",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "mayhem-haste-singleton",
+   "batch": "raging-goblinoids-20261203",
+   "evidence": "mtg/rules/raging_goblinoids_test.go: TestRagingGoblinoidsMayhemCastAttacksThisTurn; printing 8519598f-ab7f-49b0-90cc-c0b6422ebdf8; Scryfall rulings retrieved 2026-12-03 (2); CR 2026-11-06 702.187a-b, 118.9a-d, 601.2b/f-h, 601.3, 302.1/302.6, 702.10a-b"
   },
   {
    "oracle_id": "c808892a-83d5-4b09-b0da-118b0d6fe58e",
