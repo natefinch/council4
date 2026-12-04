@@ -2828,6 +2828,13 @@
     "oracle_text_sha256": "215cb22c4632ec84983ecec9b76058d0f6d11f8d87e2ab731a48ced9ecd0a635",
     "revision": "379b0495-8795-4b21-9d0a-dc4e10098de2",
     "rulings_uri": "https://api.scryfall.com/cards/379b0495-8795-4b21-9d0a-dc4e10098de2/rulings"
+   },
+   {
+    "name": "Constant Mists",
+    "oracle_id": "c850a29e-dc40-4ab6-89f1-d501a1a350d1",
+    "oracle_text_sha256": "141b58e87ca9180f9a30dfdad237711d901c764dc2ccc97e887fe527564138da",
+    "revision": "97a8a5fe-0391-489b-9556-0a1bf7e1900d",
+    "rulings_uri": "https://api.scryfall.com/cards/97a8a5fe-0391-489b-9556-0a1bf7e1900d/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11361,6 +11368,19 @@
     "StackObject.ReturnToHandOnResolution"
    ],
    "review": "Capability references: mtg/game/keyword.go (BuybackKeyword mana Cost), mtg/game/cost/additional.go (AdditionalSacrifice), mtg/game/stack.go (BuybackPaid and ReturnToHandOnResolution), mtg/cards/authored/buyback_spells.go. Author must verify card sources and applicable rules."
+  },
+  {
+   "id": "constant-mists-20261204-0423-1",
+   "family": "constant-mists-buyback-and-combat-prevention",
+   "oracle_ids": [
+    "c850a29e-dc40-4ab6-89f1-d501a1a350d1"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.BuybackKeyword with cost.Additional land sacrifice",
+    "game.PreventDamage{Global:true, All:true, CombatOnly:true}"
+   ],
+   "review": "Pinned corpus entry for Constant Mists; mtg/cardprogram/README.md (BuybackKeyword); mtg/game/primitive.go (global combat prevention); mtg/cards/authored/reaping_the_rewards.go and mtg/rules/reaping_the_rewards_test.go (land-sacrifice buyback precedent)."
   }
  ],
  "records": [
@@ -226073,8 +226093,10 @@
    "oracle_id": "c850a29e-dc40-4ab6-89f1-d501a1a350d1",
    "revision": "97a8a5fe-0391-489b-9556-0a1bf7e1900d",
    "name": "Constant Mists",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "constant-mists-buyback-and-combat-prevention",
+   "batch": "constant-mists-20261204-0423-1",
+   "evidence": "mtg/rules/constant_mists_test.go: TestConstantMistsBuybackPreventsAllCombatDamage"
   },
   {
    "oracle_id": "c854ecb0-cc60-4c48-a9aa-7f2348a7a8c6",
