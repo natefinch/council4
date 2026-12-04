@@ -113,6 +113,9 @@ type Condition struct {
 	// permanent to be blocking or blocked by a creature with either subtype.
 	SourceAttachedCombatCounterpartSubtypes [2]types.Sub
 	SourceNotMonstrous                      bool
+	// SourceNotPrepared checks that the source permanent lacks the prepared
+	// designation (CR 723.3a), using last-known information on resolution.
+	SourceNotPrepared bool `json:",omitempty"`
 	// SourceBestowed requires the condition source permanent to be bestowed
 	// (CR 702.103): its card was cast for its bestow cost and it is currently an
 	// Aura attached to a creature. It gates the bestow self type-change (remove
@@ -465,6 +468,7 @@ func (c *Condition) Empty() bool {
 		c.SourceCountersAtLeast == 0 &&
 		c.SourceAttachedCombatCounterpartSubtypes == [2]types.Sub{} &&
 		!c.SourceNotMonstrous &&
+		!c.SourceNotPrepared &&
 		!c.SourceBestowed &&
 		!c.SourceBlitzed &&
 		!c.SourceSaddled &&

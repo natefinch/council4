@@ -39,8 +39,8 @@ func ScorableEffect(content game.AbilityContent) []EffectAtom {
 // content whose choice is unknown (an over-approximation). Atoms produced by a
 // conditional or optional instruction are marked dynamic, so a scorer treats
 // their magnitude as uncertain rather than trusting an effect that may not
-// happen. Primitives the translator does not model contribute no atom, which a
-// scorer reads as value-neutral.
+// happen. Explicitly neutral primitives contribute no atom; unmodeled
+// primitives contribute a dynamic EffectUnknown.
 func ScorableEffectModes(content game.AbilityContent, chosenModes []int) []EffectAtom {
 	var atoms []EffectAtom
 	for _, m := range scorableModeIndices(content, chosenModes) {
@@ -97,7 +97,7 @@ func instructionUncertain(instruction game.Instruction) bool {
 // appendPrimitiveAtoms is the single place that maps the engine's resolution
 // primitives to value atoms. It is intentionally the only switch over the
 // primitive surface, so the ~100 primitives never leak into strategy or report
-// code. Unmodeled primitives append nothing (value-neutral).
+// code. Unmodeled primitives append a dynamic EffectUnknown.
 func appendPrimitiveAtoms(atoms []EffectAtom, primitive game.Primitive) []EffectAtom {
 	switch p := primitive.(type) {
 	case game.Draw:

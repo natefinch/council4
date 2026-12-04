@@ -8,11 +8,9 @@ import (
 )
 
 // knownPrimitiveCount is the number of game.Primitive implementations the
-// translator was last reconciled against. ScorableEffect classifies the
-// value-dominant primitives and treats the rest as value-neutral; when this
-// guard fails because a primitive was added or removed, review the new
-// primitive in appendPrimitiveAtoms (give it a value atom or confirm neutral)
-// and update this constant.
+// translator was last reconciled against. When this guard fails because a
+// primitive was added or removed, review its classification in
+// appendPrimitiveAtoms and update this constant.
 //
 // EachPlayerChooseDestroy is treated as value-neutral (no atom), matching the
 // sibling distributive removals DestroyForEachPlayer and ExileForEachPlayer:
@@ -148,7 +146,11 @@ import (
 // TurnFaceDown is value-neutral (no atom): its value depends on the target's
 // hidden identity and any alternative face-down characteristics, so it has no
 // stable standalone value.
-const knownPrimitiveCount = 150
+//
+// Prepare uses the default dynamic EffectUnknown: it makes a spell copy
+// available but neither casts it nor guarantees a payoff. The spell's value
+// depends on the permanent, its controller, and whether the copy can be cast.
+const knownPrimitiveCount = 151
 
 // TestPrimitiveCountIsReconciled keeps a newly added resolution primitive from
 // silently falling through the translator: adding one trips this guard so its

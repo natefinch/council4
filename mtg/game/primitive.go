@@ -392,10 +392,13 @@ const (
 	// (CR 500.7), with optional effects and end-step delayed triggers scoped to
 	// that specific turn (game.TakeExtraTurn).
 	PrimitiveTakeExtraTurn
+	// PrimitivePrepare gives a permanent with a prepare spell the prepared
+	// designation (CR 723.3a).
+	PrimitivePrepare
 )
 
 // primitiveKindCount is the number of supported primitive kinds.
-const primitiveKindCount = int(PrimitiveTakeExtraTurn) + 1
+const primitiveKindCount = int(PrimitivePrepare) + 1
 
 // PrimitiveKindCount exposes primitiveKindCount to packages that need fixed-size tables.
 const PrimitiveKindCount = primitiveKindCount

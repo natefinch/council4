@@ -71,6 +71,7 @@ func newPrimitiveRegistry() *primitiveRegistry {
 	registerPrimitiveHandler(reg, handleFight)
 	registerPrimitiveHandler(reg, handleCorrelatedFight)
 	registerPrimitiveHandler(reg, handleTap)
+	registerPrimitiveHandler(reg, handlePrepare)
 	registerPrimitiveHandler(reg, handleTapChosenGroup)
 	registerPrimitiveHandler(reg, handleTapOrUntap)
 	registerPrimitiveHandler(reg, handleSearch)

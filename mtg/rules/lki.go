@@ -39,6 +39,7 @@ func snapshotPermanent(g *game.Game, permanent *game.Permanent, zoneType zone.Ty
 		Controller:   values.controller,
 		FromZone:     zoneType,
 		Tapped:       permanent.Tapped,
+		Prepared:     permanent.Prepared,
 		Attacking:    combatStateMatches(g, permanent, game.CombatStateAttacking),
 		Blocking:     combatStateMatches(g, permanent, game.CombatStateBlocking),
 		Colors:       append([]color.Color(nil), values.colors...),

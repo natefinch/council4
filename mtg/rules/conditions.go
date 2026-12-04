@@ -315,6 +315,16 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		matches = matches && ctx.source != nil && !ctx.source.Monstrous
 	}
 
+	if cond.SourceNotPrepared {
+		if ctx.source != nil {
+			matches = matches && !ctx.source.Prepared
+		} else if ctx.obj != nil {
+			source, ok := lastKnownObject(g, ctx.obj.SourceID)
+			matches = matches && ok && source.FromZone == zone.Battlefield && !source.Prepared
+		} else {
+			matches = false
+		}
+	}
 	if cond.SourceSaddled {
 		matches = matches && ctx.source != nil && ctx.source.Saddled
 	}
