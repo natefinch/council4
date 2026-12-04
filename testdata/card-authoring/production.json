@@ -2884,6 +2884,13 @@
     "oracle_text_sha256": "e5a4df8462a9991c40863ab356d86354116be9060cbe86e125aacd83b013713e",
     "revision": "0f34de05-39a9-425f-a3b4-3a9d46c917ac",
     "rulings_uri": "https://api.scryfall.com/cards/0f34de05-39a9-425f-a3b4-3a9d46c917ac/rulings"
+   },
+   {
+    "name": "Hewed Stone Retainers",
+    "oracle_id": "a27938d2-9a15-4a87-9e77-dea37347cf62",
+    "oracle_text_sha256": "0802852559453ee7e9ed72b7c15ffba707adb9a153ce910bbf0854b522131df1",
+    "revision": "250bc19c-b882-42ae-b516-fe876d0d047d",
+    "rulings_uri": "https://api.scryfall.com/cards/250bc19c-b882-42ae-b516-fe876d0d047d/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11498,6 +11505,18 @@
     "Activated ability damage to OpponentsReference via PlayerGroupDamageRecipient"
    ],
    "review": "Capability-fit references (not source review): mtg/cardprogram/README.md#Capability-lookup; mtg/cards/authored/fire_sages.go; mtg/rules/fire_sages_test.go; mtg/game/primitive.go (Damage); mtg/game/primitive_sources.go (PlayerGroupDamageRecipient)."
+  },
+  {
+   "id": "hewed-stone-retainers-prior-spell-20261204",
+   "family": "prior-spell-cast restriction",
+   "oracle_ids": [
+    "a27938d2-9a15-4a87-9e77-dea37347cf62"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn"
+   ],
+   "review": "Pinned corpus identity/text; capability prior art: mtg/cards/authored/illusory_angel.go, mtg/cards/authored/skyshroud_condor.go, and mtg/rules/prior_spell_cast_restriction_test.go. Author must complete source and rules review."
   }
  ],
  "records": [
@@ -194708,8 +194727,10 @@
    "oracle_id": "a27938d2-9a15-4a87-9e77-dea37347cf62",
    "revision": "250bc19c-b882-42ae-b516-fe876d0d047d",
    "name": "Hewed Stone Retainers",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "prior-spell-cast restriction",
+   "batch": "hewed-stone-retainers-prior-spell-20261204",
+   "evidence": "mtg/rules/hewed_stone_retainers_test.go: TestHewedStoneRetainersAfterPriorSpell; pinned printing 250bc19c-b882-42ae-b516-fe876d0d047d; official CR 109.5, 117.1a, 601.2e, 601.2i, 601.3"
   },
   {
    "oracle_id": "a2845761-7e43-4a88-8fc2-2d95d471b00c",
