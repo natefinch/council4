@@ -2821,6 +2821,13 @@
     "oracle_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "revision": "e61b9d48-0ace-4453-afe0-a1024444bac0",
     "rulings_uri": "https://api.scryfall.com/cards/e61b9d48-0ace-4453-afe0-a1024444bac0/rulings"
+   },
+   {
+    "name": "Reaping the Rewards",
+    "oracle_id": "b4177445-46d8-4427-a345-d786c820c3af",
+    "oracle_text_sha256": "215cb22c4632ec84983ecec9b76058d0f6d11f8d87e2ab731a48ced9ecd0a635",
+    "revision": "379b0495-8795-4b21-9d0a-dc4e10098de2",
+    "rulings_uri": "https://api.scryfall.com/cards/379b0495-8795-4b21-9d0a-dc4e10098de2/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11339,6 +11346,21 @@
     "Expected: at upkeep, an unprepared Paradox Shaper becomes prepared and its Omit Variables copy becomes castable. Actual: the trigger reaches and resolves on the real Engine, but no supported operation sets Prepared and creates the copy; the probe remains unprepared. Card left unregistered."
    ],
    "review": "Card Paradox Shaper // Omit Variables, checked Engine result for #40 on 927592173de33e501aaab172a89f5070db281d23: Added game.Prepare and the SourceNotPrepared intervening condition. Paradox Shaper’s upkeep now enables its paid Omit Variables copy through the existing exile-cast path. The card remains unregistered.\nOn current main (ff4820395), the retained TestParadoxShaperPreparedUpkeepProbe failed: the upkeep trigger resolved but left the source unprepared.\nPassed `go test ./mtg/rules -run '^TestPrepareEffect' -count=1 -v`: the paid copy milled three cards, and the intervening condition correctly handled preparation and source departure in response.\nPassed `go test ./mtg/game ./mtg/cardprogram ./mtg/rules ./mtg/rules/payment` and `git diff --check`."
+  },
+  {
+   "id": "reaping-rewards-nonmana-buyback-20261204",
+   "family": "buyback-sacrifice-land-investigation",
+   "oracle_ids": [
+    "b4177445-46d8-4427-a345-d786c820c3af"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.BuybackKeyword",
+    "cost.AdditionalSacrifice",
+    "StackObject.BuybackPaid",
+    "StackObject.ReturnToHandOnResolution"
+   ],
+   "review": "Capability references: mtg/game/keyword.go (BuybackKeyword mana Cost), mtg/game/cost/additional.go (AdditionalSacrifice), mtg/game/stack.go (BuybackPaid and ReturnToHandOnResolution), mtg/cards/authored/buyback_spells.go. Author must verify card sources and applicable rules."
   }
  ],
  "records": [
@@ -209442,8 +209464,10 @@
    "oracle_id": "b4177445-46d8-4427-a345-d786c820c3af",
    "revision": "379b0495-8795-4b21-9d0a-dc4e10098de2",
    "name": "Reaping the Rewards",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "buyback-sacrifice-land-investigation",
+   "batch": "reaping-rewards-nonmana-buyback-20261204",
+   "evidence": "mtg/rules/reaping_the_rewards_test.go: TestReapingTheRewardsBuybackSacrificeScenario"
   },
   {
    "oracle_id": "b420d983-4edf-4cc1-b442-af2b67e49c76",
