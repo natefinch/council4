@@ -2877,6 +2877,13 @@
     "oracle_text_sha256": "7bc59b2bdd6298565cb76bf45a8cd3c0de56bb175e639a3806b11cd683a57cf1",
     "revision": "369ade1f-e909-47ae-bb01-19588269ad8f",
     "rulings_uri": "https://api.scryfall.com/cards/369ade1f-e909-47ae-bb01-19588269ad8f/rulings"
+   },
+   {
+    "name": "Vindictive Warden",
+    "oracle_id": "43b339ec-4d7d-41ac-a5ab-96c6a6de00e2",
+    "oracle_text_sha256": "e5a4df8462a9991c40863ab356d86354116be9060cbe86e125aacd83b013713e",
+    "revision": "0f34de05-39a9-425f-a3b4-3a9d46c917ac",
+    "rulings_uri": "https://api.scryfall.com/cards/0f34de05-39a9-425f-a3b4-3a9d46c917ac/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11478,6 +11485,19 @@
     "game.Regenerate"
    ],
    "review": "Capability-fit review only: Condition.MostCommonPermanentColor is present in mtg/game/condition.go and behavior-tested by mtg/rules/color_dominance_test.go; existing keyword templates and Regenerate support cover the remaining visible mechanics. Primary-source, rulings, and Comprehensive Rules review remains for the assigned author."
+  },
+  {
+   "id": "vindictive-warden-20261204-0627",
+   "family": "existing-firebending-and-opponent-damage",
+   "oracle_ids": [
+    "43b339ec-4d7d-41ac-a5ab-96c6a6de00e2"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "EventAttackerDeclared self trigger with AddMana (red, 1, PersistUntilEndOfCombat)",
+    "Activated ability damage to OpponentsReference via PlayerGroupDamageRecipient"
+   ],
+   "review": "Capability-fit references (not source review): mtg/cardprogram/README.md#Capability-lookup; mtg/cards/authored/fire_sages.go; mtg/rules/fire_sages_test.go; mtg/game/primitive.go (Damage); mtg/game/primitive_sources.go (PlayerGroupDamageRecipient)."
   }
  ],
  "records": [
@@ -113829,8 +113849,10 @@
    "oracle_id": "43b339ec-4d7d-41ac-a5ab-96c6a6de00e2",
    "revision": "0f34de05-39a9-425f-a3b4-3a9d46c917ac",
    "name": "Vindictive Warden",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "existing-firebending-and-opponent-damage",
+   "batch": "vindictive-warden-20261204-0627",
+   "evidence": "mtg/rules/vindictive_warden_test.go: TestVindictiveWardenAttacksAndUsesFirebendingToDamageEachOpponent"
   },
   {
    "oracle_id": "43b5794a-4ed6-471d-bc45-22fac486895d",
