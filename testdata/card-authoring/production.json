@@ -2576,6 +2576,13 @@
     "oracle_text_sha256": "e269784e25553961d3282d3e848612210b97f72320efc70170c86a401ed9e60f",
     "revision": "9754f52f-8937-4402-8956-2c18b520898a",
     "rulings_uri": "https://api.scryfall.com/cards/9754f52f-8937-4402-8956-2c18b520898a/rulings"
+   },
+   {
+    "name": "Dragon Scales",
+    "oracle_id": "04628d92-bd5e-4aff-830d-7b302bd6459e",
+    "oracle_text_sha256": "8f7bae22d0faeed3095b8ae6595af7a35ee55c327a31391abef36604b1cd8cb6",
+    "revision": "8e78b364-015d-4074-ad9e-55c973ce2f4b",
+    "rulings_uri": "https://api.scryfall.com/cards/8e78b364-015d-4074-ad9e-55c973ce2f4b/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10868,6 +10875,18 @@
     "Expected Dragon Fangs to trigger from the graveyard when a creature with mana value 6 or greater enters, then optionally return attached. Actual: registry validation rejects the graveyard ETB declaration before gameplay."
    ],
    "review": "Card Dragon Fangs, checked Engine result for #4134 on 77e8f25dfb65bf1b0830ccc9aac7a37f6591e7cd: Implemented graveyard-sourced battlefield-entry triggers and atomic, non-targeting Aura return via PutOnBattlefield.EntryAttachedTo. Card drafts and registration were left unchanged.\nOn main 839562caf, `go test ./mtg/game -run '^TestValidateGraveyardEntryTrigger$' -count=1` reproduced the declaration rejection. `go test ./mtg/game -count=1` passed after the fix.\n`go test ./mtg/rules -run 'Test(GraveyardEntryTriggerReturnsAuraAttached|RecoverGraveyard|GraveyardTrigger|BattlefieldAndGraveyardStepSourcesStayDistinct|AuraEffectEntryAdmits|HowlOfTheHunt|VolitionReins)' -count=1` passed.\nThe Engine fixture proved attachment to the exact shrouded entrant, the mana-value threshold, decline, protection, source incarnation, entrant departure, and replacement redirection. The four named card scenarios remain in the retained handoff; they were not run."
+  },
+  {
+   "id": "resume-9aa5060e-5832-42b4-a650-331faba0a293-5",
+   "family": "card-followup",
+   "oracle_ids": [
+    "04628d92-bd5e-4aff-830d-7b302bd6459e"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected Dragon Scales to trigger from the graveyard when a creature with mana value 6 or greater enters, then optionally return attached. Actual: registry validation rejects the graveyard ETB declaration before gameplay."
+   ],
+   "review": "Card Dragon Scales, checked Engine result for #4134 on 77e8f25dfb65bf1b0830ccc9aac7a37f6591e7cd: Implemented graveyard-sourced battlefield-entry triggers and atomic, non-targeting Aura return via PutOnBattlefield.EntryAttachedTo. Card drafts and registration were left unchanged.\nOn main 839562caf, `go test ./mtg/game -run '^TestValidateGraveyardEntryTrigger$' -count=1` reproduced the declaration rejection. `go test ./mtg/game -count=1` passed after the fix.\n`go test ./mtg/rules -run 'Test(GraveyardEntryTriggerReturnsAuraAttached|RecoverGraveyard|GraveyardTrigger|BattlefieldAndGraveyardStepSourcesStayDistinct|AuraEffectEntryAdmits|HowlOfTheHunt|VolitionReins)' -count=1` passed.\nThe Engine fixture proved attachment to the exact shrouded entrant, the mana-value threshold, decline, protection, source incarnation, entrant departure, and replacement redirection. The four named card scenarios remain in the retained handoff; they were not run."
   }
  ],
  "records": [
@@ -59294,8 +59313,10 @@
    "oracle_id": "04628d92-bd5e-4aff-830d-7b302bd6459e",
    "revision": "8e78b364-015d-4074-ad9e-55c973ce2f4b",
    "name": "Dragon Scales",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-9aa5060e-5832-42b4-a650-331faba0a293-5",
+   "evidence": "mtg/rules/dragon_scales_test.go: TestDragonScalesReturnsFromGraveyardToEnteredCreature"
   },
   {
    "oracle_id": "0462e985-c99e-4404-b212-e9d8baecce72",
