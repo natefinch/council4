@@ -2625,6 +2625,34 @@
     "oracle_text_sha256": "6e6fc0ace0dfd5733493d28a18065260521533058334d62066ff7842a66b0ef5",
     "revision": "b647a018-1d70-43a1-a265-928bcd863689",
     "rulings_uri": "https://api.scryfall.com/cards/b647a018-1d70-43a1-a265-928bcd863689/rulings"
+   },
+   {
+    "name": "Expedition Raptor",
+    "oracle_id": "0a44da1d-7914-4592-a00f-7e40e0d07f91",
+    "oracle_text_sha256": "1d188bb4d2d0b8b036bf7b6dc545e52688fb2931fe57229926d67d6c8f6b252f",
+    "revision": "a00b9b2f-4cd8-4c36-a2b2-40673dfb9f39",
+    "rulings_uri": "https://api.scryfall.com/cards/a00b9b2f-4cd8-4c36-a2b2-40673dfb9f39/rulings"
+   },
+   {
+    "name": "Aerie Auxiliary",
+    "oracle_id": "0c97aea7-c997-45b4-a044-84fb5c07a021",
+    "oracle_text_sha256": "1d188bb4d2d0b8b036bf7b6dc545e52688fb2931fe57229926d67d6c8f6b252f",
+    "revision": "5e4c134b-a416-467e-a158-def84c92c6af",
+    "rulings_uri": "https://api.scryfall.com/cards/5e4c134b-a416-467e-a158-def84c92c6af/rulings"
+   },
+   {
+    "name": "Saddleback Lagac",
+    "oracle_id": "3d720d55-3df8-40fd-bc93-ad99c1105249",
+    "oracle_text_sha256": "9e2107ea505d8fd61418fedaafb5091cf6d4f1c47329f7c2208c6cb9a425331f",
+    "revision": "634f9544-5ac3-4566-aa73-65a3930b559b",
+    "rulings_uri": "https://api.scryfall.com/cards/634f9544-5ac3-4566-aa73-65a3930b559b/rulings"
+   },
+   {
+    "name": "Relief Captain",
+    "oracle_id": "97e088a3-65eb-42f5-85b8-6aeb770a3f56",
+    "oracle_text_sha256": "7dcb15ca65327579635c7b9c2f0fc417e6041356f69adbe9fb14b68958ee70dd",
+    "revision": "300f4c1d-dbe7-4d9f-9974-b2d1a2989ddf",
+    "rulings_uri": "https://api.scryfall.com/cards/300f4c1d-dbe7-4d9f-9974-b2d1a2989ddf/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10971,6 +10999,24 @@
     "game.CreateToken"
    ],
    "review": "Capability-fit packet: mtg/cardprogram/README.md#capability-lookup and mtg/game/primitive.go declarations for Choose, AddCounter, and CreateToken. Source review was not performed; card-specific primary-source review remains required during authoring."
+  },
+  {
+   "id": "support-etb-family-20261203",
+   "family": "support-n-etb",
+   "oracle_ids": [
+    "0a44da1d-7914-4592-a00f-7e40e0d07f91",
+    "0c97aea7-c997-45b4-a044-84fb5c07a021",
+    "3d720d55-3df8-40fd-bc93-ad99c1105249",
+    "97e088a3-65eb-42f5-85b8-6aeb770a3f56"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.TargetSpec",
+    "game.Selection.ExcludeSource",
+    "game.AddCounter",
+    "game.AllTargetPermanentsReference"
+   ],
+   "review": "Capability fit: mtg/cardprogram/README.md#capability-lookup (targeted counter placement); mtg/cards/authored/unbounded_potential.go (up-to-N target declaration and AddCounter); mtg/rules/unbounded_potential_test.go (target legality, target loss, and counter placement behavior)."
   }
  ],
  "records": [
@@ -64337,8 +64383,10 @@
    "oracle_id": "0a44da1d-7914-4592-a00f-7e40e0d07f91",
    "revision": "a00b9b2f-4cd8-4c36-a2b2-40673dfb9f39",
    "name": "Expedition Raptor",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "support-n-etb",
+   "batch": "support-etb-family-20261203",
+   "evidence": "mtg/rules/support_etb_family_test.go: TestExpeditionRaptorSupportTwoOnEntry"
   },
   {
    "oracle_id": "0a45d8d4-2a5e-4b5b-b430-fc2fd5fd82c0",
@@ -66300,8 +66348,10 @@
    "oracle_id": "0c97aea7-c997-45b4-a044-84fb5c07a021",
    "revision": "5e4c134b-a416-467e-a158-def84c92c6af",
    "name": "Aerie Auxiliary",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "support-n-etb",
+   "batch": "support-etb-family-20261203",
+   "evidence": "mtg/rules/support_etb_family_test.go: TestAerieAuxiliaryCanChooseOneSupportTarget"
   },
   {
    "oracle_id": "0c9e3e6a-0bab-4619-b135-d2dbe824b1f0",
@@ -107900,8 +107950,10 @@
    "oracle_id": "3d720d55-3df8-40fd-bc93-ad99c1105249",
    "revision": "634f9544-5ac3-4566-aa73-65a3930b559b",
    "name": "Saddleback Lagac",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "support-n-etb",
+   "batch": "support-etb-family-20261203",
+   "evidence": "mtg/rules/support_etb_family_test.go: TestSaddlebackLagacSupportTwoOnEntry"
   },
   {
    "oracle_id": "3d747c43-a09b-4209-b042-2b89156612d8",
@@ -185085,8 +185137,10 @@
    "oracle_id": "97e088a3-65eb-42f5-85b8-6aeb770a3f56",
    "revision": "300f4c1d-dbe7-4d9f-9974-b2d1a2989ddf",
    "name": "Relief Captain",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "support-n-etb",
+   "batch": "support-etb-family-20261203",
+   "evidence": "mtg/rules/support_etb_family_test.go: TestReliefCaptainSupportThreeOnEntry"
   },
   {
    "oracle_id": "97e18a8d-9068-4782-a744-280d28c68228",
