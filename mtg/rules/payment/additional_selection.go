@@ -11,6 +11,25 @@ import (
 	"github.com/natefinch/council4/mtg/game/id"
 )
 
+func choosePermanentsForCost(s State, player game.PlayerID, filter objectCostChoice, amount int, source *game.Permanent, prefs *Preferences) []id.ID {
+	if prefs == nil || len(prefs.choosePermanentChoices) == 0 {
+		candidates := candidatePermanentsForObjectCost(s, player, filter, source, nil)
+		return permanentIDs(candidates[:min(amount, len(candidates))])
+	}
+	if len(prefs.choosePermanentChoices) < amount {
+		return nil
+	}
+	chosen := prefs.choosePermanentChoices[:amount]
+	for i, object := range chosen {
+		permanent, ok := s.PermanentByObjectID(object)
+		if !ok || !permanentSatisfiesObjectCost(s, player, permanent, filter, source) || slices.Contains(chosen[:i], object) {
+			return nil
+		}
+	}
+	prefs.choosePermanentChoices = prefs.choosePermanentChoices[amount:]
+	return chosen
+}
+
 // chooseEvidenceCards greedily selects graveyard cards (highest mana value
 // first) whose total mana value reaches the evidence threshold and that leave
 // later graveyard costs payable. It enumerates and backtracks through the shared

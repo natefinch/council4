@@ -76,6 +76,9 @@ const (
 	// counters from among creatures you control." The payer chooses which
 	// matching permanents to remove counters from.
 	AdditionalRemoveCounterAmong
+	// AdditionalChoosePermanent selects a matching permanent the payer
+	// controls without targeting or changing it (the battlefield half of Behold).
+	AdditionalChoosePermanent
 )
 
 // Additional describes a typed non-mana cost printed on a spell, ability, or
@@ -148,9 +151,9 @@ type Additional struct {
 	// these colors. Unused slots are empty; the cost remains comparable.
 	ColorsAny [5]color.Color `json:",omitzero"`
 
-	// SubtypesAny constrains card costs to cards with at least one listed
-	// subtype. It is independent of MatchCardType and remains bounded so
-	// Additional values are comparable.
+	// SubtypesAny constrains card or permanent costs to objects with at least
+	// one listed subtype. It is independent of MatchCardType and remains
+	// bounded so Additional values are comparable.
 	SubtypesAny SubtypeSet
 
 	// Source identifies the zone cards are chosen from for card costs.

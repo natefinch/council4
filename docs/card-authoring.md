@@ -458,6 +458,15 @@ exercise the neighboring affected paths; the new card's passing scenarios alone
 do not establish that a shared change is safe. For spell or cost state, use the
 [spell-route checklist](#spell-route-checklist-for-shared-engine-changes).
 
+For “as an additional cost to cast this spell, behold a [subtype] or pay
+{N}” (CR 701.4a), declare one `cost.AdditionalChoice` with three options:
+`cost.AdditionalChoosePermanent` with `SubtypesAny` set to the subtype,
+`cost.AdditionalReveal` with the same subtype and `Source: zone.Hand`, and
+the additive `Mana` branch. The permanent choice uses current battlefield
+characteristics and control. It does not target, tap, move or reserve the
+permanent against another cost. This declaration pays the cost; it does not
+expose a resolving “if a [quality] was beheld” predicate.
+
 For costed Mayhem (CR 702.187b), declare `cost.MayhemAlternative(manaCost)`
 in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost

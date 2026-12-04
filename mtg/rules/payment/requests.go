@@ -227,6 +227,7 @@ type Preferences struct {
 	tapComponentCounts      []int
 	exileComponentCounts    []int
 	evidenceComponentCounts []int
+	choosePermanentChoices  []id.ID
 	SacrificeChoices        []id.ID
 	TapChoices              []id.ID
 	ReturnChoices           []id.ID
@@ -375,6 +376,7 @@ func clonePreferences(prefs *Preferences) *Preferences {
 		tapComponentCounts:       append([]int(nil), prefs.tapComponentCounts...),
 		exileComponentCounts:     append([]int(nil), prefs.exileComponentCounts...),
 		evidenceComponentCounts:  append([]int(nil), prefs.evidenceComponentCounts...),
+		choosePermanentChoices:   append([]id.ID(nil), prefs.choosePermanentChoices...),
 		SacrificeChoices:         append([]id.ID(nil), prefs.SacrificeChoices...),
 		TapChoices:               append([]id.ID(nil), prefs.TapChoices...),
 		ReturnChoices:            append([]id.ID(nil), prefs.ReturnChoices...),
