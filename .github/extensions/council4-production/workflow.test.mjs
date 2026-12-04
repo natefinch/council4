@@ -1202,6 +1202,32 @@ test("A persistently blocked PR stops polling after five minutes, including API 
   assert.equal(services.calls.merged, 0);
 });
 
+test("Landing waits briefly when GitHub reports a stale ancestor PR head right after push, but rejects foreign heads immediately", async t => {
+  const f = await repositoryFixture(t);
+  const waits = [];
+  const services = landingServices(f);
+  services.wait = async ms => { waits.push(ms); };
+  const baseView = services.api.view;
+  let staleReads = 3; // create() calls view() once, then two post-push reads return f.base
+  services.api.view = async (cwd, number) => {
+    const pr = await baseView(cwd, number);
+    return staleReads-- > 0 ? { ...pr, headRefOid: f.base } : pr;
+  };
+  const landed = await land(f.repo, f.work, { title: "stale sync" }, f.expected, "session", undefined, services);
+  assert.equal(landed.published, true);
+  assert.deepEqual(waits, [3000, 3000]);
+
+  const g = await repositoryFixture(t);
+  const foreignWaits = [];
+  const foreignServices = landingServices(g);
+  foreignServices.wait = async ms => { foreignWaits.push(ms); };
+  const foreignBaseView = foreignServices.api.view;
+  foreignServices.api.view = async (cwd, number) => ({ ...(await foreignBaseView(cwd, number)), headRefOid: "f".repeat(40) });
+  await assert.rejects(land(g.repo, g.work, { title: "foreign head" }, g.expected, "session", undefined, foreignServices),
+    /expected open main-bound reviewed head/);
+  assert.deepEqual(foreignWaits, []);
+});
+
 test("Landing publishes only a PR branch and verifies CI before squash merge; replay is idempotent", async t => {
   const f = await repositoryFixture(t);
   const services = landingServices(f);

@@ -7,6 +7,8 @@ const repository = "natefinch/council4";
 const settlingMergeStates = new Set(["BLOCKED", "UNKNOWN", "UNSTABLE"]);
 const mergeStateWindowMs = 5 * 60_000;
 const mergeStatePollMs = 15_000;
+const headSyncPollMs = 3_000;
+const headSyncMaxWaits = 10;
 
 export function assessChecks(pr, checks, required, expectedHead) {
   if (pr.headRefOid !== expectedHead || pr.baseRefName !== "main" || pr.isDraft || pr.state !== "OPEN") {
@@ -309,6 +311,17 @@ export async function landPullRequest({
     save();
     pr = await api.view(work.path, pr.number);
     if (pr.state === "MERGED") return confirmMerged(pr);
+    const isStaleAncestor = async oid => {
+      if (!/^[0-9a-f]{40}$/i.test(oid ?? "") || oid === state.head) return false;
+      try { await git(work.path, ["merge-base", "--is-ancestor", oid, state.head], signal); return true; }
+      catch (error) { if (signal?.aborted) throw error; return false; }
+    };
+    for (let sync = 0; pr.state === "OPEN" && pr.baseRefName === "main" && !pr.isDraft &&
+        pr.headRefOid !== state.head && sync < headSyncMaxWaits && await isStaleAncestor(pr.headRefOid); sync++) {
+      await wait(headSyncPollMs);
+      pr = await api.view(work.path, pr.number);
+      if (pr.state === "MERGED") return confirmMerged(pr);
+    }
     let assessed = assessChecks(pr, await api.checks(work.path, state.head), required, state.head);
     let mergeStateDeadline;
     for (;;) {
