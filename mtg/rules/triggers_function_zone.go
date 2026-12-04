@@ -35,7 +35,7 @@ func graveyardSourceTriggers(g *game.Game, event game.Event) []pendingTriggeredA
 		if player.Eliminated {
 			continue
 		}
-		for _, cardID := range player.Graveyard.All() {
+		for cardID := range player.Graveyard.Range {
 			card, ok := g.GetCardInstance(cardID)
 			if !ok || card.ID != cardID || card.Owner != player.ID {
 				continue
@@ -44,12 +44,14 @@ func graveyardSourceTriggers(g *game.Game, event game.Event) []pendingTriggeredA
 			if !ok {
 				continue
 			}
-			source := &game.Permanent{ObjectID: card.ID, CardInstanceID: card.ID, Owner: card.Owner, Controller: card.Owner}
 			for i := range def.TriggeredAbilities {
 				ability := &def.TriggeredAbilities[i]
 				if ability.ZoneOfFunction != zone.Graveyard || ability.Trigger.Pattern.Event != event.Kind ||
-					!graveyardSourceTriggerTypeMatches(ability.Trigger.Type, event.Kind) ||
-					!triggerMatchesEventForController(g, source, card.Owner, &ability.Trigger.Pattern, event) ||
+					!graveyardSourceTriggerTypeMatches(ability.Trigger.Type, event.Kind) {
+					continue
+				}
+				source := &game.Permanent{ObjectID: card.ID, CardInstanceID: card.ID, Owner: card.Owner, Controller: card.Owner}
+				if !triggerMatchesEventForController(g, source, card.Owner, &ability.Trigger.Pattern, event) ||
 					!triggerInterveningIf(g, source, card.Owner, &ability.Trigger, &event) {
 					continue
 				}
@@ -66,7 +68,7 @@ func graveyardSourceTriggers(g *game.Game, event game.Event) []pendingTriggeredA
 }
 
 func graveyardSourceTriggerTypeMatches(trigger game.TriggerType, event game.EventKind) bool {
-	if event == game.EventPermanentDied {
+	if event == game.EventPermanentDied || event == game.EventPermanentEnteredBattlefield {
 		return trigger == game.TriggerWhen || trigger == game.TriggerWhenever
 	}
 	return trigger == game.TriggerAt && event == game.EventBeginningOfStep

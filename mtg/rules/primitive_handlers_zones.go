@@ -661,11 +661,19 @@ func (r *effectResolver) putOnBattlefieldEntered(prim game.PutOnBattlefield) []*
 		}
 		ownerControl := !prim.Recipient.Exists &&
 			(card.Kind == game.CardReferenceEvent || card.Kind == game.CardReferenceCaptured)
+		options := battlefieldEntryOptions(prim)
+		if prim.EntryAttachedTo.Exists {
+			host, ok := resolveObjectReference(r.game, r.obj, prim.EntryAttachedTo.Val)
+			if !ok || !activeBattlefieldPermanent(host.permanent) {
+				return nil
+			}
+			options.auraAttachment = opt.Val(game.PermanentTarget(host.permanent.ObjectID))
+		}
 		permanent, succeeded := r.putReferencedCardOnBattlefieldValue(
 			card,
 			recipient,
 			prim.ContinuousEffects,
-			battlefieldEntryOptions(prim),
+			options,
 			ownerControl,
 		)
 		if !succeeded {

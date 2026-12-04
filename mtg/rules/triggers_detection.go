@@ -987,6 +987,10 @@ func eventTriggeredAbilities(g *game.Game, event game.Event, events []game.Event
 	}
 	pending = append(pending, cycledCardSelfTriggers(g, event)...)
 	pending = append(pending, graveyardStepSourceTriggers(g, event)...)
+	if event.Kind == game.EventPermanentEnteredBattlefield {
+		// Entry checks the post-event graveyard, unlike death's pre-move capture (CR 603.10).
+		pending = append(pending, graveyardSourceTriggers(g, event)...)
+	}
 	pending = append(pending, suspendUpkeepTriggers(g, event)...)
 	pending = append(pending, suspendCastTriggers(g, event)...)
 	pending = append(pending, castSpellSelfTriggers(g, event)...)

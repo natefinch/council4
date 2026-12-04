@@ -43,6 +43,15 @@ func TestValidateTriggeredFunctionZone(t *testing.T) {
 }
 
 func TestValidateGraveyardDiesTrigger(t *testing.T) {
+	testValidateGraveyardPermanentTrigger(t, EventPermanentDied)
+}
+
+func TestValidateGraveyardEntryTrigger(t *testing.T) {
+	testValidateGraveyardPermanentTrigger(t, EventPermanentEnteredBattlefield)
+}
+
+func testValidateGraveyardPermanentTrigger(t *testing.T, event EventKind) {
+	t.Helper()
 	for _, tc := range []struct {
 		name       string
 		sourceZone zone.Type
@@ -60,11 +69,11 @@ func TestValidateGraveyardDiesTrigger(t *testing.T) {
 			ability := TriggeredAbility{
 				ZoneOfFunction: tc.sourceZone,
 				Trigger: TriggerCondition{Type: tc.trigger, Pattern: TriggerPattern{
-					Event: EventPermanentDied, Source: tc.source, Player: TriggerPlayerYou,
+					Event: event, Source: tc.source, Player: TriggerPlayerYou,
 				}},
 				Content: Mode{Sequence: []Instruction{{Primitive: GainLife{Amount: Fixed(1), Player: ControllerReference()}}}}.Ability(),
 			}
-			card := &CardDef{CardFace: CardFace{Name: "Graveyard Dies Proof", TriggeredAbilities: []TriggeredAbility{ability}}}
+			card := &CardDef{CardFace: CardFace{Name: "Graveyard Permanent Event Proof", TriggeredAbilities: []TriggeredAbility{ability}}}
 			issues := ValidateCardDef(card)
 			if (len(issues) == 0) != tc.valid {
 				t.Fatalf("valid=%v issues=%+v", tc.valid, issues)

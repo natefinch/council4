@@ -7,8 +7,8 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-// CR 303.4f-g: choose an enchant-legal attachment, without targeting, before
-// committing an effect-driven Aura entry. No legal choice means no zone move.
+// CR 303.4f-g,i: use the specified attachment, or choose one if unspecified,
+// without targeting. An illegal attachment means no zone move.
 func (r *effectResolver) prepareAuraEffectEntry(card *game.CardInstance, controller game.PlayerID, options permanentCreationOptions) (permanentCreationOptions, bool) {
 	face := game.FaceFront
 	if options.EntersTransformed && card.Def.IsTransformingDoubleFaced() && card.Def.Back.Exists {
@@ -19,12 +19,28 @@ func (r *effectResolver) prepareAuraEffectEntry(card *game.CardInstance, control
 		return options, false
 	}
 	if !isAuraCard(def) || options.Bestowed {
-		return options, true
+		return options, !options.auraAttachment.Exists
 	}
 	prototype := &game.Permanent{
 		ObjectID: card.ID, CardInstanceID: card.ID, Owner: card.Owner, Controller: controller, Face: face,
 	}
-	controller = effectiveController(r.game, prototype)
+	if !options.auraAttachment.Exists {
+		target, ok := r.chooseAuraEffectAttachment(prototype)
+		if !ok {
+			return options, false
+		}
+		options.auraAttachment = opt.Val(target)
+	} else if !auraEffectAttachmentLegal(r.game, prototype, options.auraAttachment.Val) {
+		return options, false
+	}
+	entryChoices, ok := attachmentChoices(r.game, prototype, &replacementChoiceContext{
+		engine: r.engine, agents: r.agents, log: r.log,
+	})
+	options.auraEntryChoices = entryChoices
+	return options, ok && auraEffectAttachmentLegal(r.game, prototype, options.auraAttachment.Val)
+}
+
+func (r *effectResolver) chooseAuraEffectAttachment(prototype *game.Permanent) (game.Target, bool) {
 	var choices [][]game.Target
 	for _, host := range r.game.Battlefield {
 		if auraEffectAttachmentLegal(r.game, prototype, game.PermanentTarget(host.ObjectID)) {
@@ -37,23 +53,18 @@ func (r *effectResolver) prepareAuraEffectEntry(card *game.CardInstance, control
 		}
 	}
 	if len(choices) == 0 {
-		return options, false
+		return game.Target{}, false
 	}
 	index := 0
 	if len(choices) > 1 {
 		selected := r.engine.chooseChoice(r.game, r.agents,
-			targetChoiceRequest(controller, "Choose what the Aura enchants.", choices), r.log)
+			targetChoiceRequest(effectiveController(r.game, prototype), "Choose what the Aura enchants.", choices), r.log)
 		if len(selected) != 1 || selected[0] < 0 || selected[0] >= len(choices) {
-			return options, false
+			return game.Target{}, false
 		}
 		index = selected[0]
 	}
-	options.auraAttachment = opt.Val(choices[index][0])
-	entryChoices, ok := attachmentChoices(r.game, prototype, &replacementChoiceContext{
-		engine: r.engine, agents: r.agents, log: r.log,
-	})
-	options.auraEntryChoices = entryChoices
-	return options, ok && auraEffectAttachmentLegal(r.game, prototype, options.auraAttachment.Val)
+	return choices[index][0], true
 }
 
 // resolvingAuraSpellTarget is the object or player a resolving Aura spell

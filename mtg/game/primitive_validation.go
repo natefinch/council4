@@ -2210,6 +2210,14 @@ func (p PutOnBattlefield) validatePrimitive(targets []TargetSpec, checkTargets b
 	if p.Source.Valid() == (len(p.Sources) > 0) {
 		return errors.New("put on battlefield requires a valid source")
 	}
+	if p.EntryAttachedTo.Exists {
+		if _, ok := p.Source.CardRef(); !ok {
+			return errors.New("attached battlefield entry requires one referenced Aura card")
+		}
+		if err := validateObjectReference(p.EntryAttachedTo.Val, targets, checkTargets); err != nil {
+			return err
+		}
+	}
 	if key, linked := p.Source.LinkedKey(); linked && key == p.PublishLinked {
 		return errors.New("put on battlefield input and output links must be distinct")
 	}

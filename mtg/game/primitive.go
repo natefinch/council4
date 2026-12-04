@@ -948,8 +948,12 @@ type PutOnBattlefield struct {
 	// battlefield converted" (CR 712). It is honored only for a transforming
 	// double-faced card entering from its front face and is ignored otherwise.
 	EntryTransformed bool
-	EntryCounters    []CounterPlacement
-	PublishLinked    LinkedKey
+	// EntryAttachedTo makes a single referenced Aura card enter attached to
+	// this permanent without targeting it. If the attachment is undefined or
+	// illegal, the Aura stays in its current zone (CR 303.4i).
+	EntryAttachedTo opt.V[ObjectReference]
+	EntryCounters   []CounterPlacement
+	PublishLinked   LinkedKey
 	// LinkedReturnZones is the ordered set of non-battlefield zones a
 	// LinkedBattlefieldSource return may pull its linked card from. nil means
 	// exile-only, the default for exile-until and blink returns (Palace Jailer,
