@@ -463,6 +463,12 @@ in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
 rules, and leaves the spell's normal stack destination unchanged.
 
+For “Cast this spell only if you've cast another spell this turn,” set
+`StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn` on the spell's face.
+The restriction checks completed casts by that player in the current turn,
+even for a free cast. It does not change the spell's cost or grant flash.
+An earlier countered spell counts; a copy put directly on the stack does not.
+
 For zone movement, keep cards in their actual source zone until the
 [shared transition machinery](../mtg/rules/README.md#shared-zone-transitions)
 applies replacements and commits the move. Do not bypass it with raw zone

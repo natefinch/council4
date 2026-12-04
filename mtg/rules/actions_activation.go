@@ -182,6 +182,10 @@ func cardCastRestrictionsSatisfied(g *game.Game, playerID game.PlayerID, card *g
 		if restriction.CastOnlyBeforeCombatDamageStep && !turnIsBeforeCombatDamageStep(g) {
 			return false
 		}
+		if restriction.CastOnlyAfterCastingAnotherSpellThisTurn &&
+			!eventsThisTurnWindow(g).any(eventKindController(game.EventSpellCast, playerID)) {
+			return false
+		}
 	}
 	return true
 }
