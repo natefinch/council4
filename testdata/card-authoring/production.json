@@ -2919,6 +2919,13 @@
     "oracle_text_sha256": "fe97e45ef0fc5a8d943b568da4b484110d91359d54a1b8ffb2edeec4e5843199",
     "revision": "4b50fe92-e596-4949-929b-54ae25a7992c",
     "rulings_uri": "https://api.scryfall.com/cards/4b50fe92-e596-4949-929b-54ae25a7992c/rulings"
+   },
+   {
+    "name": "Spider-Islanders",
+    "oracle_id": "2d1a15dc-3123-4425-b036-a3b5a83fcdf8",
+    "oracle_text_sha256": "c63002307bce7c17228166b0ef365188f4fd897fcd80563838306be073840da7",
+    "revision": "c9132e45-4ddb-4565-ac45-86f1ecc6230d",
+    "rulings_uri": "https://api.scryfall.com/cards/c9132e45-4ddb-4565-ac45-86f1ecc6230d/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11594,6 +11601,18 @@
     "RuleEffectCastSpellsAsThoughFlash with Ally-subtype and artifact-type filters"
    ],
    "review": "Capability-fit references only; no source review claimed: docs/card-authoring.md#Reviewed-continuation-commands; mtg/cardprogram/README.md#capability-lookup; mtg/cards/authored/fire_sages.go; mtg/cards/r/renari_merchant_of_marvels.go"
+  },
+  {
+   "id": "spider-islanders-mayhem-20261204",
+   "family": "mayhem-graveyard-cast",
+   "oracle_ids": [
+    "2d1a15dc-3123-4425-b036-a3b5a83fcdf8"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "cost.MayhemAlternative"
+   ],
+   "review": "Capability-fit review only; no source or rules review claimed. Existing declaration: mtg/game/cost/additional.go (MayhemAlternative, AlternativeMechanicMayhem). Existing implementation and behavioral precedent: mtg/cards/authored/sadistic_slash.go and mtg/rules/sadistic_slash_test.go (TestSadisticSlashMayhemCastFromGraveyard). No shared Engine prerequisite identified."
   }
  ],
  "records": [
@@ -94283,8 +94302,10 @@
    "oracle_id": "2d1a15dc-3123-4425-b036-a3b5a83fcdf8",
    "revision": "c9132e45-4ddb-4565-ac45-86f1ecc6230d",
    "name": "Spider-Islanders",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "mayhem-graveyard-cast",
+   "batch": "spider-islanders-mayhem-20261204",
+   "evidence": "mtg/rules/spider_islanders_test.go: TestSpiderIslandersMayhemCastFromGraveyardEntersBattlefield; printing c9132e45-4ddb-4565-ac45-86f1ecc6230d; Scryfall rulings retrieved 2026-12-04 (2); CR 2026-11-06 400.7, 601.2a-b/f-i, 601.3, 118.9a-d, 302.2, 702.187a-c"
   },
   {
    "oracle_id": "2d1bbeda-2e81-4aaa-9494-094ec3dd6c3b",
