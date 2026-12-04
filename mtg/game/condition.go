@@ -72,6 +72,11 @@ type Condition struct {
 	// you"). It is ignored when not present.
 	ControlComparison opt.V[ControlCountComparison]
 
+	// MostCommonPermanentColor requires the given color to occur on at least as
+	// many battlefield permanents as each other color, regardless of controller.
+	// A multicolored permanent counts once for each of its colors.
+	MostCommonPermanentColor opt.V[color.Color] `json:",omitzero"`
+
 	// Object tests a referenced object in the current condition context, such as
 	// a triggering event permanent. It may use last-known information.
 	// ObjectMatches, when present, applies the shared Selection semantics to that
@@ -445,6 +450,7 @@ func (c *Condition) Empty() bool {
 		!c.AnyOpponentControls.Exists &&
 		!c.OpponentsControl.Exists &&
 		!c.ControlComparison.Exists &&
+		!c.MostCommonPermanentColor.Exists &&
 		!c.Object.Exists &&
 		!c.ObjectMatches.Exists &&
 		!c.UseCounteredSpellManaValue &&

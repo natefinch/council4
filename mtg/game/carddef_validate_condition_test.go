@@ -37,6 +37,27 @@ func TestValidateCardDefChecksStructuredConditionObjectReferences(t *testing.T) 
 
 }
 
+func TestValidateCardDefMostCommonPermanentColor(t *testing.T) {
+	card := &CardDef{CardFace: CardFace{
+		Name: "Color Dominance",
+		StaticAbilities: []StaticAbility{{
+			Condition: opt.Val(Condition{MostCommonPermanentColor: opt.Val(color.Blue)}),
+			ContinuousEffects: []ContinuousEffect{{
+				Layer: LayerPowerToughnessModify, AffectedSource: true, PowerDelta: -2, ToughnessDelta: -2,
+			}},
+		}},
+	}}
+	if issues := ValidateCardDef(card); len(issues) != 0 {
+		t.Fatalf("valid color condition produced issues: %+v", issues)
+	}
+	for _, invalid := range []color.Color{"", "Colorless"} {
+		card.StaticAbilities[0].Condition.Val.MostCommonPermanentColor = opt.Val(invalid)
+		if issues := ValidateCardDef(card); !hasCardDefIssue(issues, CardDefIssueInvalidCondition) {
+			t.Errorf("color %q: issues = %+v, want invalid condition", invalid, issues)
+		}
+	}
+}
+
 func TestValidateCardDefChecksConditionObjectMatches(t *testing.T) {
 	makeCard := func(condition Condition) *CardDef {
 		return &CardDef{CardFace: CardFace{

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/compare"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/id"
@@ -237,6 +238,12 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		}
 	}
 	matches := true
+	if c := cond.MostCommonPermanentColor; c.Exists {
+		if !slices.Contains(color.AllColors(), c.Val) {
+			return false
+		}
+		matches = mostCommonPermanentColor(g, ctx, c.Val)
+	}
 	if cond.ControlsMatching.Exists {
 		matches = matches && controllerControlsMatchingSelection(g, ctx, cond.ControlsMatching.Val)
 	}
@@ -989,6 +996,33 @@ func permanentValuesForCondition(g *game.Game, permanent *game.Permanent, ctx co
 	default:
 		return effectivePermanentValues(g, permanent)
 	}
+}
+
+func mostCommonPermanentColor(g *game.Game, ctx conditionContext, wanted color.Color) bool {
+	// Stop after layer 5: computing P/T to count colors could reenter the
+	// very static ability this condition gates.
+	if ctx.characteristicsBefore == 0 || ctx.characteristicsBefore > game.LayerAbility {
+		ctx.characteristicsBefore = game.LayerAbility
+	}
+	colors := color.AllColors()
+	counts := make(map[color.Color]int, len(colors))
+	for _, permanent := range g.Battlefield {
+		if !activeBattlefieldPermanent(permanent) {
+			continue
+		}
+		values := permanentValuesForCondition(g, permanent, ctx)
+		for _, c := range colors {
+			if slices.Contains(values.colors, c) {
+				counts[c]++
+			}
+		}
+	}
+	for _, count := range counts {
+		if count > counts[wanted] {
+			return false
+		}
+	}
+	return true
 }
 
 func conditionObjectMatches(g *game.Game, ctx conditionContext, cond *game.Condition) bool {

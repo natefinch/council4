@@ -618,6 +618,12 @@ Do **not** extract solely to reduce file size or to match the `payment` preceden
 
 The continuous-effect layer derives effective permanent values on demand rather than mutating printed card definitions. Runtime `ContinuousEffect` values cover copy, control, text, type, color, ability, and P/T layers with timestamp/dependency ordering. The ability layer can both grant abilities/keywords and, via `RemoveAllAbilities`, strip every ability and keyword the affected object has (the polymorph "loses all abilities" effect printed on Auras such as Frogify), while the type and color layers can either add to or set (replace) an object's characteristics. Battlefield static abilities contribute through source-aware groups and selections or through `AffectedSource` templates bound to the specific source permanent. `StaticAbility.Condition` gates both forms dynamically, including controller checks for permanent types, subtypes, colors, and colorless permanents. If the source leaves the battlefield or a condition becomes false, the next effective-value calculation naturally stops applying the effect.
 
+For a P/T modifier gated by a color being most common or tied for most common,
+set `Condition.MostCommonPermanentColor` to the required color. The condition
+compares the five color counts across all controllers after layer 5; a
+multicolored permanent counts once for each of its colors, and colorless and
+phased-out permanents contribute nothing.
+
 Standalone characteristic, controller, before-layer and rule-effect queries open
 a read-only static-source frame so nested evaluations reuse sources and derived
 values. The frame ends with the query; callers may explicitly group multiple pure
