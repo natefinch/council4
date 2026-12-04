@@ -2849,6 +2849,13 @@
     "oracle_text_sha256": "52820f8e226417c05f7f39fec3240af11fb1f4677a1c5e0c000633b3f2a5931f",
     "revision": "a7d05ef5-c046-4929-b59d-988f0313a645",
     "rulings_uri": "https://api.scryfall.com/cards/a7d05ef5-c046-4929-b59d-988f0313a645/rulings"
+   },
+   {
+    "name": "Pegasus Stampede",
+    "oracle_id": "16b4a48a-fec2-433c-948d-e0b16c961172",
+    "oracle_text_sha256": "c8550fb4111b5b108195570ccc44d9a1c785519b0a6fc0f30ccfd7b4503f9f0d",
+    "revision": "7418d65f-1017-4f98-b039-db4228769454",
+    "rulings_uri": "https://api.scryfall.com/cards/7418d65f-1017-4f98-b039-db4228769454/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11420,6 +11427,19 @@
     "game.FlyingStaticBody"
    ],
    "review": "Capability-fit references: pinned Oracle record a7d05ef5-c046-4929-b59d-988f0313a645; existing restriction declaration mtg/game/ability_body.go, cast-legality gate mtg/rules/actions_activation.go, and Illusory Angel precedent mtg/rules/illusory_angel_test.go. Selection evidence only; source/rules review remains for the author."
+  },
+  {
+   "id": "pegasus-stampede-buyback-20261204",
+   "family": "buyback-sacrifice-land-token",
+   "oracle_ids": [
+    "16b4a48a-fec2-433c-948d-e0b16c961172"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.BuybackKeyword",
+    "CreateTokens"
+   ],
+   "review": "Preliminary capability-fit review at 336ddf11b666186ae1f4b1eb7d8f5a1bb376f074: pinned corpus entry for Pegasus Stampede; docs/card-authoring.md#reviewed-continuation-commands; mtg/cardprogram/README.md#capability-lookup (buyback and token creation). Official source/rules review remains for the card author."
   }
  ],
  "records": [
@@ -75682,8 +75702,10 @@
    "oracle_id": "16b4a48a-fec2-433c-948d-e0b16c961172",
    "revision": "7418d65f-1017-4f98-b039-db4228769454",
    "name": "Pegasus Stampede",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "buyback-sacrifice-land-token",
+   "batch": "pegasus-stampede-buyback-20261204",
+   "evidence": "mtg/rules/pegasus_stampede_test.go: TestPegasusStampedeBuybackSacrificeScenario"
   },
   {
    "oracle_id": "16b723bc-aab9-40f2-8e1b-b9c2bd2af3bc",
