@@ -2562,6 +2562,13 @@
     "oracle_text_sha256": "75f78c2e0f34c5790c9a61e6108a88cd9bc04992d3132bca7879d65d21cfbfb6",
     "revision": "57e79610-8cfe-4711-bc71-8c25d68036da",
     "rulings_uri": "https://api.scryfall.com/cards/57e79610-8cfe-4711-bc71-8c25d68036da/rulings"
+   },
+   {
+    "name": "Electro's Bolt",
+    "oracle_id": "e9222f89-e495-4502-bb0c-f5e802686b01",
+    "oracle_text_sha256": "46cd4612780c40037c7f044d689bc28cb70e1645c79b6c909fa012ff2b708b80",
+    "revision": "25fe063f-35e4-4fca-9889-06834a8ef9b9",
+    "rulings_uri": "https://api.scryfall.com/cards/25fe063f-35e4-4fca-9889-06834a8ef9b9/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -10828,6 +10835,20 @@
     "Context.Destroy"
    ],
    "review": "Capability-fit review only: mtg/cardprogram/README.md (conditional layers and Context.Destroy); mtg/game/aggregate.go (graveyard-card count); mtg/game/condition.go (aggregate conditions); mtg/game/continuous.go (color, P/T, and ability layers); mtg/game/selection.go (ColorsAny); mtg/rules/continuous_granted_ability_test.go and mtg/rules/conditions_ability_test.go (behavioral prior art). Per assignment, card source, rulings, and Comprehensive Rules review remain for the author."
+  },
+  {
+   "id": "electros-bolt-mayhem-20261203",
+   "family": "mayhem-targeted-damage",
+   "oracle_ids": [
+    "e9222f89-e495-4502-bb0c-f5e802686b01"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "cost.MayhemAlternative",
+    "game.TargetSpec",
+    "game.Damage"
+   ],
+   "review": "Capability-fit review only: the pinned candidate text uses Mayhem {1}{R} and deals 4 damage to target creature. Existing Mayhem prior art: mtg/cards/authored/sadistic_slash.go and mtg/rules/sadistic_slash_test.go (TestSadisticSlashMayhemCastFromGraveyard); target/damage declarations are existing Engine operations. No source or Comprehensive Rules review is claimed; author must complete those checks."
   }
  ],
  "records": [
@@ -253740,8 +253761,10 @@
    "oracle_id": "e9222f89-e495-4502-bb0c-f5e802686b01",
    "revision": "25fe063f-35e4-4fca-9889-06834a8ef9b9",
    "name": "Electro's Bolt",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "mayhem-targeted-damage",
+   "batch": "electros-bolt-mayhem-20261203",
+   "evidence": "mtg/rules/electro_s_bolt_test.go: TestElectroSBoltMayhemCastFromGraveyardDealsFourDamage; printing 25fe063f-35e4-4fca-9889-06834a8ef9b9; Scryfall rulings retrieved 2026-12-03 (2); CR 2026-11-06 702.187a-c, 118.9/118.9a-d, 601.2b/c/f-h, 601.3, 307.1, 115.1a, 608.2b, 120.2b"
   },
   {
    "oracle_id": "e923d956-b036-4789-9311-4763a71fcbf8",
