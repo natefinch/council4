@@ -2842,6 +2842,13 @@
     "oracle_text_sha256": "52820f8e226417c05f7f39fec3240af11fb1f4677a1c5e0c000633b3f2a5931f",
     "revision": "0a88a855-827c-4b08-bc1c-2c8f7cf92660",
     "rulings_uri": "https://api.scryfall.com/cards/0a88a855-827c-4b08-bc1c-2c8f7cf92660/rulings"
+   },
+   {
+    "name": "Skyshroud Condor",
+    "oracle_id": "c7c4c67e-c4db-416b-b2e8-f0e59aa80bba",
+    "oracle_text_sha256": "52820f8e226417c05f7f39fec3240af11fb1f4677a1c5e0c000633b3f2a5931f",
+    "revision": "a7d05ef5-c046-4929-b59d-988f0313a645",
+    "rulings_uri": "https://api.scryfall.com/cards/a7d05ef5-c046-4929-b59d-988f0313a645/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11400,6 +11407,19 @@
     "Expected: the caster cannot cast Illusory Angel before casting another spell this turn, but can afterward. Actual: the card-level restriction is not expressible through the current StaticAbility fields or cardCastRestrictionsSatisfied gate."
    ],
    "review": "Card Illusory Angel, checked Engine result for #4164 on 98a2b496bacf2742fc06eb7084055aef3ebf342e: Added StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn to the shared cast-legality gate. Illusory Angel remains unregistered for the card worker.\nVerified the missing gate on main at c6606baac. Before the fix, the Engine offered Illusory Angel as the first spell of the turn.\ngo test -count=1 -v ./mtg/rules -run 'Test(IllusoryAngelPriorSpellCastRestriction|PriorSpellCastRestriction)' passed. The named fixture paid {2}{U} and resolved as a flying 4/4 after its caster's earlier spell was countered. Other scenarios covered exile, library search, paid and free resolution casts, card copies, and turn rollover.\ngo test -count=1 ./mtg/game ./mtg/rules ./mtg/rules/payment and git diff --check passed."
+  },
+  {
+   "id": "skyshroud-condor-prior-spell-cast-20261204",
+   "family": "prior-spell-cast-restriction",
+   "oracle_ids": [
+    "c7c4c67e-c4db-416b-b2e8-f0e59aa80bba"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn",
+    "game.FlyingStaticBody"
+   ],
+   "review": "Capability-fit references: pinned Oracle record a7d05ef5-c046-4929-b59d-988f0313a645; existing restriction declaration mtg/game/ability_body.go, cast-legality gate mtg/rules/actions_activation.go, and Illusory Angel precedent mtg/rules/illusory_angel_test.go. Selection evidence only; source/rules review remains for the author."
   }
  ],
  "records": [
@@ -225642,8 +225662,10 @@
    "oracle_id": "c7c4c67e-c4db-416b-b2e8-f0e59aa80bba",
    "revision": "a7d05ef5-c046-4929-b59d-988f0313a645",
    "name": "Skyshroud Condor",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "prior-spell-cast-restriction",
+   "batch": "skyshroud-condor-prior-spell-cast-20261204",
+   "evidence": "mtg/rules/skyshroud_condor_test.go: TestSkyshroudCondorAfterPriorSpell"
   },
   {
    "oracle_id": "c7c660bd-5f58-464c-bc75-dd244b7ca535",
