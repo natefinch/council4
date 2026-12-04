@@ -2723,6 +2723,27 @@
     "oracle_text_sha256": "4abb64abe75aea1564f91fff1fd116318df1fb79572d46c6696da7084ed0157f",
     "revision": "5c88672c-0eba-4e93-a0ec-30bbb1bb7661",
     "rulings_uri": "https://api.scryfall.com/cards/5c88672c-0eba-4e93-a0ec-30bbb1bb7661/rulings"
+   },
+   {
+    "name": "Flailing Manticore",
+    "oracle_id": "044a169e-32ae-464a-a642-8d3409e82d9f",
+    "oracle_text_sha256": "ea5dcf15eb97cc3c2b1763023dafaad2813d73a1def4d93731377d9482ad8770",
+    "revision": "6eee8c2e-bda7-4bf9-80fe-87d96024ca8b",
+    "rulings_uri": "https://api.scryfall.com/cards/6eee8c2e-bda7-4bf9-80fe-87d96024ca8b/rulings"
+   },
+   {
+    "name": "Fan Favorite",
+    "oracle_id": "9991c9f2-cb6e-4cfe-a3b7-650212454195",
+    "oracle_text_sha256": "04faf41a9b767655950181243a22736f0b30636cce4975a2f51b6c49aeb40927",
+    "revision": "062fe308-f892-446d-8f85-f6e77bb00977",
+    "rulings_uri": "https://api.scryfall.com/cards/062fe308-f892-446d-8f85-f6e77bb00977/rulings"
+   },
+   {
+    "name": "Flailing Ogre",
+    "oracle_id": "e81fe764-8b26-40b3-8e17-741ab5e231b4",
+    "oracle_text_sha256": "e23b994e8b7371cb67b56aa6a7a0478628d38e42a5bb3e24885db5b4042291cc",
+    "revision": "e400e520-b2b8-4c13-a4ea-f8810c927bf7",
+    "rulings_uri": "https://api.scryfall.com/cards/e400e520-b2b8-4c13-a4ea-f8810c927bf7/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11151,6 +11172,21 @@
     "CostModifierSpell"
    ],
    "review": "Read-only capability-fit check: cardprogram README firebending entry and existing static spell cost modifier with subtype filtering. This does not claim source, rulings, or Comprehensive Rules review; the author must perform that review."
+  },
+  {
+   "id": "d10b3f2a-0eb0-4e16-a3df-0d7b6e20f245",
+   "family": "any-player-temporary-pump",
+   "oracle_ids": [
+    "044a169e-32ae-464a-a642-8d3409e82d9f",
+    "9991c9f2-cb6e-4cfe-a3b7-650212454195",
+    "e81fe764-8b26-40b3-8e17-741ab5e231b4"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.ActivatedAbility.AnyPlayerMayActivate",
+    "game.AbilityContent ApplyContinuous with game.ContinuousEffect PowerDelta/ToughnessDelta at LayerPowerToughnessModify and DurationUntilEndOfTurn"
+   ],
+   "review": "Capability-fit check only: declaration/runtime path and mtg/rules/flailing_soldier_any_player_activation_test.go at 6070c7d18dc9ffaf9f0935444c2e484eeb9b977a. Card source and rules review remain for the author."
   }
  ],
  "records": [
@@ -59485,8 +59521,10 @@
    "oracle_id": "044a169e-32ae-464a-a642-8d3409e82d9f",
    "revision": "6eee8c2e-bda7-4bf9-80fe-87d96024ca8b",
    "name": "Flailing Manticore",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "any-player-temporary-pump",
+   "batch": "d10b3f2a-0eb0-4e16-a3df-0d7b6e20f245",
+   "evidence": "mtg/rules/any_player_temporary_pump_test.go: TestFlailingManticoreAnyPlayerPumpAndShrink"
   },
   {
    "oracle_id": "044d2788-6daa-4849-a813-1f577eef9295",
@@ -186808,8 +186846,10 @@
    "oracle_id": "9991c9f2-cb6e-4cfe-a3b7-650212454195",
    "revision": "062fe308-f892-446d-8f85-f6e77bb00977",
    "name": "Fan Favorite",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "any-player-temporary-pump",
+   "batch": "d10b3f2a-0eb0-4e16-a3df-0d7b6e20f245",
+   "evidence": "mtg/rules/any_player_temporary_pump_test.go: TestFanFavoriteAssistAndAnyPlayerPump"
   },
   {
    "oracle_id": "99994c36-21ec-4a28-b850-d3f2ba8b7f19",
@@ -253155,8 +253195,10 @@
    "oracle_id": "e81fe764-8b26-40b3-8e17-741ab5e231b4",
    "revision": "e400e520-b2b8-4c13-a4ea-f8810c927bf7",
    "name": "Flailing Ogre",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "any-player-temporary-pump",
+   "batch": "d10b3f2a-0eb0-4e16-a3df-0d7b6e20f245",
+   "evidence": "mtg/rules/any_player_temporary_pump_test.go: TestFlailingOgreAnyPlayerPumpAndShrink"
   },
   {
    "oracle_id": "e820296a-81b0-401f-959c-7aed8abefce1",
