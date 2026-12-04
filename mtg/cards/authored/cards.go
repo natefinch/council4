@@ -70,7 +70,7 @@ func verifiedEntries() []cardset.Entry {
 		GuidingVoice, CramSession, StudyBreak, PopQuiz)
 	entries = append(entries, ExquisiteHuntmaster, SoulOfEternity, AngelOfIndemnity, BriarbladeAdept,
 		ImpulsivePilferer, KinsbaileAspirant, KinsbaileCourier, BroodmateTyrant, FinCladeFugitives, TroveTracker,
-		CausticExhale)
+		CausticExhale, SilvergillMentor)
 	entries = append(entries, CuboidColony)
 	entries = append(entries, SaibaCryptomancer, ChompingKavu, ConsumingAetherborn,
 		GloomfangMauler, CragsmasherYeti, SerpentBladeAssailant, SigiledSentinel,
