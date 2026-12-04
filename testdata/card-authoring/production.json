@@ -2940,6 +2940,13 @@
     "oracle_text_sha256": "bf07fe5e9e0cec9f31a5537ff319809eb8107364e1204ebfb145c141e30cd85f",
     "revision": "030b1272-5990-4bc9-8fc1-82cc05602060",
     "rulings_uri": "https://api.scryfall.com/cards/030b1272-5990-4bc9-8fc1-82cc05602060/rulings"
+   },
+   {
+    "name": "Textbook Tabulator",
+    "oracle_id": "ebb40a50-cfbc-4ec1-9c54-26a1bc2e7a6e",
+    "oracle_text_sha256": "f19c34153826a048343235c29b63a7c4fab7a6b33dd9cf55a8933bd53d9533f9",
+    "revision": "56f54fee-b48d-4582-8982-ca4c7b8ef553",
+    "rulings_uri": "https://api.scryfall.com/cards/56f54fee-b48d-4582-8982-ca4c7b8ef553/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11658,6 +11665,22 @@
     "AddCounter"
    ],
    "review": "Capability fit: mtg/cards/authored/topiary_lecturer.go and mtg/rules/topiary_lecturer_test.go demonstrate the Increment trigger, mana-spent comparison against current power or toughness, and +1/+1 counter operation."
+  },
+  {
+   "id": "textbook-tabulator-increment-surveil-20261204",
+   "family": "increment-and-surveil",
+   "oracle_ids": [
+    "ebb40a50-cfbc-4ec1-9c54-26a1bc2e7a6e"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.AggregateEventSpellManaSpentToCast",
+    "game.DynamicAmountObjectPower",
+    "game.DynamicAmountObjectToughness",
+    "game.AddCounter",
+    "game.Surveil"
+   ],
+   "review": "Capability-fit references only: mtg/cards/authored/cuboid_colony.go and mtg/rules/cuboid_colony_test.go (Increment); mtg/cards/n/nightveil_sprite.go (Surveil). No primary-source or rules review claimed; author must perform it."
   }
  ],
  "records": [
@@ -256956,8 +256979,10 @@
    "oracle_id": "ebb40a50-cfbc-4ec1-9c54-26a1bc2e7a6e",
    "revision": "56f54fee-b48d-4582-8982-ca4c7b8ef553",
    "name": "Textbook Tabulator",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "increment-and-surveil",
+   "batch": "textbook-tabulator-increment-surveil-20261204",
+   "evidence": "mtg/rules/textbook_tabulator_test.go: TestTextbookTabulatorScenario; pinned printing 56f54fee-b48d-4582-8982-ca4c7b8ef553; five WotC rulings 2026-03-20; CR 2026-09-25 601.2f-i, 603.2-4, 603.6a, 702.191a-b, 208.1/208.3, 122.1/122.1a, 701.25a"
   },
   {
    "oracle_id": "ebb445f7-75da-4af4-9153-93d419c838e0",

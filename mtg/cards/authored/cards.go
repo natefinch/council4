@@ -72,6 +72,7 @@ func verifiedEntries() []cardset.Entry {
 		ImpulsivePilferer, KinsbaileAspirant, KinsbaileCourier, BroodmateTyrant, FinCladeFugitives, TroveTracker,
 		CausticExhale, SilvergillMentor)
 	entries = append(entries, CuboidColony)
+	entries = append(entries, TextbookTabulator)
 	entries = append(entries, SaibaCryptomancer, ChompingKavu, ConsumingAetherborn,
 		GloomfangMauler, CragsmasherYeti, SerpentBladeAssailant, SigiledSentinel,
 		DeathGreetersChampion, ScornBladeBerserker, VoldarenThrillseeker,
