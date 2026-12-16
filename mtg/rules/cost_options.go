@@ -49,6 +49,12 @@ func blitzAlternativeChosen(card *game.CardDef, alternativeIndex int) bool {
 		card.AlternativeCosts[index].Mechanic == cost.AlternativeMechanicBlitz
 }
 
+func warpAlternativeChosen(card *game.CardDef, alternativeIndex int) bool {
+	index := alternativeIndex - 1
+	return index >= 0 && index < len(card.AlternativeCosts) &&
+		card.AlternativeCosts[index].Mechanic == cost.AlternativeMechanicWarp
+}
+
 func manaCostPtr(manaCost opt.V[cost.Mana]) *cost.Mana {
 	if !manaCost.Exists {
 		return nil

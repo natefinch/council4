@@ -400,7 +400,14 @@ const (
 	// AlternativeMechanicMayhem grants a graveyard cast for the stated cost
 	// if the caster discarded that card this turn (CR 702.187b).
 	AlternativeMechanicMayhem
+	// AlternativeMechanicWarp marks the hand-only Warp cost (CR 702.185a).
+	AlternativeMechanicWarp
 )
+
+// WarpAlternative declares the Warp cost and its delayed exile consequence.
+func WarpAlternative(manaCost Mana) Alternative {
+	return Alternative{Label: "Warp", ManaCost: opt.Val(append(Mana(nil), manaCost...)), Mechanic: AlternativeMechanicWarp}
+}
 
 // MayhemAlternative declares the costed Mayhem graveyard casting permission.
 func MayhemAlternative(manaCost Mana) Alternative {

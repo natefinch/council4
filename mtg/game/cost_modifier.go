@@ -1027,7 +1027,7 @@ type RuleEffect struct {
 	CastFace       opt.V[FaceIndex]
 	ExpiresFor     PlayerID
 
-	// AffectToOwner, on a RuleEffectPlayFromZone permission, scopes the permission
+	// AffectToOwner, on a play/cast-from-zone permission, scopes the permission
 	// to the owner of AffectedCardID rather than to AffectedPlayer relative to the
 	// controller ("its owner may play it", Prowl, Stoic Strategist). The owner may
 	// be an opponent of the effect's controller, which no controller-relative
@@ -1035,6 +1035,9 @@ type RuleEffect struct {
 	// by AffectedCardID's ownership when this is set. It is false for every other
 	// kind.
 	AffectToOwner bool
+
+	// CastOnLaterTurns withholds a cast-from-zone permission through CreatedTurn.
+	CastOnLaterTurns bool
 
 	// SpendAnyMana, on a play/cast-from-zone permission, is the spending
 	// permission the affected player may use to cast a card that permission

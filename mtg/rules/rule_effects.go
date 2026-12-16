@@ -1754,6 +1754,9 @@ func castFromZoneRuleEffectMatches(g *game.Game, effect *game.RuleEffect, player
 		effect.CastFromZone != sourceZone {
 		return false
 	}
+	if effect.CastOnLaterTurns && g.Turn.TurnNumber <= effect.CreatedTurn {
+		return false
+	}
 	if !ruleEffectAffectsPlayer(g, effect, playerID) {
 		return false
 	}

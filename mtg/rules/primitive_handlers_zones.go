@@ -2116,14 +2116,10 @@ func handleExileForPlay(r *effectResolver, prim game.ExileForPlay) effectResolve
 
 // handleExilePermanentForPlay exiles the target permanent from the battlefield
 // and grants that card's owner permission to play it from exile for as long as
-// it remains exiled (Prowl, Stoic Strategist). The permission is a
-// DurationPermanent RuleEffectPlayFromZone: persistsWhileCardExiled keeps it
-// active while the card stays in exile and drops it once the card leaves,
-// matching "for as long as that card remains exiled". AffectToOwner scopes the
-// permission to the exiled card's owner, who may be an opponent of the resolving
-// controller. When LinkedKey is set the exiled card is remembered under the
-// source-keyed linked set so a paired "whenever a player plays a card exiled
-// with this" trigger recognizes its provenance.
+// it remains exiled (Prowl, Stoic Strategist), or to cast it on a later turn
+// (Warp). The permission persists independently of its source and is cleared
+// when the card leaves exile. When LinkedKey is set the exiled card is also
+// remembered under the source-keyed linked set for paired triggers.
 func handleExilePermanentForPlay(r *effectResolver, prim game.ExilePermanentForPlay) effectResolved {
 	res := effectResolved{accepted: true}
 	targets := r.resolveObjectGroup(prim.Object, game.GroupReference{})
@@ -2136,28 +2132,33 @@ func handleExilePermanentForPlay(r *effectResolver, prim game.ExilePermanentForP
 	if !movePermanentToZone(r.game, permanent, zone.Exile) {
 		return res
 	}
-	if cardID == 0 {
-		res.succeeded = true
+	res.succeeded = true
+	ownerState, ok := playerByID(r.game, owner)
+	if cardID == 0 || !ok || !ownerState.Exile.Contains(cardID) {
 		return res
 	}
+	kind := game.RuleEffectPlayFromZone
+	if prim.CastOnLaterTurns {
+		kind = game.RuleEffectCastFromZone
+	}
 	r.game.RuleEffects = append(r.game.RuleEffects, game.RuleEffect{
-		ID:             r.game.IDGen.Next(),
-		Kind:           game.RuleEffectPlayFromZone,
-		Controller:     r.obj.Controller,
-		SourceCardID:   r.obj.SourceCardID,
-		SourceObjectID: r.obj.SourceID,
-		AffectedPlayer: game.PlayerYou,
-		AffectToOwner:  true,
-		Duration:       game.DurationPermanent,
-		CreatedTurn:    r.game.Turn.TurnNumber,
-		CastFromZone:   zone.Exile,
-		AffectedCardID: cardID,
-		ExpiresFor:     owner,
+		ID:               r.game.IDGen.Next(),
+		Kind:             kind,
+		Controller:       r.obj.Controller,
+		SourceCardID:     r.obj.SourceCardID,
+		SourceObjectID:   r.obj.SourceID,
+		AffectedPlayer:   game.PlayerYou,
+		AffectToOwner:    true,
+		Duration:         game.DurationPermanent,
+		CreatedTurn:      r.game.Turn.TurnNumber,
+		CastOnLaterTurns: prim.CastOnLaterTurns,
+		CastFromZone:     zone.Exile,
+		AffectedCardID:   cardID,
+		ExpiresFor:       owner,
 	})
 	if prim.LinkedKey != "" {
 		rememberLinkedObject(r.game, linkedObjectSourceKey(r.game, r.obj, string(prim.LinkedKey)), game.LinkedObjectRef{CardID: cardID})
 	}
-	res.succeeded = true
 	return res
 }
 
