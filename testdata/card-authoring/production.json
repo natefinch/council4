@@ -2961,6 +2961,13 @@
     "oracle_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "revision": "7d17f7e3-7b63-4674-9024-4fd1827f40ec",
     "rulings_uri": "https://api.scryfall.com/cards/7d17f7e3-7b63-4674-9024-4fd1827f40ec/rulings"
+   },
+   {
+    "name": "Knight Luminary",
+    "oracle_id": "11809d9b-30f3-49d5-9119-e45b4de044c8",
+    "oracle_text_sha256": "b57fe77e2950892e066b864b07d47bf88343c4e0a223c0eac8fa7b7530d57119",
+    "revision": "34334971-c1b7-4506-a6dd-77f66b3ae4e7",
+    "rulings_uri": "https://api.scryfall.com/cards/34334971-c1b7-4506-a6dd-77f66b3ae4e7/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11709,6 +11716,18 @@
     "game.CreateToken"
    ],
    "review": "Capability preflight only (not source/rules review): mtg/cards/authored/paradox_shaper_omit_variables.go and mtg/rules/prepare_effect_test.go; mtg/cards/authored/konstrari_improviser_soul_tether.go and mtg/rules/authored_existing_paragraph_cards_test.go. Author must complete primary-source and rules review."
+  },
+  {
+   "id": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-4",
+   "family": "card-followup",
+   "oracle_ids": [
+    "11809d9b-30f3-49d5-9119-e45b4de044c8"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: pay Warp {1}{W}, resolve the ETB token, exile the exact creature at the next end step, and permit its owner to cast it from exile on a later turn. Actual: payment and token creation succeed, but no delayed exile trigger appears and the permanent remains on the battlefield; later casting cannot be reached."
+   ],
+   "review": "Card Knight Luminary, checked Engine result for #4186 on c764a238ef00652ac93e4ebd03631b5642fe8675: Implemented cost.WarpAlternative: pay from hand, exile the exact resulting permanent at the next end step, and let its owner cast that card from exile on a later turn using normal timing and costs. Knight Luminary remains unregistered.\nOn current main bff8737c, the retained probe failed as reported: go test ./mtg/rules -run '^TestKnightLuminaryWarpProbe$' -count=1 (battlefield=true, exile=false).\nPassed: go test ./mtg/rules -run '^TestWarp(KnightLuminaryFlow|CombinedCostsAndReplay|StackCopies|AlternativeCastRoutes|OnlyExilesAndGrantsPermissionForItsOwnObject)$' -count=1 -v\nPassed: go test ./mtg/game/... ./mtg/rules/... -count=1; git diff --check."
   }
  ],
  "records": [
@@ -71367,8 +71386,10 @@
    "oracle_id": "11809d9b-30f3-49d5-9119-e45b4de044c8",
    "revision": "34334971-c1b7-4506-a6dd-77f66b3ae4e7",
    "name": "Knight Luminary",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-4",
+   "evidence": "mtg/rules/knight_luminary_test.go: TestKnightLuminaryWarpAndLaterCast"
   },
   {
    "oracle_id": "1182591d-8660-4a2e-8d77-2fc544b02b66",
