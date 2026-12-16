@@ -2947,6 +2947,20 @@
     "oracle_text_sha256": "f19c34153826a048343235c29b63a7c4fab7a6b33dd9cf55a8933bd53d9533f9",
     "revision": "56f54fee-b48d-4582-8982-ca4c7b8ef553",
     "rulings_uri": "https://api.scryfall.com/cards/56f54fee-b48d-4582-8982-ca4c7b8ef553/rulings"
+   },
+   {
+    "name": "Stingerquill Voxmancer // Vicious Verse",
+    "oracle_id": "e8f755f7-ec93-4d2e-bffc-c719984fa13d",
+    "oracle_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "revision": "84b1c268-3b8a-41b6-92e3-a2ce0cc3d738",
+    "rulings_uri": "https://api.scryfall.com/cards/84b1c268-3b8a-41b6-92e3-a2ce0cc3d738/rulings"
+   },
+   {
+    "name": "Woodwork Prodigy // Soul Tether",
+    "oracle_id": "f3ed157f-a09b-405f-aec4-0e7a81d80fc8",
+    "oracle_text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "revision": "7d17f7e3-7b63-4674-9024-4fd1827f40ec",
+    "rulings_uri": "https://api.scryfall.com/cards/7d17f7e3-7b63-4674-9024-4fd1827f40ec/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11680,6 +11694,21 @@
     "Surveil"
    ],
    "review": "Selection-only: pinned corpus record and mtg/cardprogram/README.md#capability-lookup; full-card fit and source review remain for the author."
+  },
+  {
+   "id": "prepared-spell-copy-card-pair-20261216",
+   "family": "prepared-spell-copy-card-pair",
+   "oracle_ids": [
+    "e8f755f7-ec93-4d2e-bffc-c719984fa13d",
+    "f3ed157f-a09b-405f-aec4-0e7a81d80fc8"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.Prepare and prepared-spell copy casting",
+    "game.Damage",
+    "game.CreateToken"
+   ],
+   "review": "Capability preflight only (not source/rules review): mtg/cards/authored/paradox_shaper_omit_variables.go and mtg/rules/prepare_effect_test.go; mtg/cards/authored/konstrari_improviser_soul_tether.go and mtg/rules/authored_existing_paragraph_cards_test.go. Author must complete primary-source and rules review."
   }
  ],
  "records": [
@@ -274799,8 +274828,10 @@
    "oracle_id": "e8f755f7-ec93-4d2e-bffc-c719984fa13d",
    "revision": "84b1c268-3b8a-41b6-92e3-a2ce0cc3d738",
    "name": "Stingerquill Voxmancer // Vicious Verse",
-   "status": "unclaimed",
-   "family": "unreviewed/prepare"
+   "status": "implemented-verified",
+   "family": "prepared-spell-copy-card-pair",
+   "batch": "prepared-spell-copy-card-pair-20261216",
+   "evidence": "mtg/rules/stingerquill_voxmancer_vicious_verse_test.go: TestStingerquillVoxmancerViciousVerseScenario; printing 84b1c268-3b8a-41b6-92e3-a2ce0cc3d738; Scryfall rulings retrieved 2026-12-16: 15 WotC rulings; run-pin CR 2026-09-25 115.1a, 120.3a, 202.2d, 503.1a, 601.2b-i, 603.4, 608.2b, 722.1-3c; current CR 2026-11-06 723.1-3c"
   },
   {
    "oracle_id": "ec744a2d-4a33-4807-bce0-d95cd5277b1f",
@@ -274813,8 +274844,10 @@
    "oracle_id": "f3ed157f-a09b-405f-aec4-0e7a81d80fc8",
    "revision": "7d17f7e3-7b63-4674-9024-4fd1827f40ec",
    "name": "Woodwork Prodigy // Soul Tether",
-   "status": "unclaimed",
-   "family": "unreviewed/prepare"
+   "status": "implemented-verified",
+   "family": "prepared-spell-copy-card-pair",
+   "batch": "prepared-spell-copy-card-pair-20261216",
+   "evidence": "mtg/rules/woodwork_prodigy_soul_tether_test.go: TestWoodworkProdigySoulTetherScenario; printing 7d17f7e3-7b63-4674-9024-4fd1827f40ec; Scryfall rulings retrieved 2026-12-16: 16 WotC rulings; run-pin CR 2026-09-25 111.10x, 115.1a, 202.2d, 503.1a, 601.2b-i, 603.4, 608.2b, 722.1-3c; current CR 2026-11-06 723.1-3c"
   },
   {
    "oracle_id": "f6036065-7196-44d4-8a27-2199f0e1a03c",
