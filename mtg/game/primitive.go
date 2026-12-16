@@ -1824,6 +1824,9 @@ type ExileForPlay struct {
 type ExilePermanentForPlay struct {
 	Object    ObjectReference
 	LinkedKey LinkedKey
+
+	// CastOnLaterTurns grants only casting, starting after the exile turn (Warp).
+	CastOnLaterTurns bool
 }
 
 // PlayChosenExiledCard has Player choose one card resting in Zone that is owned

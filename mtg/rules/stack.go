@@ -774,6 +774,9 @@ func (e *Engine) resolvePermanentSpellWithChoices(g *game.Game, obj *game.StackO
 	if obj.Blitzed {
 		scheduleBlitzSacrifice(g, obj, permanent)
 	}
+	if obj.Warped {
+		scheduleWarpExile(g, obj, permanent)
+	}
 	if obj.SneakAttackTarget.Exists {
 		putSneakedPermanentAttacking(g, permanent, obj.SneakAttackTarget.Val)
 	}
@@ -811,6 +814,19 @@ func scheduleBlitzSacrifice(g *game.Game, obj *game.StackObject, permanent *game
 		CapturedObject: opt.Val(game.CapturedObjectReference()),
 		Content: game.Mode{Sequence: []game.Instruction{{
 			Primitive: game.Sacrifice{Object: game.CapturedObjectReference()},
+		}}}.Ability(),
+	})
+}
+
+func scheduleWarpExile(g *game.Game, obj *game.StackObject, permanent *game.Permanent) {
+	context := *obj
+	context.CapturedObjectID = permanent.ObjectID
+	scheduleDelayedTrigger(g, &context, &game.DelayedTriggerDef{
+		Text:           "Exile that permanent at the beginning of the next end step. Its owner may cast that card from exile on a later turn.",
+		Timing:         game.DelayedAtBeginningOfNextEndStep,
+		CapturedObject: opt.Val(game.CapturedObjectReference()),
+		Content: game.Mode{Sequence: []game.Instruction{{
+			Primitive: game.ExilePermanentForPlay{Object: game.CapturedObjectReference(), CastOnLaterTurns: true},
 		}}}.Ability(),
 	})
 }

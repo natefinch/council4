@@ -146,6 +146,9 @@ func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *gam
 		})
 	}
 	for i, alternative := range alternatives {
+		if alternative.Mechanic == cost.AlternativeMechanicWarp && sourceZone != zone.Hand {
+			continue
+		}
 		permission := normalPermission
 		switch {
 		case isFlashbackAlternative(alternative):
