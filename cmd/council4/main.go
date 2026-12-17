@@ -36,13 +36,29 @@ func main() {
 	workers := flag.Int("workers", 0, "max games to run concurrently (0 = number of CPUs)")
 	agentProfile := flag.String("agent", "firstlegal", "agent profile for simulation: firstlegal, random, generic, or search")
 	baseline := flag.String("baseline", "", "opponent agent profile; when set with -deck, runs a head-to-head matchup of -agent (tested) vs -baseline over -games games per seat")
-	out := flag.String("out", "", "path to write a JSON simulation report (with -deck and -games>1)")
+	compare := flag.String("compare-deck", "", "replace the tested deck in paired trials; -games is pairs per seat")
+	goldfish := flag.Int("goldfish-turns", 0, "compare decks solo over this many turns instead of multiplayer (requires -compare-deck)")
+	turnLimit := flag.Int("compare-turn-limit", 0, "maximum table turns per multiplayer comparison game (0 = Engine default)")
+	out := flag.String("out", "", "path to write a JSON simulation or deck comparison report")
 	flag.Parse()
 
+	if *turnLimit < 0 || (*turnLimit > 0 && (*compare == "" || *goldfish != 0)) {
+		_, _ = fmt.Fprintln(os.Stderr, "-compare-turn-limit must be nonnegative and applies only to multiplayer -compare-deck")
+		os.Exit(2)
+	}
+	if *goldfish < 0 || (*goldfish > 0 && *compare == "") || (*compare != "" && (*baseline != "" || len(deckPaths) == 0)) {
+		_, _ = fmt.Fprintln(os.Stderr, "-compare-deck requires -deck and cannot combine with -baseline; -goldfish-turns requires a comparison and must be nonnegative")
+		os.Exit(2)
+	}
 	if len(deckPaths) > 0 {
 		registry := cards.NewDefaultRegistry()
 		var err error
 		switch {
+		case *compare != "":
+			err = compareDecks(os.Stdout, deckPaths, *compare, *workers, *out, registry, deckComparison{
+				Tested: *tested, GamesPerSeat: *games, Seed: *seed, Agent: *agentProfile,
+				GoldfishTurns: *goldfish, TurnLimit: *turnLimit,
+			})
 		case *baseline != "":
 			err = runMatchup(os.Stdout, deckPaths, *games, *workers, *seed, *agentProfile, *baseline, registry)
 		case *games > 1:

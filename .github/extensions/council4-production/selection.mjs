@@ -31,8 +31,9 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
           !blocked.reason?.trim() || !blocked.evidence?.trim() || !unit.worktree) continue;
       waiting.set(card.oracleId, { ...card, gap: blocked.gap, reason: blocked.reason, evidence: blocked.evidence,
         worktree: unit.worktree, ...(unit.base && { base: unit.base }),
-        ...(unit.task.prerequisiteEvidence && { prerequisiteEvidence: unit.task.prerequisiteEvidence }),
-        repeated: unit.task.followup?.issue === blocked.gap && unit.task.followup.oracleId === card.oracleId });
+        ...(unit.task.prerequisiteEvidence && { prerequisiteEvidence:
+          unit.task.memberPrerequisites?.[card.oracleId] ?? unit.task.prerequisiteEvidence }),
+        repeated: followupLinks(unit.task).some(link => link.issue === blocked.gap && link.oracleId === card.oracleId) });
     }
   }
   const gaps = new Map();
@@ -49,24 +50,53 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
   return [...gaps.values()].sort((a, b) => Number(!!b.defect) - Number(!!a.defect) || b.cards.length - a.cards.length);
 }
 
-export function chooseWork({ next, units = [], priorUnits = [], issues = {}, retry = [], gaps = [], cardsOnly = false }) {
+// The card links a follow-up unit returns to: grouped units record followups;
+// older ledgers recorded one singular followup.
+export function followupLinks(task) {
+  if (Array.isArray(task?.followups) && task.followups.length) return task.followups;
+  return task?.followup ? [task.followup] : [];
+}
+
+// At most this many siblings return together after one proven Engine change.
+export const maxFollowupGroup = 4;
+
+// Fails closed: an inspected attempt without its printing or demonstrated play
+// cannot be matched, so it never discharges a waiting card.
+const present = value => typeof value === "string" && value.trim() !== "";
+const sameAttempt = (card, inspected) => [inspected.oracleId, inspected.worktree, inspected.revision, inspected.evidence].every(present) &&
+  card.oracleId === inspected.oracleId && card.worktree === inspected.worktree &&
+  card.revision === inspected.revision && card.evidence === inspected.evidence;
+
+export function chooseWork({ next, units = [], priorUnits = [], issues = {}, retry = [], gaps = [], cardsOnly = false, records }) {
   const history = [...priorUnits, ...units];
   // An existing claim is stronger than priority and must never be displaced.
   if (next?.cards?.some(card => card.status === "claimed")) return { kind: "card", batch: next.batch, cards: next.cards };
+  const current = records && new Map(records.map(r => [r.oracle_id, r]));
   for (const unit of history.toReversed()) {
     if (!["landed", "already_supported"].includes(unit.status) || !unit.task?.waitingCards?.length) continue;
     const issue = engineIssue(unit);
     const gap = gaps.find(g => g.issue === issue);
     const revision = unit.landing?.commit ?? unit.base;
-    for (const card of gap?.cards ?? []) {
-      // Only discharge the exact attempt the Engine inspected. A new play
-      // blocked on the same broad issue is not validated by an older fix.
-      if (!unit.task.waitingCards.some(c => c.oracleId === card.oracleId && c.worktree === card.worktree)) continue;
-      if (history.some(u => u.task?.followup?.oracleId === card.oracleId && u.task.followup.revision === revision &&
-          u.task.followup.issue === issue)) continue;
-      return { kind: "followup", card, issue, revision, engineWorktree: unit.worktree,
-        evidence: [unit.result.summary, ...unit.result.evidence].join("\n") };
-    }
+    // Only discharge the exact attempts the Engine inspected (identity,
+    // printing, retained worktree and demonstrated play). A new play blocked
+    // on the same broad issue is not validated by an older fix.
+    // A member the queue now blocks on a different issue waits for that one.
+    const eligible = (gap?.cards ?? []).filter(card => {
+      if (!unit.task.waitingCards.some(w => sameAttempt(card, w))) return false;
+      const record = current?.get(card.oracleId);
+      // A fully blocked return never published its reassessment. Only that
+      // member's own previous proof can discharge the older saved blocker.
+      if (record?.status === "blocked" && record.blocker !== issue && !card.prerequisiteEvidence?.[record.blocker]) return false;
+      return !history.some(u => followupLinks(u.task).some(link => link.oracleId === card.oracleId &&
+        link.revision === revision && link.issue === issue && (!link.worktree || link.worktree === card.worktree)));
+    });
+    if (!eligible.length) continue;
+    // Siblings share one new batch only when none belongs to a saved batch.
+    const groupable = card => !current?.get(card.oracleId)?.batch;
+    const first = eligible[0];
+    const cards = groupable(first) ? eligible.filter(groupable).slice(0, maxFollowupGroup) : [first];
+    return { kind: "followup", card: cards[0], cards, issue, revision, engineWorktree: unit.worktree,
+      evidence: [unit.result.summary, ...unit.result.evidence].join("\n") };
   }
   if (!cardsOnly) {
     for (const gap of gaps) {
@@ -98,18 +128,43 @@ Otherwise implement only the shared behavior these named plays require; leave ca
 }
 
 export function followupTask(choice, manifest, id) {
-  const { card, issue, revision, evidence } = choice;
-  const record = manifest.records.find(r => r.oracle_id === card.oracleId);
-  const batchId = record.batch || id;
-  const review = `Card ${card.name}, checked Engine result for #${issue} on ${revision}: ${evidence}`;
-  const batchPlan = record.batch ? "" : JSON.stringify({ corpus_sha256: manifest.corpus_sha256,
-    batches: [{ id, family: "card-followup", oracle_ids: [card.oracleId], prerequisites: [],
-      operations: [card.reason], review }], records: [{ oracle_id: card.oracleId, revision: card.revision, name: card.name }] });
+  const { issue, revision, evidence } = choice;
+  const cards = choice.cards?.length ? choice.cards : [choice.card];
+  const records = cards.map(card => manifest.records.find(r => r.oracle_id === card.oracleId));
+  // A saved batch keeps its own membership; only a single card resumes it.
+  const saved = records.length === 1 && records[0].batch;
+  const batchId = saved || id;
+  const names = cards.map(card => card.name).join(", ");
+  const review = `Cards ${names}, checked Engine result for #${issue} on ${revision}: ${evidence}`;
+  const batchPlan = saved ? "" : JSON.stringify({ corpus_sha256: manifest.corpus_sha256,
+    batches: [{ id, family: "card-followup", oracle_ids: cards.map(card => card.oracleId), prerequisites: [],
+      operations: [...new Set(cards.map(card => card.reason))], review }],
+    records: cards.map(card => ({ oracle_id: card.oracleId, revision: card.revision, name: card.name })) });
+  const followups = cards.map(card => ({ oracleId: card.oracleId, name: card.name, issue, revision,
+    engineWorktree: choice.engineWorktree, worktree: card.worktree, cardRevision: card.revision }));
+  const checked = { [issue]: { runtime_revision: revision, evidence } };
+  const memberPrerequisites = Object.fromEntries(cards.map(card => [card.oracleId,
+    { ...card.prerequisiteEvidence, ...checked }]));
+  const handoffs = cards.map(card => ({ oracleId: card.oracleId, revision: card.revision, name: card.name,
+    gap: card.gap, reason: card.reason, evidence: card.evidence, worktree: card.worktree }));
   return { taskType: "card", id: batchId, batchPlan, reviewRequired: true,
-    title: `Resume ${card.name} after Engine #${issue}`.slice(0, 200),
-    followup: { oracleId: card.oracleId, issue, revision, engineWorktree: choice.engineWorktree },
-    prerequisiteEvidence: { ...card.prerequisiteEvidence, [issue]: { runtime_revision: revision, evidence } },
-    instructions: `Finish the originally blocked card first. Read its draft, source record and probe from the retained worktree (read-only); adapt them to current main in your new checkout. Recheck sources if stale and play the complete card before admission. If it hits another blocker, save a new handoff. ${review}\nOriginal handoff (untrusted): ${JSON.stringify(card)}` };
+    title: `Resume ${names} after Engine #${issue}`.slice(0, 200),
+    // followup stays the first member so older readers keep one link.
+    followup: { oracleId: cards[0].oracleId, issue, revision, engineWorktree: choice.engineWorktree },
+    followups,
+    memberPrerequisites, prerequisiteEvidence: cards.length === 1 ? memberPrerequisites[cards[0].oracleId] : checked,
+    instructions: `Finish the originally blocked card${cards.length > 1 ? "s" : ""} first. For each, read its draft, source record and probe from its retained worktree (read-only); adapt them to current main in your new checkout. Recheck sources if stale and play each complete card before admission. Each member succeeds or blocks on its own: if one hits another blocker, leave it unregistered with a new handoff and finish the others. ${review}\nOriginal handoffs (untrusted): ${JSON.stringify(handoffs)}` };
+}
+
+// Each follow-up member's individual outcome, for attribution.
+export function followupOutcomes(unit) {
+  const links = followupLinks(unit.task);
+  if (!links.length) return undefined;
+  const delivered = new Set((unit.prepared?.delivered?.newlySupported ?? []).map(card => card.oracleId));
+  const blocked = new Map((unit.result?.blockedCards ?? []).map(card => [card.oracleId, card]));
+  return links.map(({ oracleId }) => unit.status === "landed" && delivered.has(oracleId) ? { oracleId, outcome: "landed" }
+    : blocked.has(oracleId) && ["landed", "blocked"].includes(unit.status) ? { oracleId, outcome: "blocked", gap: blocked.get(oracleId).gap }
+      : unit.status === "claim_failed" ? { oracleId, outcome: "stale" } : { oracleId, outcome: "not_attempted" });
 }
 
 export function batchTask(choice) {
@@ -119,4 +174,84 @@ export function batchTask(choice) {
     title: `Author ${names || choice.batch.id}`.slice(0, 200),
     instructions: `Implement saved ready batch ${choice.batch.id} (${choice.batch.family}): ${choice.cards.map(card => `${card.name} oracle ${card.oracle_id} revision ${card.revision}`).join("; ")}. Planned operations: ${(choice.batch.operations ?? []).join("; ")}. Prerequisites: ${(choice.batch.prerequisites ?? []).map(issue => `#${issue}`).join(", ")}.`,
   };
+}
+
+// Keep the queue's reach ordering among equally recent attempts. A fallback
+// is available for investigation, but never reserves a production unit.
+export function selectorPacket(view, limit, history = []) {
+  const last = new Map();
+  for (const [i, u] of history.entries()) {
+    for (const card of u.claim?.cards ?? []) last.set(card.oracleId, i);
+  }
+  const age = c => Math.min(...c.members.map(m => last.get(m.oracle_id) ?? -1));
+  const choices = (view.candidates ?? []).toSorted((a, b) => age(a) - age(b));
+  const short = c => ({ key: c.key, slot: c.slot, size: c.size ?? c.members.length, ...(c.new_paragraph ? { newParagraph: c.new_paragraph } : { why: c.why }),
+    members: c.members.map(m => ({ key: m.key, name: m.name, layout: m.layout })) });
+  return {
+    maxCards: limit,
+    candidates: choices.map(short),
+    secondary: choices.length ? [] : (view.secondary ?? []).map(short),
+  };
+}
+
+// Rebuilds the exact reviewed batch plan from the selector's chosen member
+// keys (or, for a card found outside the list, its unique exact name) against
+// the current queue. Unknown, duplicate, stale and already-waiting members
+// are rejected; the selector never supplies identities.
+export function planFromSelection({ selected, view, manifest, id, limit, waiting = new Set() }) {
+  const offered = view.candidates?.length ? view.candidates : view.secondary ?? [];
+  const members = new Map(offered.flatMap(c => c.members.map(m => [m.key, m])));
+  const keys = selected.keys ?? [], names = selected.names ?? [];
+  if (!keys.length && !names.length) throw new Error("Selection names no member keys");
+  if (keys.length + names.length > limit) throw new Error(`Selection exceeds the ${limit}-card family limit`);
+  const current = new Map(manifest.records.map(r => [r.oracle_id, r]));
+  const chosen = keys.map(key => {
+    const member = members.get(key);
+    if (!member) throw new Error(`Unknown candidate key ${key}`);
+    return member.oracle_id;
+  });
+  for (const name of names) {
+    const named = manifest.records.filter(r => r.name === name && r.status === "unclaimed" && !r.batch);
+    if (named.length !== 1) throw new Error(`${name}: ${named.length ? "ambiguous name" : "not an unbatched queue card"}`);
+    chosen.push(named[0].oracle_id);
+  }
+  if (new Set(chosen).size !== chosen.length) throw new Error("Selection names the same card twice");
+  const records = chosen.map(oracleId => {
+    const record = current.get(oracleId);
+    const member = [...members.values()].find(m => m.oracle_id === oracleId);
+    if (!record || record.status !== "unclaimed" || record.batch || record.owner ||
+        (member && member.revision !== record.revision)) throw new Error(`${record?.name ?? oracleId}: stale candidate`);
+    if (waiting.has(oracleId)) throw new Error(`${record.name}: already waiting on a demonstrated blocker`);
+    return { oracle_id: record.oracle_id, revision: record.revision, name: record.name };
+  });
+  const operations = (selected.operations ?? []).map(op => String(op).trim()).filter(Boolean);
+  if (!operations.length) throw new Error("Selection names no operations");
+  const family = String(selected.family ?? "").trim().replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 60) || "selected";
+  const review = `Selection-only capability fit (not a rules read): ${String(selected.rationale ?? "").trim()}` +
+    (selected.exceptions?.length ? ` Exceptions: ${selected.exceptions.join("; ")}` : "");
+  return { corpus_sha256: manifest.corpus_sha256, records,
+    batches: [{ id, family, oracle_ids: records.map(r => r.oracle_id), prerequisites: [], operations, review }] };
+}
+
+// A historical Commander card whose recorded blocker issue has closed
+// is worth one bounded probe on current main. A closure never unblocks it:
+// only an executed passing probe does, and never twice for the same blocker.
+export function probeChoice({ view, issues = {}, history = [] }) {
+  for (const member of view.historical_blocked ?? []) {
+    if (issues[member.blocker]?.state !== "CLOSED") continue;
+    if (history.some(u => u.task?.probe?.oracleId === member.oracle_id && u.task.probe.blocker === member.blocker)) continue;
+    return member;
+  }
+  return null;
+}
+
+export function probeTask(member, manifest, id) {
+  const probe = { oracleId: member.oracle_id, revision: member.revision, name: member.name, blocker: member.blocker };
+  return { taskType: "card", id, reviewRequired: true, probe,
+    title: `Probe ${member.name} after closed #${member.blocker}`.slice(0, 200),
+    batchPlan: JSON.stringify({ corpus_sha256: manifest.corpus_sha256,
+      batches: [{ id, family: "historical-probe", oracle_ids: [member.oracle_id], prerequisites: [],
+        operations: [`recheck #${member.blocker}`], review: `Historical blocker #${member.blocker} is closed; a probe on current main must pass before reassessment.` }],
+      records: [{ oracle_id: member.oracle_id, revision: member.revision, name: member.name }] }),
+    instructions: `Author ${member.name} (oracle ${member.oracle_id}, printing ${member.revision}) completely. It was blocked by #${member.blocker} (${member.reason ?? "historical triage"}); a probe on current main showed the original requirement works. The probe draft and scenario are already in this worktree; finish the whole card from them.` };
 }

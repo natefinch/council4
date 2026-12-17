@@ -1,6 +1,7 @@
 .playwright-mcp/
 .claude/settings.local.json
 .cardwork/
+.impeccable/hook.cache.json
 .bin/
 deck.txt
 

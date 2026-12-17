@@ -20,6 +20,14 @@ func verifyBatch(queue *manifest, batchID, owner string, index registrations, re
 			members[r.OracleID] = r
 		}
 	}
+	if err := verifyDefinitions(members, registry, corpus); err != nil {
+		return err
+	}
+	*queue = updated
+	return nil
+}
+
+func verifyDefinitions(members map[string]record, registry *cards.Registry, corpus []carddata.ScryfallCard) error {
 	for _, card := range corpus {
 		r, ok := members[card.OracleID]
 		if !ok {
@@ -51,6 +59,5 @@ func verifyBatch(queue *manifest, batchID, owner string, index registrations, re
 	if len(members) > 0 {
 		return fmt.Errorf("%d batch members missing from pinned corpus", len(members))
 	}
-	*queue = updated
 	return nil
 }

@@ -16,6 +16,7 @@ export const workflows = [
       { title: "Preflight only", args: { mode: "preflight" } },
       { title: "Resume retained units", args: { mode: "produce", maxTasks: 1, resumeUnits: [{ runId: "<run id>", index: 0 }] } },
       { title: "Retry parked gaps", args: { mode: "produce", maxTasks: 5, retryGaps: ["<issue number>"] } },
+      { title: "Probe shared Commander blockers", args: { mode: "produce", maxTasks: 3, cardsOnly: true, probeBlocked: 3 } },
     ],
   },
   {

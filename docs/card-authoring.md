@@ -119,10 +119,22 @@ evidence never silently reopens these cards.
 `-operation families` (read-only) groups unclaimed, unbatched candidates by
 the one rules paragraph each adds beyond paragraphs already on installed or
 verified cards, largest first; the family with an empty `key` adds none.
-A shared paragraph suggests a batch but does not prove compatibility.
-Cards adding two or more new paragraphs are left to
-queue order. Paragraphs are compared after normalizing the card's name,
+A shared paragraph suggests a batch, not that every member is supported.
+Paragraphs are compared after normalizing the card's name,
 quantities, mana symbols, power/toughness, colors and subtypes.
+
+`-operation candidates [-exclude IDS] [-limit N] [-include-blocked]` is the
+read-only production view. After `next`, it ranks families by eligible
+Commander identities, not by Decklist frequency. `size` is the full eligible
+family before limiting the examples to four. Singletons and unfamiliar layouts
+remain available. `-include-blocked` adds unbatched Commander probe candidates
+ordered by shared blocker reach; no probe is executed by this command.
+
+`-operation admission-facts -oracle-ids IDS [-deck PATH]` is an optional diagnostic for
+Commander legality and whether specified Decklists load through the registry.
+Repeat `-deck` for additional text or Moxfield JSON files.
+Production does not read those files for ranking or admission.
+
 Related pieces (including tokens and meld results) are not separate deck
 cards. `families` skips them and `add-reviewed-batch` rejects them.
 
@@ -316,6 +328,12 @@ declaration and program reference with the ordinary declarations they actually
 need; do not retain the sample Draw or a dummy spell body. The template is not a
 new DSL and requires no per-card renderer. `go test ./cmd/cardauthor` checks its
 input and ordinary Go output. The held-out challenges are not scaffold examples.
+
+`go run ./cmd/cardauthor -packet ORACLE_ID[,ORACLE_ID...]` prints an author
+evidence packet instead: exact faces and printing, rulings location, Commander
+legality, face cost/target differences, and for each paragraph up to three
+authored declarations sharing it with the tests they cite. It reads no rulings
+or rules and says so; examples are search hints, not behavior.
 
 ## Evidence and review handoff
 

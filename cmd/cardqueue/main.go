@@ -50,7 +50,7 @@ type manifest struct {
 }
 
 func main() {
-	operation := flag.String("operation", "coverage", "coverage, view, check, next, families, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, claim, claim-followup, verify, release, block, format")
+	operation := flag.String("operation", "coverage", "coverage, view, check, next, families, candidates, admission-facts, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, claim, claim-followup, verify, release, block, format")
 	list := flag.String("list", "", "coverage: supported or outstanding Commander cards instead of counts")
 	path := flag.String("manifest", "testdata/card-authoring/production.json", "saved queue")
 	plan := flag.String("plan", ".cardwork/production-plan.json", "reviewed continuation/evidence input")
@@ -59,14 +59,37 @@ func main() {
 	owner := flag.String("owner", "", "sole writer session identity")
 	blocker := flag.Int("blocker", 0, "precise open capability issue for block")
 	reason := flag.String("reason", "", "observed missing behavior for block")
+	exclude := flag.String("exclude", "", "candidates: comma-separated Oracle IDs already waiting elsewhere")
+	limit := flag.Int("limit", defaultCandidates, "candidates: ranked candidates to return")
+	probes := flag.Bool("include-blocked", false, "candidates: include unbatched Commander blockers by affected identity count")
+	oracleIDs := flag.String("oracle-ids", "", "admission-facts or view: comma-separated Oracle IDs to check")
+	preview := flag.Bool("preview", false, "verify or settle without writing the queue")
+	var decks []string
+	flag.Func("deck", "admission-facts: optional decklist path (repeatable)", func(path string) error {
+		decks = append(decks, path)
+		return nil
+	})
 	flag.Parse()
-	if err := run(*operation, *path, *plan, *corpus, *list, *batchID, *owner, *blocker, *reason); err != nil {
+	options := runOptions{exclude: *exclude, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview}
+	if err := run(*operation, *path, *plan, *corpus, *list, *batchID, *owner, *blocker, *reason, options); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(operation, path, planPath, corpusPath, list, batchID, owner string, blocker int, reason string) error {
+type runOptions struct {
+	preview   bool
+	probes    bool
+	exclude   string
+	limit     int
+	oracleIDs string
+	decks     []string
+}
+
+func run(operation, path, planPath, corpusPath, list, batchID, owner string, blocker int, reason string, options runOptions) error {
+	if options.preview && operation != "verify" && operation != "settle" {
+		return errors.New("-preview requires verify or settle")
+	}
 	registry := cards.NewDefaultRegistry()
 	inventory, err := indexRegistry(registry.Inventory())
 	if err != nil {
@@ -117,6 +140,20 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 	}
 	switch operation {
 	case "view":
+		if options.oracleIDs != "" {
+			members := make(map[string]record)
+			for _, id := range strings.Split(options.oracleIDs, ",") {
+				members[id] = record{}
+			}
+			for _, r := range queue.Records {
+				if _, ok := members[r.OracleID]; ok && r.Status == "implemented-verified" {
+					members[r.OracleID] = r
+				}
+			}
+			if err := verifyDefinitions(members, registry, corpus); err != nil {
+				return err
+			}
+		}
 		return json.NewEncoder(os.Stdout).Encode(queue)
 	case "check":
 		expected, err := carddata.BuildCommander(corpus)
@@ -133,32 +170,32 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 		return printCounts(queue)
 	case "families":
 		return json.NewEncoder(os.Stdout).Encode(cardFamilies(queue, corpus))
-	case "next":
-		next, err := nextBatch(queue, owner)
+	case "candidates":
+		excluded := make(map[string]bool)
+		for id := range strings.SplitSeq(options.exclude, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				excluded[id] = true
+			}
+		}
+		view, err := candidates(queue, corpus, owner, excluded, options.limit, options.probes)
 		if err != nil {
 			return err
 		}
-		if next == nil {
-			return json.NewEncoder(os.Stdout).Encode(struct {
-				Batch      *batch                `json:"batch"`
-				Pending    []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
-				Candidates []record              `json:"unreviewed_candidates,omitempty"`
-				Action     string                `json:"next_action"`
-			}{nil, pendingPrerequisites(queue), unreviewedCandidates(queue), "Within authorized continuous production: review and add a bounded batch, work a canonical pending prerequisite, or reassess blocked cards. Otherwise stop at the assigned scope."})
-		}
-		var selected []record
-		for _, oracleID := range next.OracleIDs {
-			for _, r := range queue.Records {
-				if r.OracleID == oracleID {
-					selected = append(selected, r)
-				}
+		return json.NewEncoder(os.Stdout).Encode(view)
+	case "admission-facts":
+		var ids []string
+		for id := range strings.SplitSeq(options.oracleIDs, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				ids = append(ids, id)
 			}
 		}
-		return json.NewEncoder(os.Stdout).Encode(struct {
-			Batch   *batch                `json:"batch"`
-			Cards   []record              `json:"cards"`
-			Pending []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
-		}{next, selected, pendingPrerequisites(queue)})
+		facts, err := admissionReport(queue, corpus, registry, ids, options.decks)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(facts)
+	case "next":
+		return printNext(queue, owner)
 	case "format":
 		slices.SortFunc(queue.Records, compareRecords)
 	case "add-reviewed-batch", "record-prerequisites", "retire-batch", "reassess", "record-blockers":
@@ -206,6 +243,9 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 	if err := validate(queue, corpus, inventory); err != nil {
 		return err
 	}
+	if options.preview {
+		return json.NewEncoder(os.Stdout).Encode(queue)
+	}
 	data, err = json.MarshalIndent(workOnly(queue), "", " ")
 	if err != nil {
 		return err
@@ -216,7 +256,48 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 	if operation == "verify" || operation == "settle" {
 		return json.NewEncoder(os.Stdout).Encode(queue)
 	}
+	// A claim prints the claimed state so the coordinator need not load the
+	// queue again to verify it.
+	if operation == "claim" || operation == "claim-followup" {
+		return printNext(queue, owner)
+	}
 	return nil
+}
+
+func printNext(queue manifest, owner string) error {
+	next, err := nextView(queue, owner)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(next)
+}
+
+func nextView(queue manifest, owner string) (any, error) {
+	next, err := nextBatch(queue, owner)
+	if err != nil {
+		return nil, err
+	}
+	if next == nil {
+		return struct {
+			Batch      *batch                `json:"batch"`
+			Pending    []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
+			Candidates []record              `json:"unreviewed_candidates,omitempty"`
+			Action     string                `json:"next_action"`
+		}{nil, pendingPrerequisites(queue), unreviewedCandidates(queue), "Within authorized continuous production: review and add a bounded batch, work a canonical pending prerequisite, or reassess blocked cards. Otherwise stop at the assigned scope."}, nil
+	}
+	var selected []record
+	for _, oracleID := range next.OracleIDs {
+		for _, r := range queue.Records {
+			if r.OracleID == oracleID {
+				selected = append(selected, r)
+			}
+		}
+	}
+	return struct {
+		Batch   *batch                `json:"batch"`
+		Cards   []record              `json:"cards"`
+		Pending []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
+	}{next, selected, pendingPrerequisites(queue)}, nil
 }
 
 func compareRecords(a, b record) int {

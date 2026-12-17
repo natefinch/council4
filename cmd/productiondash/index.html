@@ -106,7 +106,7 @@ const showChecks = document.getElementById("showChecks");
 showChecks.checked = localStorage.getItem("showChecks") === "1";
 showChecks.onchange = () => { localStorage.setItem("showChecks", showChecks.checked ? "1" : "0"); render(); };
 
-let runs = [], history = [], lastJSON = "";
+let runs = [], history = [], throughput = [], lastJSON = "";
 // Open/closed state for every collapsible section, keyed by data-key, so
 // updates never collapse what the reader expanded.
 const open = new Map(JSON.parse(localStorage.getItem("open") || "[]"));
@@ -140,19 +140,19 @@ const span = (a, b) => { if (!a || !b) return "–"; const s = (new Date(b) - ne
 const badge = s => `<span class="badge s-${esc(s)}">${esc(s ?? "?")}</span>`;
 const type = t => `<span class="t-${esc(t)}">${esc(t)}</span>`;
 const base = p => (p || "").split("/").pop();
-const cards = u => u.prepared?.delivered?.newlySupported ?? [];
+const cards = u => u.status === "landed" ? u.prepared?.delivered?.newlySupported ?? [] : [];
 const production = r => r.mode === "produce";
 
 function totals(list) {
   const t = { aic: 0, active: 0, landed: { card: 0, engine: 0 }, blocked: 0, other: 0, cards: 0, runs: list.length };
-  const byStage = new Map(), byModel = new Map();
+  const byStage = new Map(), byModel = new Map(), admissions = new Set();
   for (const r of list) {
     t.aic += r.aic; t.active += r.activeMs;
     for (const u of r.units ?? []) {
       if (u.status === "landed") t.landed[u.task.taskType] = (t.landed[u.task.taskType] ?? 0) + 1;
       else if (u.status === "blocked") t.blocked++;
       else if (u.status !== "stopped") t.other++;
-      t.cards += cards(u).length;
+      for (const c of cards(u)) if (c.oracleId) admissions.add(c.oracleId);
     }
     for (const g of r.costs ?? []) {
       for (const [map, key] of [[byStage, `${g.taskType}\u0000${g.phase}`], [byModel, g.model || "unknown"]]) {
@@ -162,7 +162,32 @@ function totals(list) {
       }
     }
   }
+  t.cards = admissions.size;
   return { t, byStage, byModel };
+}
+
+function throughputTable() {
+  const rows = throughput.map(t => {
+    const ratio = (n,d) => d > 0 && !t.incomplete ? (n/d).toFixed(2) : "–";
+    const cmd = t.unknownLegality ? null : t.commander;
+    return `<tr><td>${esc(t.policy || "unknown")}</td><td class="num">${t.runs}</td>
+      <td class="num">${t.newCards}</td><td class="num">${cmd ?? "–"}</td>
+      <td class="num">${cmd == null ? "–" : ratio(cmd, t.activeMs / 3600000)}</td>
+      <td class="num">${ratio(t.aic, cmd)}</td><td class="num">${ratio(t.prs,t.newCards)}</td>
+      <td class="num">${ratio(t.newCards,t.cardBatches)}</td><td class="num">${t.multiCardBatches} / ${t.cardBatches}</td>
+      <td class="num">${t.verified} / ${t.repaired}</td><td class="num">${t.sameRun}</td>
+      <td class="num">${t.mature.join(" / ")}</td><td class="num">${t.recent.join(" / ")}</td>
+      <td class="num">${t.unknownFixes}</td></tr>`;
+  });
+  if (!rows.length) return "";
+  return `<h3>Delivery by production policy</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th>Policy</th><th>Runs</th><th>New</th><th>Commander</th>
+    <th>Cmdr / active h</th><th>AIC / Cmdr</th><th>PRs / new</th><th>New / batch</th><th>Multi-card / all</th>
+    <th>Verified / repaired</th><th>Same-run returns</th><th>30-day fixes</th><th>Still observing</th><th>Undated</th>
+    </tr></thead><tbody>${rows.join("")}</tbody></table></div>
+    <p class="dim">Includes failed and paused runs. New counts distinct landed identities. Batches count only units delivering new cards.
+    Engine fixes with waiting cards are grouped by 0 / 1 / 2+ linked admissions within 30 days, including later runs.
+    A dash means missing evidence, incomplete accounting or no denominator.</p>`;
 }
 
 function overview(list) {
@@ -177,10 +202,11 @@ function overview(list) {
   return `
   <h2>All production runs</h2>
   <div class="tiles">
-    ${tile(t.runs, "runs")}${tile(aic(t.aic), "workflow AIC")}${tile(mins(t.active), "agent active minutes")}
+    ${tile(t.runs, "runs")}${tile(aic(t.aic), "workflow AIC")}${tile(mins(t.active), "workflow active minutes")}
     ${tile(t.cards, "new cards landed")}${tile(t.landed.card ?? 0, "card units landed")}${tile(t.landed.engine ?? 0, "Engine units landed")}
     ${tile(t.blocked, "units blocked")}${tile(t.other, "units failed / in progress")}
   </div>
+  ${throughputTable()}
   <div class="pair">
     <table><thead><tr><th>Task type</th><th>Stage</th><th class="num">Agents</th><th class="num">Active min</th><th class="num">AIC</th><th class="num">Share</th></tr></thead><tbody>${stageRows || `<tr><td colspan=6 class=dim>No costs yet</td></tr>`}</tbody></table>
     <table><thead><tr><th>Model</th><th class="num">Agents</th><th class="num">Active min</th><th class="num">AIC</th></tr></thead><tbody>${modelRows || `<tr><td colspan=4 class=dim>–</td></tr>`}</tbody></table>
@@ -248,6 +274,12 @@ function unitRows(r) {
     const res = u.result ?? {};
     const pr = u.landing?.pr ? `<a href="${esc(u.landing.pr.url)}" target="_blank">#${u.landing.pr.number}</a>` : "";
     const newCards = cards(u).map(c => esc(c.name)).join(", ");
+    const links = u.task.followups ?? (u.task.followup ? [u.task.followup] : []);
+    const returns = links.map(link => {
+      const member = u.followupOutcomes?.find(x => x.oracleId === link.oracleId);
+      const outcome = cards(u).some(c => c.oracleId === link.oracleId) ? "landed" : member?.outcome;
+      return `<div class="dim">#${esc(link.issue)} · ${esc(link.name || link.oracleId)} · ${esc(outcome || "unconfirmed")}${member?.gap ? ` (#${esc(member.gap)})` : ""}</div>`;
+    }).join("");
     const gaps = (res.gaps ?? []).map(g => `<div class="gap"><code>${esc(g.id)}</code> ${esc(g.description)}</div>`).join("");
     const text = res.summary || u.reason || (u.task.taskType === "none" ? u.task.instructions : "");
     return `<tr>
@@ -255,7 +287,7 @@ function unitRows(r) {
       <td><span class="id">${esc(u.task.id)}</span><br><span class="dim">${esc(u.task.title)}</span></td>
       <td>${badge(u.status)}${u.landing?.ciFixes ? `<div class="dim">${u.landing.ciFixes} CI fix</div>` : ""}</td>
       <td>${pr}${u.landing?.commit ? `<div class="id dim">${esc(u.landing.commit.slice(0, 9))}</div>` : ""}</td>
-      <td>${newCards || "<span class=dim>–</span>"}</td>
+      <td>${newCards || "<span class=dim>–</span>"}${returns}</td>
       <td><div class="summary">${esc(text)}</div>${gaps}${reviewBlock(r, u)}</td></tr>`;
   }).join("");
 }
@@ -292,7 +324,7 @@ function runSection(r) {
   const args = Object.entries(r.args ?? {}).filter(([k]) => !["corpusPath", "scope"].includes(k))
     .map(([k, v]) => `${esc(k)}=<b>${esc(JSON.stringify(v))}</b>`).join(" ");
   const landed = (r.units ?? []).filter(u => u.status === "landed").length;
-  const newCards = (r.units ?? []).reduce((n, u) => n + cards(u).length, 0);
+  const newCards = new Set((r.units ?? []).flatMap(cards).map(c => c.oracleId).filter(Boolean)).size;
   const costs = costRows(r);
   const active = activeStages(r);
   const current = r.currentUnit || active ? `<div class="kv">${r.currentUnit ? `Current unit <b>${r.currentUnit.index}</b> ${type(r.currentUnit.task.taskType)} <span class="id">${esc(r.currentUnit.task.id)}</span> ${esc(r.currentUnit.task.title)}` : ""}${active ? ` · now ${active}` : ""}</div>` : "";
@@ -307,7 +339,7 @@ function runSection(r) {
       <div class="kv">
         <span>updated <b>${when(r.updatedAt)}</b> <span class="ago dim" data-ts="${esc(r.updatedAt)}"></span></span>${r.finishedAt ? `<span>finished <b>${when(r.finishedAt)}</b></span>` : ""}
         <span>worktree <b>${esc(base(r.worktree))}</b></span><span>${args}</span>
-        <span>agent active <b>${mins(r.activeMs)}</b> min</span>
+        <span>workflow active <b>${mins(r.activeMs)}</b> min</span>
         <span>accounting <b>${esc(r.reconciliation || "–")}</b>${r.unallocatedAic ? `, ${aic(r.unallocatedAic)} unallocated` : ""}</span>
       </div>
       ${r.error ? `<div class="error">${esc(r.error.message)}</div>` : ""}
@@ -373,7 +405,7 @@ async function refresh() {
     const res = await fetch("api/runs", { cache: "no-store" });
     if (!res.ok) throw new Error(await res.text());
     const text = await res.text();
-    if (text !== lastJSON) { lastJSON = text; ({ runs, history } = JSON.parse(text)); render(); }
+    if (text !== lastJSON) { lastJSON = text; ({ runs, history, throughput = [] } = JSON.parse(text)); render(); }
     document.getElementById("refreshed").textContent = `updated ${new Date().toLocaleTimeString()} · refreshes every 5s`;
   } catch (e) {
     document.getElementById("refreshed").textContent = `refresh failed: ${e.message}`;

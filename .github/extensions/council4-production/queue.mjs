@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { followupLinks } from "./selection.mjs";
 
 export async function queueView(workPath, corpus, command, signal) {
   return JSON.parse(await command(workPath, "go", ["run", "./cmd/cardqueue", "-operation", "view", "-corpus", corpus], signal));
@@ -57,7 +58,8 @@ export async function prepareCardBatch({ workPath, task, corpus, owner, planPath
     "-operation", operation, "-manifest", manifest, "-owner", owner, "-corpus", corpus, ...args], signal);
   const queue = before ?? await queueView(workPath, corpus, command, signal);
   const saved = queue.batches.find(batch => batch.id === task.id);
-  if (task.followup && saved && !saved.oracle_ids.includes(task.followup.oracleId)) {
+  const links = followupLinks(task);
+  if (saved && links.some(link => !saved.oracle_ids.includes(link.oracleId))) {
     throw new Error("Saved batch does not contain its waiting card");
   }
   if (!saved) {
@@ -73,7 +75,7 @@ export async function prepareCardBatch({ workPath, task, corpus, owner, planPath
       .filter(record => record?.status === "blocked");
     if (blocked.length) {
       const records = blocked.map(record => {
-        const evidence = prerequisiteEvidence[record.blocker];
+        const evidence = (task.memberPrerequisites?.[record.oracle_id] ?? prerequisiteEvidence)[record.blocker];
         if (!evidence) throw new Error(`${record.name} is still blocked by #${record.blocker}; that gap has not been filled`);
         return { oracle_id: record.oracle_id, revision: record.revision, name: record.name,
           reassessment: { issue: record.blocker, ...evidence } };
@@ -89,14 +91,11 @@ export async function prepareCardBatch({ workPath, task, corpus, owner, planPath
   } else if (task.batchPlan?.trim()) {
     throw new Error("A reviewed plan cannot rewrite an existing saved batch");
   }
-  if (task.followup || task.skippedWaitingBatch) {
-    await run("claim-followup", ["-batch", task.id]);
-  } else {
-    const next = JSON.parse(await run("next"));
-    if (next.batch?.id !== task.id) throw new Error("Selected card family is not the next executable saved batch");
-    await run("claim", ["-batch", task.id]);
-  }
-  const resumed = JSON.parse(await run("next"));
+  // claim itself requires the next executable saved batch (or, for a
+  // follow-up, exactly this batch) and prints the claimed state, so the queue
+  // is loaded once rather than before and after the claim.
+  const claimed = await run(links.length || task.skippedWaitingBatch || task.probe ? "claim-followup" : "claim", ["-batch", task.id]);
+  const resumed = JSON.parse(claimed.trim() || await run("next"));
   if (resumed.batch?.id !== task.id || !resumed.cards?.length ||
       resumed.cards.some(card => card.status !== "claimed" || card.owner !== owner)) {
     throw new Error("Coordinator could not verify the durable whole-batch claim");
@@ -109,7 +108,7 @@ export async function prepareCardBatch({ workPath, task, corpus, owner, planPath
 // blocked lists members the worker left unregistered, each on its canonical
 // Engine gap: [{ oracleId, gap, reason }]. The rest of the batch is admitted
 // and those members are blocked, so finished cards land without waiting.
-export async function verifyCardBatch({ workPath, batchId, corpus, owner, command, signal, claim, blocked = [], planPath }) {
+export async function verifyCardBatch({ workPath, batchId, corpus, owner, command, signal, claim, blocked = [], planPath, validate }) {
   const manifest = path.join(workPath, "testdata/card-authoring/production.json");
   const gaps = new Map(blocked.map(card => [card.oracleId, card]));
   if (!claim?.cards.length || claim.batchId !== batchId || claim.owner !== owner) throw new Error("Missing coordinator claim");
@@ -121,7 +120,7 @@ export async function verifyCardBatch({ workPath, batchId, corpus, owner, comman
   }
   const run = (operation, args = []) => command(workPath, "go", ["run", "./cmd/cardqueue", "-operation", operation,
     "-manifest", manifest, "-owner", owner, "-corpus", corpus, "-batch", batchId, ...args], signal);
-  let after;
+  let after, settle;
   if (batch) {
     const claimed = queue.records.filter(r => r.batch === batchId);
     if (claimed.length !== members.length || batch.oracle_ids.length !== members.length ||
@@ -135,17 +134,19 @@ export async function verifyCardBatch({ workPath, batchId, corpus, owner, comman
       await writeFile(file, JSON.stringify({ corpus_sha256: queue.corpus_sha256, records: members
         .filter(card => gaps.has(card.oracle_id)).map(card => ({ oracle_id: card.oracle_id, revision: card.revision,
           name: card.name, blocker: gaps.get(card.oracle_id).gap, reason: gaps.get(card.oracle_id).reason })) }, null, 2) + "\n");
-      after = JSON.parse(await run("settle", ["-plan", file]));
+      settle = extra => run("settle", ["-plan", file, ...extra]);
     } else {
-      after = JSON.parse(await run("verify"));
+      settle = extra => run("verify", extra);
     }
+    after = JSON.parse(await settle(["-preview"]));
   } else {
     // Settlement removes completed work. Repairs and replay must recheck
     // the original claim against the current registry, not a saved success.
-    after = await queueView(workPath, corpus, command, signal);
+    const ids = members.filter(m => !gaps.has(m.oracle_id)).map(m => m.oracle_id);
+    after = JSON.parse(await run("view", ["-oracle-ids", ids.join(",")]));
   }
   const current = new Map(after.records.map(r => [r.oracle_id, r]));
-  const verified = [];
+  const admitted = [];
   for (const member of members) {
     const r = current.get(member.oracle_id);
     if (!r || r.revision !== member.revision || r.name !== member.name || r.owner ||
@@ -153,8 +154,10 @@ export async function verifyCardBatch({ workPath, batchId, corpus, owner, comman
           : r.status !== "implemented-verified" || !r.evidence)) {
       throw new Error("Workers changed queue ownership or partially promoted the card batch");
     }
-    if (!gaps.has(r.oracle_id)) verified.push(r.oracle_id);
+    if (!gaps.has(r.oracle_id)) admitted.push(r);
   }
-  if (!verified.length) throw new Error("No admitted member in the completed batch");
-  return { batchId, verified, blocked: [...gaps.keys()] };
+  if (!admitted.length) throw new Error("No admitted member in the completed batch");
+  const evidence = await validate(admitted, after);
+  if (settle) await settle([]);
+  return evidence;
 }

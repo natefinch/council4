@@ -389,7 +389,7 @@ export async function landPullRequest({
       state.ciFixes++;
       state.round++;
       save();
-      await fixCI({ round: state.ciFixes, head: before, ...evidence });
+      await fixCI({ round: state.ciFixes, head: before, main, ...evidence });
       if (await head() !== before) throw new Error("CI fixer committed outside landing");
       const fixed = await changes(work.path, signal);
       if (!fixed.files.length) throw new Error("CI fixer produced no changes; no empty success");

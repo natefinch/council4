@@ -139,3 +139,34 @@ func TestExplicitSymbolsKeepWorkingForAnyPrintedName(t *testing.T) {
 		}
 	}
 }
+
+func TestPacketsCarryExactFacesAndNearestAuthoredExamples(t *testing.T) {
+	dir := t.TempDir()
+	declaration := "package authored\nvar X = Entry{Name: \"Old Card\", Verification: \"mtg/rules/old_card_test.go: TestOldCard\",\n" +
+		"CardFace: CardFace{Name: \"Old Card\", OracleText: \"Old Card deals 2 damage to target creature.\\nFlying\"}}\n"
+	if err := os.WriteFile(filepath.Join(dir, "old_card.go"), []byte(declaration), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	corpus := `[{"id":"print","oracle_id":"new","name":"New Card // Back","layout":"transform","rulings_uri":"https://rulings",
+	  "legalities":{"commander":"legal"},"card_faces":[
+	  {"name":"New Card","mana_cost":"{1}{R}","type_line":"Creature","oracle_text":"New Card deals 3 damage to target creature."},
+	  {"name":"Back","type_line":"Creature","oracle_text":"Trample"}]}]`
+	packets, err := buildPackets(strings.NewReader(corpus), []string{"new"}, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(packets) != 1 || packets[0].Printing != "print" || !packets[0].Commander || len(packets[0].Faces) != 2 ||
+		len(packets[0].Differences) != 2 || packets[0].NotPerformed == "" {
+		t.Fatalf("packet = %+v", packets)
+	}
+	damage := packets[0].Paragraphs[0]
+	if len(damage.Examples) != 1 || damage.Examples[0].Tests[0] != "mtg/rules/old_card_test.go" {
+		t.Fatalf("damage paragraph = %+v", damage)
+	}
+	if len(packets[0].Paragraphs[1].Examples) != 0 {
+		t.Fatalf("unrelated paragraph matched: %+v", packets[0].Paragraphs[1])
+	}
+	if _, err := buildPackets(strings.NewReader(corpus), []string{"missing"}, dir); err == nil {
+		t.Fatal("missing identity produced a packet")
+	}
+}

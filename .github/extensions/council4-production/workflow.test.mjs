@@ -8,7 +8,8 @@ import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtec
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
-import { chooseWork, knownGaps, gapTask, batchTask, followupTask, issueNumber, engineIssue } from "./selection.mjs";
+import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, probeChoice, probeTask } from "./selection.mjs";
+import { scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
 import { observeUsage, readReceipts, summarize, writeReport, reviewHistory } from "./telemetry.mjs";
@@ -359,7 +360,9 @@ test("Inputs fail closed and card tasks cannot hide Engine work", () => {
   for (const args of [{}, { mode: "produce" }, { mode: "produce", maxTasks: 0, corpusPath: "x" }, { mode: "produce", maxTasks: 1, corpusPath: "" }]) {
     assert.throws(() => checkArgs(args));
   }
-  assert.throws(() => checkSelection({ taskType: "card", id: "../bad", title: "bad", instructions: "bad" }));
+  assert.throws(() => checkSelection({ taskType: "card", title: "bad" }));
+  assert.throws(() => checkArgs({ mode: "produce", maxTasks: 1, probeBlocked: -1 }));
+  assert.throws(() => checkPolicy({ ...policy, selectionBatchLimit: 0 }));
   assert.throws(() => checkPolicy({ ...policy, validationPackages: ["--help"] }));
   assert.throws(() => assertCardBoundary({ taskType: "card" }, ["mtg/rules/effects.go"]));
   assert.doesNotThrow(() => assertCardBoundary({ taskType: "card" }, ["mtg/rules/my_card_test.go", "mtg/cards/authored/my_card.go"]));
@@ -403,7 +406,8 @@ test("An invalid selector answer is a unit problem, not a thrown run error", () 
   assert.equal(selectionProblem(null), "No valid card selection returned");
   assert.equal(selectionProblem({ taskType: "none" }), null);
   assert.equal(selectionProblem({ taskType: "engine", id: "gap-3742", title: "t", instructions: "i" }), "No valid card selection returned");
-  assert.throws(() => checkSelection({ taskType: "card", id: "../x", title: "t", instructions: "i" }), /unsafe work identity/);
+  assert.throws(() => checkSelection({ taskType: "card", title: "t" }), /Incomplete selection/);
+  assert.equal(selectionProblem({ taskType: "card", title: "t", keys: ["m1"] }), null);
 });
 
 test("Actual usage receipts deduplicate, survive reload, exclude unrelated agents and preserve model attribution", async t => {
@@ -478,6 +482,8 @@ test("Admission accounting separates new cards from migration and refuses unfini
   assert.deepEqual(result.newlySupported, [{ oracleId: "new", name: "New" }]);
   assert.deepEqual(result.existingSupportVerified, [{ oracleId: "old", name: "Old" }]);
   assert.throws(() => admissions(before, after, "engine"), /mixed in card admissions/);
+  assert.throws(() => admissions(before, after, "card", {cards:[{oracleId:"new"}]}), /outside its claim/);
+  assert.throws(() => admissions(before, {records:[{oracle_id:"new",status:"registered"}]}, "card"), /name-only/);
   assert.throws(() => admissions(before, { records: [{ status: "claimed", owner: "writer" }] }, "card"), /active queue claim/);
 });
 
@@ -500,13 +506,21 @@ async function queueFixture(t) {
     const operation = args[args.indexOf("-operation") + 1];
     calls.push(operation);
     const current = JSON.parse(await readFile(manifest, "utf8"));
-    if (operation === "view") return JSON.stringify(registryView ?? current);
+    if (operation === "view") {
+      if (registryView) assert.ok(args.includes("-oracle-ids"), "settled replays must recheck the pinned text");
+      return JSON.stringify(registryView ?? current);
+    }
     if (operation === "next") {
       if (current.records.some(card => card.owner && card.owner !== "run")) throw new Error("Another owner holds the claim");
       return JSON.stringify({ batch: current.batches[0], cards: current.records });
     }
     if (operation === "claim") {
+      // Like cardqueue: refuses another writer or an unsaved batch, then prints the claimed state.
+      if (current.records.some(card => card.owner && card.owner !== "run")) throw new Error("active writer other");
+      if (current.batches[0]?.id !== args[args.indexOf("-batch") + 1]) throw new Error("claim must select the next saved executable batch");
       current.records.forEach(card => { card.status = "claimed"; card.owner = "run"; });
+      await writeFile(manifest, JSON.stringify(current));
+      return JSON.stringify({ batch: current.batches[0], cards: current.records });
     } else if (operation === "verify") {
       current.records.forEach(card => { card.status = "implemented-verified"; card.owner = ""; card.evidence = "actual named scenario"; });
     } else if (operation === "settle") {
@@ -520,6 +534,7 @@ async function queueFixture(t) {
       current.batches[0].oracle_ids = current.batches[0].oracle_ids.filter(id => !blocked.has(id));
     } else if (operation !== "check") throw new Error("Unexpected queue operation");
     if (operation === "verify" || operation === "settle") {
+      if (args.includes("-preview")) return JSON.stringify(current);
       registryView = current;
       await writeFile(manifest, JSON.stringify({ corpus_sha256: "pin", batches: [], records: [] }));
       return JSON.stringify(current);
@@ -527,7 +542,7 @@ async function queueFixture(t) {
     await writeFile(manifest, JSON.stringify(current));
     return "";
   };
-  const options = { workPath, task: { id: "batch", batchPlan: "" }, corpus: "/corpus",
+  const options = { workPath, task: { id: "batch", batchPlan: "" }, corpus: "/corpus", validate: admitted => admitted,
     owner: "run", planPath: path.join(workPath, ".cardwork/plan.json"), command };
   return { options, manifest, calls, registry: () => registryView };
 }
@@ -555,7 +570,7 @@ test("Batch plans get exact identities from the queue, not the selector's copied
 test("Coordinator claims the saved batch before card work and owns verified admission", async t => {
   const f = await queueFixture(t);
   const claim = await prepareCardBatch(f.options);
-  assert.deepEqual(f.calls, ["view", "next", "claim", "next"]);
+  assert.deepEqual(f.calls, ["view", "claim"]);
   assert.equal(claim.owner, "run");
   assert.equal(claim.cards.length, 3);
   assert.ok(JSON.parse(await readFile(f.manifest)).records.every(card => card.status === "claimed" && card.owner === "run"));
@@ -571,10 +586,13 @@ test("Coordinator claims the saved batch before card work and owns verified admi
 test("A batch's unregistered cards are blocked on their gap while the rest are admitted", async t => {
   const f = await queueFixture(t);
   const claim = await prepareCardBatch(f.options);
+  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, claim,
+    validate: () => { throw new Error("failed scenario"); } }), /failed scenario/);
+  assert.ok(JSON.parse(await readFile(f.manifest)).records.every(r => r.owner === "run" && r.status === "claimed"));
   const blocked = [{ oracleId: "c", gap: 3762, reason: "needs creature-or-player damage" }];
   const verified = await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked });
   assert.equal(f.calls.at(-1), "settle");
-  assert.deepEqual(verified, { batchId: "batch", verified: ["a", "b"], blocked: ["c"] });
+  assert.deepEqual(verified.map(r => [r.oracle_id, r.evidence]), [["a", "actual named scenario"], ["b", "actual named scenario"]]);
   await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked });
   assert.equal(f.calls.at(-1), "view");
   // A blocked card cannot later be claimed as admitted, nor blocked on a different gap.
@@ -607,7 +625,7 @@ test("Coordinator refuses foreign claims, invented batches, rewrites and partial
       claim: { batchId: "batch", owner: "run", cards: queue.records.map(r => ({oracleId: r.oracle_id, revision: r.revision, name: r.name})) } }), /partially promoted/);
     else await assert.rejects(prepareCardBatch(f.options));
     assert.equal(await readFile(f.manifest, "utf8"), before);
-    assert.ok(!f.calls.includes("claim") && !f.calls.includes("verify"));
+    assert.ok((failure === "foreign owner" || !f.calls.includes("claim")) && !f.calls.includes("verify"));
   }
 });
 
@@ -839,7 +857,7 @@ test("Coordinator reassesses only filled-gap blocked plan members before batchin
       assert.deepEqual(calls, []);
     } else {
       await prepareCardBatch(options);
-      assert.deepEqual(calls, ["reassess", "add-reviewed-batch", "next", "claim", "next"]);
+      assert.deepEqual(calls, ["reassess", "add-reviewed-batch", "claim", "next"]);
     }
   }
 });
@@ -1809,4 +1827,230 @@ test("Issue states are batched, keep missing issues absent and fail on other err
     /Issue state lookup failed/);
   await assert.rejects(issueStates("/repo", [1], undefined, async () => ({ data: { repository: { i1: {
     ...issue(1), subIssues: { pageInfo: { hasNextPage: true }, nodes: [] } } } } })), /more than 100/);
+});
+
+// Engine fixes whose waiting cards each used to return alone (#4115, #4135, #4175).
+const siblings = ids => ids.map(id => ({ oracle_id: id, name: `Card ${id}`, revision: `r-${id}`, status: "blocked", blocker: 0 }));
+function engineReturn(issue, ids, { evidence = id => `probe ${id}` } = {}) {
+  const records = siblings(ids).map(r => ({ ...r, blocker: issue }));
+  const blocked = { status: "blocked", task: { taskType: "card", id: `family-${issue}` }, worktree: `/retained/${issue}`, base: "base",
+    claim: { cards: records.map(r => ({ oracleId: r.oracle_id, revision: r.revision, name: r.name })) },
+    result: { status: "blocked", blockedCards: ids.map(oracleId => ({ oracleId, gap: issue, reason: `needs #${issue}`, evidence: evidence(oracleId) })) } };
+  const gaps = knownGaps({ records, priorUnits: [blocked] });
+  const fix = { task: gapTask({ gap: gaps[0], issue: open(issue) }), status: "landed", base: "main", worktree: `/fix/${issue}`,
+    landing: { commit: `merged-${issue}` }, result: { summary: "shared operation", evidence: ["PASS TestShared"] } };
+  return { records, blocked, gaps, fix, history: [blocked, fix] };
+}
+
+test("A proven Engine fix returns up to four exact siblings as one card batch with individual outcomes", () => {
+  for (const [issue, ids] of [[4115, ["a", "b", "c", "d"]], [4135, ["e", "f", "g", "h", "i"]], [4175, ["j", "k", "l"]]]) {
+    const { records, gaps, history } = engineReturn(issue, ids);
+    const choice = chooseWork({ next: {}, priorUnits: history, gaps, records });
+    assert.equal(choice.kind, "followup");
+    assert.deepEqual(choice.cards.map(c => c.oracleId), ids.slice(0, 4));
+    const task = followupTask(choice, { records, corpus_sha256: "pin" }, `resume-${issue}`);
+    assert.deepEqual(task, JSON.parse(JSON.stringify(task)));
+    assert.deepEqual(JSON.parse(task.batchPlan).batches[0].oracle_ids, ids.slice(0, 4));
+    assert.equal(task.followup.oracleId, ids[0]);
+    assert.deepEqual(task.followups.map(f => [f.oracleId, f.worktree, f.cardRevision, f.revision]),
+      ids.slice(0, 4).map(id => [id, `/retained/${issue}`, `r-${id}`, `merged-${issue}`]));
+    assert.equal(task.prerequisiteEvidence[issue].runtime_revision, `merged-${issue}`);
+    // Partial success: one lands, one blocks on a second gap, the rest are released.
+    const unit = { task, status: "landed", result: { blockedCards: [{ oracleId: ids[1], gap: 9001 }] },
+      prepared: { delivered: { newlySupported: [{ oracleId: ids[0] }, { oracleId: ids[2] }] } } };
+    assert.deepEqual(followupOutcomes(unit).slice(0, 3), [{ oracleId: ids[0], outcome: "landed" },
+      { oracleId: ids[1], outcome: "blocked", gap: 9001 }, { oracleId: ids[2], outcome: "landed" }]);
+    // An attempted member is not paid for again at this revision, but an
+    // untried fifth sibling still returns.
+    const after = chooseWork({ next: {}, priorUnits: [...history, unit], gaps, records });
+    if (ids.length > 4) assert.deepEqual(after.cards.map(c => c.oracleId), [ids[4]]);
+    else assert.equal(after.kind, "prepare");
+    // The shared fix is charged once across every delivered sibling.
+    assert.deepEqual(engineYield([history[1], unit], [{ taskType: "engine", observedAic: 60 }], "matched"),
+      { observedEngineAic: 60, cards: 2, aicPerCard: 30 });
+  }
+});
+
+test("A fully blocked second return carries just its own original reassessment", () => {
+  const { records, gaps, history } = engineReturn(4113, ["a", "b"]);
+  const first = followupTask(chooseWork({next: {}, priorUnits: history, gaps, records}), { records, corpus_sha256: "pin" }, "first");
+  first.memberPrerequisites.b[87] = { runtime_revision: "other", evidence: "only b" };
+  const next = { task: first, status: "blocked", worktree: "/new", claim: history[0].claim,
+    result: { blockedCards: [{ oracleId: "a", gap: 123, reason: "another rule", evidence: "new play" }] } };
+  const waiting = knownGaps({ records, units: [next] });
+  const fixed = { ...history[1], task: gapTask({gap: waiting[0], issue: open(123)}), landing: {commit:"new-fix"} };
+  const choice = chooseWork({next: {}, priorUnits: [...history, next, fixed], gaps: waiting, records});
+  assert.equal(choice.kind, "followup");
+  const second = followupTask(choice, { records, corpus_sha256: "pin" }, "second");
+  assert.equal(second.memberPrerequisites.a[4113].runtime_revision, "merged-4113");
+  assert.equal(second.memberPrerequisites.a[123].runtime_revision, "new-fix");
+  assert.equal(second.memberPrerequisites.a[87], undefined);
+});
+
+test("Grouping rejects false matches, stale printings, saved batches and never displaces a claim", () => {
+  const { records, gaps, history } = engineReturn(4115, ["a", "b", "c"]);
+  // A different demonstrated play on the same issue was not what the Engine inspected.
+  const other = engineReturn(4115, ["a", "b", "c"], { evidence: id => id === "b" ? "a new play" : `probe ${id}` });
+  const mismatch = chooseWork({ next: {}, priorUnits: history, gaps: other.gaps, records });
+  assert.deepEqual(mismatch.cards.map(c => c.oracleId), ["a", "c"]);
+  // An inspected attempt missing its printing or demonstrated play fails closed.
+  for (const field of ["revision", "evidence"]) {
+    const fix = { ...history[1], task: { ...history[1].task, waitingCards: history[1].task.waitingCards.map(w =>
+      w.oracleId === "b" ? { ...w, [field]: undefined } : w) } };
+    assert.deepEqual(chooseWork({ next: {}, priorUnits: [history[0], fix], gaps, records }).cards.map(c => c.oracleId), ["a", "c"]);
+  }
+  // A changed printing drops out of knownGaps; a new blocker or saved batch is not grouped.
+  const changed = records.map(r => r.oracle_id === "a" ? { ...r, revision: "new" } : r.oracle_id === "b" ? { ...r, blocker: 77 } : r);
+  const fresh = knownGaps({ records: changed, priorUnits: history.slice(0, 1) });
+  assert.deepEqual(chooseWork({ next: {}, priorUnits: history, gaps: fresh, records: changed }).cards.map(c => c.oracleId), ["c"]);
+  const saved = records.map(r => r.oracle_id === "a" ? { ...r, batch: "old" } : r);
+  const single = chooseWork({ next: {}, priorUnits: history, gaps, records: saved });
+  assert.deepEqual(single.cards.map(c => c.oracleId), ["a"]);
+  assert.equal(followupTask(single, { records: saved, corpus_sha256: "pin" }, "x").id, "old");
+  assert.equal(chooseWork({ next: { batch: readyBatch, cards: [{ status: "claimed" }] }, priorUnits: history, gaps, records }).kind, "card");
+  // An older singular ledger still records its member as attempted and delivered.
+  const legacy = { status: "landed", task: { followup: { oracleId: "a", issue: 4115, revision: "merged-4115", engineWorktree: "/fix/4115" } },
+    prepared: { delivered: { newlySupported: [{ oracleId: "a" }] } } };
+  assert.deepEqual(chooseWork({ next: {}, priorUnits: [...history, legacy], gaps, records }).cards.map(c => c.oracleId), ["b", "c"]);
+  assert.deepEqual(followupOutcomes(legacy), [{ oracleId: "a", outcome: "landed" }]);
+  assert.equal(engineYield([history[1], legacy], [], "matched").cards, 1);
+  assert.equal(followupOutcomes({ task: { followups: [{ oracleId: "a" }] }, status: "claim_failed" })[0].outcome, "stale");
+});
+
+test("Grouped follow-ups claim their own batch, and a saved batch must contain every member", async t => {
+  const f = await queueFixture(t);
+  f.options.task = { id: "batch", batchPlan: "", followups: [{ oracleId: "a" }, { oracleId: "b" }] };
+  await assert.rejects(prepareCardBatch(f.options), /Unexpected queue operation/);
+  assert.deepEqual(f.calls, ["view", "claim-followup"]);
+  const g = await queueFixture(t);
+  g.options.task = { id: "batch", batchPlan: "", followups: [{ oracleId: "a" }, { oracleId: "zz" }] };
+  await assert.rejects(prepareCardBatch(g.options), /does not contain its waiting card/);
+});
+
+const candidateView = {
+  candidates: [
+    { key: "c1", slot: "family", why: "shares", new_paragraph: "backup n", members: [
+      { key: "m1", oracle_id: "a", revision: "ra", name: "Alpha", layout: "normal", decks: [] },
+      { key: "m2", oracle_id: "b", revision: "rb", name: "Beta", layout: "normal", decks: ["moxfield-deck.json"] }] },
+    { key: "c2", slot: "tail", why: "uncommon", members: [{ key: "m3", oracle_id: "d", revision: "rd", name: "Desert", layout: "normal", decks: ["moxfield-deck.json"] }] },
+  ],
+  secondary: [{ key: "s1", slot: "secondary", why: "other format", members: [{ key: "m4", oracle_id: "o", revision: "ro", name: "Outside", layout: "normal" }] }],
+  decks: [{ path: "moxfield-deck.json", missing: [{ name: "Desert" }] }, { path: "deck1.txt", missing: [] }],
+  historical_blocked: [
+    { key: "h1", oracle_id: "t", revision: "rt", name: "Tolaria", blocker: 1446, decks: ["moxfield-deck.json"] },
+    { key: "h2", oracle_id: "n", revision: "rn", name: "Necromancy", blocker: 3285 },
+  ],
+};
+const candidateQueue = { corpus_sha256: "pin", records: [
+  { oracle_id: "a", revision: "ra", name: "Alpha", status: "unclaimed" },
+  { oracle_id: "b", revision: "rb", name: "Beta", status: "unclaimed" },
+  { oracle_id: "d", revision: "rd", name: "Desert", status: "unclaimed" },
+  { oracle_id: "o", revision: "ro", name: "Outside", status: "unclaimed" },
+  { oracle_id: "t", revision: "rt", name: "Tolaria", status: "blocked", blocker: 1446 },
+] };
+
+test("The selector chooses short keys and the coordinator rebuilds exact reviewed plans", () => {
+  const packet = selectorPacket(candidateView, 4);
+  assert.deepEqual(selectorPacket(candidateView, 4, [{ task: { selectionSlot: "family" } }]), packet);
+  assert.deepEqual(packet.candidates.map(c => c.slot), ["family", "tail"]);
+  assert.ok(!JSON.stringify(packet).includes("deck"));
+  assert.deepEqual(packet.secondary, []);
+  assert.equal(selectorPacket({ ...candidateView, candidates: [] }, 4).secondary[0].members[0].key, "m4");
+  assert.ok(!JSON.stringify(packet).includes('"ra"'), "packets carry keys, not identities");
+  const selected = { keys: ["m2", "m3"], names: ["Outside"], family: "Backup cards!", operations: ["backup"], rationale: "fit" };
+  const plan = planFromSelection({ selected, view: candidateView, manifest: candidateQueue, id: "select-1", limit: 4 });
+  assert.deepEqual(plan.records, [{ oracle_id: "b", revision: "rb", name: "Beta" }, { oracle_id: "d", revision: "rd", name: "Desert" },
+    { oracle_id: "o", revision: "ro", name: "Outside" }]);
+  assert.equal(plan.batches[0].family, "Backup-cards-");
+  assert.match(plan.batches[0].review, /not a rules read/);
+  const reject = (change, pattern, manifest = candidateQueue, extra = {}) => assert.throws(() =>
+    planFromSelection({ selected: { ...selected, names: [], ...change }, view: candidateView, manifest, id: "x", limit: 4, ...extra }), pattern);
+  reject({ keys: ["m9"] }, /Unknown candidate key/);
+  reject({ keys: ["m4"] }, /Unknown candidate key/);
+  reject({ keys: ["m1", "m1"] }, /twice/);
+  reject({ keys: ["m1", "m2", "m3"], names: ["Outside", "Tolaria"] }, /limit/);
+  reject({ keys: [], names: ["Tolaria"] }, /not an unbatched/);
+  reject({ operations: [] }, /no operations/);
+  reject({ keys: ["m1"] }, /stale/, { ...candidateQueue, records: candidateQueue.records.map(r => r.oracle_id === "a" ? { ...r, revision: "new" } : r) });
+  reject({ keys: ["m1"] }, /stale/, { ...candidateQueue, records: candidateQueue.records.map(r => r.oracle_id === "a" ? { ...r, batch: "taken" } : r) });
+  reject({ keys: ["m1"] }, /already waiting/, candidateQueue, { waiting: new Set(["a"]) });
+});
+
+test("Historical blockers get one bounded probe only after their issue closes", () => {
+  assert.equal(probeChoice({ view: candidateView, issues: { 1446: { state: "OPEN" } } }), null);
+  const member = probeChoice({ view: candidateView, issues: { 1446: { state: "CLOSED" }, 3285: { state: "CLOSED" } } });
+  assert.equal(member.name, "Tolaria");
+  const task = probeTask(member, candidateQueue, "probe-1");
+  assert.deepEqual(task, JSON.parse(JSON.stringify(task)));
+  assert.deepEqual(JSON.parse(task.batchPlan).records, [{ oracle_id: "t", revision: "rt", name: "Tolaria" }]);
+  // Never the same blocker twice, whatever the earlier outcome.
+  const next = probeChoice({ view: candidateView, issues: { 1446: { state: "CLOSED" }, 3285: { state: "CLOSED" } },
+    history: [{ task, status: "probe_failed" }] });
+  assert.equal(next.name, "Necromancy");
+});
+
+test("A historical probe reassesses only on an executed pass of its named scenario", async t => {
+  const repo = await mkdtemp(path.join(os.tmpdir(), "council4-probe-"));
+  t.after(() => rm(repo, { recursive: true }));
+  await git(repo, ["init", "-b", "main"]);
+  await writeFile(path.join(repo, "README"), "x\n");
+  await git(repo, ["add", "README"]);
+  await git(repo, ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-m", "base"]);
+  const task = probeTask(candidateView.historical_blocked[0], candidateQueue, "probe-1");
+  const work = { path: repo, base: await git(repo, ["rev-parse", "HEAD"]) };
+  const passing = { status: "passes", summary: "Tolaria taps for U", pkg: "./mtg/rules", test: "TestTolariaProbe", missing: "" };
+  const event = (Test, Action) => JSON.stringify({ Test, Action });
+  const run = output => async () => output;
+  const probe = (answer, output, extra = {}) => runProbe({ task, work, packages: ["./mtg/rules"], invoke: async () => answer,
+    run: run(output), ...extra });
+  assert.match((await probe(passing, event("TestTolariaProbe", "pass"))).reason, /new named scenario/);
+  await mkdir(path.join(repo, "mtg/rules"), { recursive: true });
+  await writeFile(path.join(repo, "mtg/rules/tolaria_test.go"), "package rules\nfunc TestTolariaProbe(t *testing.T) {}\n");
+  const passed = await probe(passing, [event("TestTolariaProbe", "run"), event("TestTolariaProbe", "pass")].join("\n"));
+  assert.ok(passed.ok);
+  assert.ok(passed.evidence.startsWith(`${work.base}: go test -json -count=1 -run ^(TestTolariaProbe)$ ./mtg/rules passed`));
+  assert.equal((await probe(passing, event("TestTolariaProbe", "skip"))).ok, false);
+  assert.equal((await probe({ ...passing, pkg: "./mtg/game" }, "")).ok, false);
+  const failed = await probe({ ...passing, status: "fails", missing: "banding still unsupported" }, "");
+  assert.deepEqual([failed.ok, failed.reason], [false, "banding still unsupported"]);
+  await mkdir(path.join(repo, "testdata/card-authoring"), { recursive: true });
+  await writeFile(path.join(repo, "testdata/card-authoring/production.json"), "{}");
+  assert.match((await probe(passing, event("TestTolariaProbe", "pass"))).reason, /saved queue/);
+});
+
+test("Admitted cards' cited scenarios must actually run and pass", async () => {
+  const evidence = "mtg/rules/destruction_test.go: TestCast/Bedevil, TestIdentity; TestElsewhere; printing x; CR 608.2b";
+  assert.deepEqual(scenarioReferences(evidence), [{ pkg: "./mtg/rules", test: "TestCast/Bedevil" }, { pkg: "./mtg/rules", test: "TestIdentity" }]);
+  const ran = [];
+  const output = events => async observe => {
+    ran.push(events);
+    for (const [Test, Action, pkg = "mtg/rules"] of events) observe({ Test, Action, Package: `github.com/natefinch/council4/${pkg}` });
+  };
+  const card = { name: "Bedevil", evidence };
+  const punctuated = { name: "Eladamri's Call", evidence: "mtg/rules/tutors_test.go: TestTutor/Eladamri's_Call, TestOther" };
+  assert.match((await namedScenarioCheck([punctuated], ["./mtg/rules"],
+    output([["TestTutor/Eladamri's_Call", "skip"], ["TestOther", "pass"]]))).reason, /Eladamri's_Call did not run/);
+  assert.throws(() => scenarioReferences("mtg/rules/tutors_test.go: TestOne, TestTwo/"), /Invalid named scenario/);
+  ran.length = 0;
+  const pass = await namedScenarioCheck([card], ["./mtg/rules"], output([["TestCast/Bedevil", "pass"], ["TestIdentity", "pass"]]));
+  assert.deepEqual(pass, { passed: ["./mtg/rules:TestCast/Bedevil", "./mtg/rules:TestIdentity"] });
+  assert.equal(ran.length, 1);
+  assert.match((await namedScenarioCheck([card, { ...card, name: "Other" }], ["./mtg/rules"], output([]))).reason, /distinct/);
+  assert.match((await namedScenarioCheck([card], ["./mtg/rules","./mtg/cards"],
+    output([["TestCast/Bedevil", "pass", "mtg/cards"],["TestIdentity", "pass"]]))).reason, /did not run/);
+  assert.match((await namedScenarioCheck([card], ["./mtg/rules"], output([["TestIdentity", "pass"]]))).reason, /TestCast\/Bedevil did not run/);
+  assert.match((await namedScenarioCheck([card], ["./mtg/rules"], output([["TestCast/Bedevil", "pass"], ["TestIdentity", "pass"],
+    ["TestIdentity/sub", "skip"]]))).reason, /TestIdentity did not run/);
+  assert.match((await namedScenarioCheck([card], ["./mtg/game"], output([]))).reason, /outside the validated packages/);
+  assert.match((await namedScenarioCheck([{ name: "Vague", evidence: "TestSomething; CR 1" }], ["./mtg/rules"], output([]))).reason, /cites no/);
+});
+
+test("Capture Commander legality from the exact pre-authoring packets, including other formats", () => {
+  const claim = { cards: [{ oracleId: "a", revision: "ra", name: "A" }, { oracleId: "b", revision: "rb", name: "B" }] };
+  const a = { oracle_id: "a", printing: "ra", name: "A", commander_legal: true };
+  const b = { oracle_id: "b", printing: "rb", name: "B", commander_legal: false };
+  assert.deepEqual(packetLegality(claim, [b, a]), { a: true, b: false });
+  for (const packets of [[a], [a, a, b], [a, { ...b, printing: "stale" }], [a, { ...b, commander_legal: null }]]) {
+    assert.throws(() => packetLegality(claim, packets), /Missing or stale packet/);
+  }
 });
