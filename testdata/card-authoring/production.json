@@ -3031,6 +3031,27 @@
     "oracle_text_sha256": "326b41c2c98ca070c76506a1d480c04d1360fef236d26382983370bd5ebaf731",
     "revision": "5bf17780-801d-4ab8-91f4-a803ede51395",
     "rulings_uri": "https://api.scryfall.com/cards/5bf17780-801d-4ab8-91f4-a803ede51395/rulings"
+   },
+   {
+    "name": "Fresh Start",
+    "oracle_id": "77f1734d-ea0b-4344-8a9e-9d1a34eb6164",
+    "oracle_text_sha256": "1296a3e7b2f5953bf773551acd5fc483c7011e0e843a7e9330b15a5f06826c11",
+    "revision": "96f7af08-ac05-45d0-979f-282943130c61",
+    "rulings_uri": "https://api.scryfall.com/cards/96f7af08-ac05-45d0-979f-282943130c61/rulings"
+   },
+   {
+    "name": "Duskmourn's Domination",
+    "oracle_id": "ebdace8f-8e8e-411b-b1d5-5b27cca7d9fb",
+    "oracle_text_sha256": "2c4e64f08780b24e0d741636cb345e274e2f775abeeb4ffc9a352cc10f6becbe",
+    "revision": "1d96dbc9-c2fd-42c1-9d55-5c14fa1c1c6f",
+    "rulings_uri": "https://api.scryfall.com/cards/1d96dbc9-c2fd-42c1-9d55-5c14fa1c1c6f/rulings"
+   },
+   {
+    "name": "Mystic Subdual",
+    "oracle_id": "fdd423d5-f19b-4bb2-98ca-75cc3c058d32",
+    "oracle_text_sha256": "0935bd82d28dbdc4c7bfcf4b7c925d19141318d476189bed26e74a03e2cf6f16",
+    "revision": "627c2111-b7d7-40bc-aa30-57d72338b32d",
+    "rulings_uri": "https://api.scryfall.com/cards/627c2111-b7d7-40bc-aa30-57d72338b32d/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11851,6 +11872,22 @@
     "Existing Control Magic Aura control-layer behavior"
    ],
    "review": "Capability-fit packet: mtg/cards/authored/containment_membrane.go and mtg/rules/static_doesnt_untap_test.go demonstrate attached-Aura untap restriction; mtg/rules/aura_effect_entry_test.go covers Aura attachment; mtg/rules/control_magic_source_control_test.go covers Aura control behavior; mtg/game/mechanic_template.go provides EnchantStaticAbility and CumulativeUpkeepTriggeredAbility; mtg/game/ability.go provides FlashStaticBody; authored card examples use game.Tap. Selection only: source and rules review remains for the card author."
+  },
+  {
+   "id": "aura-layer-reset-20261216-01",
+   "family": "aura-creature-reset",
+   "oracle_ids": [
+    "77f1734d-ea0b-4344-8a9e-9d1a34eb6164",
+    "ebdace8f-8e8e-411b-b1d5-5b27cca7d9fb",
+    "fdd423d5-f19b-4bb2-98ca-75cc3c058d32"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.EnchantKeyword targeting and Aura attachment",
+    "game.StaticAbility.ContinuousEffects",
+    "game.ContinuousEffect: LayerAbility/RemoveAllAbilities and LayerPowerToughnessSet"
+   ],
+   "review": "Capability-fit references only: mtg/cardprogram/README.md#capability-lookup; mtg/cards/authored/humility_opalescence.go and mtg/rules/humility_opalescence_test.go; mtg/cards/authored/attached_keyword_auras.go and mtg/rules/attached_keyword_auras_test.go. Card-specific Oracle, rulings, and Comprehensive Rules review remains for the author."
   }
  ],
  "records": [
@@ -158795,8 +158832,10 @@
    "oracle_id": "77f1734d-ea0b-4344-8a9e-9d1a34eb6164",
    "revision": "96f7af08-ac05-45d0-979f-282943130c61",
    "name": "Fresh Start",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "aura-creature-reset",
+   "batch": "aura-layer-reset-20261216-01",
+   "evidence": "mtg/rules/aura_creature_reset_test.go: TestFreshStartFlashesAndResetsEnchantedCreature"
   },
   {
    "oracle_id": "77f257b9-2047-40a3-85c2-00ad17deeb08",
@@ -257344,8 +257383,10 @@
    "oracle_id": "ebdace8f-8e8e-411b-b1d5-5b27cca7d9fb",
    "revision": "1d96dbc9-c2fd-42c1-9d55-5c14fa1c1c6f",
    "name": "Duskmourn's Domination",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "aura-creature-reset",
+   "batch": "aura-layer-reset-20261216-01",
+   "evidence": "mtg/rules/aura_creature_reset_test.go: TestDuskmournsDominationControlsAndResetsEnchantedCreature"
   },
   {
    "oracle_id": "ebdd0027-3340-459e-a598-dd416e76744f",
@@ -272824,8 +272865,10 @@
    "oracle_id": "fdd423d5-f19b-4bb2-98ca-75cc3c058d32",
    "revision": "627c2111-b7d7-40bc-aa30-57d72338b32d",
    "name": "Mystic Subdual",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "aura-creature-reset",
+   "batch": "aura-layer-reset-20261216-01",
+   "evidence": "mtg/rules/aura_creature_reset_test.go: TestMysticSubdualRemovesMutateAbilitiesButAllowsLaterGrantedAbilities"
   },
   {
    "oracle_id": "fdd46004-eaba-4024-8687-39b23dc6a58c",
