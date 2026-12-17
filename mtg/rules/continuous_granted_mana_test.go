@@ -9,6 +9,7 @@ import (
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
+	"github.com/natefinch/council4/opt"
 )
 
 func addAnyColorLandGrantSource(g *game.Game, controller game.PlayerID) *game.Permanent {
@@ -159,6 +160,84 @@ func TestGrantedManaAbilityManualAndAutomaticPayment(t *testing.T) {
 		}
 		if !flexible.Tapped || !rigid.Tapped {
 			t.Fatalf("payment taps flexible/rigid = %v/%v, want both", flexible.Tapped, rigid.Tapped)
+		}
+	})
+}
+
+func TestAttachedLandGrantedTwoManaOfAnyOneColor(t *testing.T) {
+	ability := game.TapManaChoiceCountAbility(
+		"{T}: Add two mana of any one color.", 2, mana.W, mana.U, mana.B, mana.R, mana.G,
+	)
+	aura := &game.CardDef{CardFace: game.CardFace{
+		Name:       "Mana Grant Aura",
+		OracleText: "Enchant land\nEnchanted land has \"{T}: Add two mana of any one color.\"",
+		Types:      []types.Card{types.Enchantment},
+		Subtypes:   []types.Sub{types.Aura},
+		StaticAbilities: []game.StaticAbility{{
+			KeywordAbilities: []game.KeywordAbility{game.EnchantKeyword{Target: game.TargetSpec{
+				MinTargets: 1,
+				MaxTargets: 1,
+				Constraint: "target land",
+				Allow:      game.TargetAllowPermanent,
+				Selection:  opt.Val(game.Selection{RequiredTypes: []types.Card{types.Land}}),
+			}}},
+		}, {
+			ContinuousEffects: []game.ContinuousEffect{{
+				Layer:        game.LayerAbility,
+				Group:        game.AttachedObjectGroup(game.SourcePermanentReference()),
+				AddAbilities: []game.Ability{&ability},
+			}},
+		}},
+	}}
+	if issues := game.ValidateCardDef(aura); len(issues) != 0 {
+		t.Fatalf("granting two mana of one color failed checked admission: %+v", issues)
+	}
+	setup := func(t *testing.T) (*game.Game, *game.Permanent) {
+		t.Helper()
+		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+		land := addBasicLandWithManaPermanent(g, game.Player1, "Forest", types.Forest, mana.G)
+		if !attachPermanent(g, addCombatPermanent(g, game.Player1, aura), land) {
+			t.Fatal("could not attach the mana-grant Aura to the Forest")
+		}
+		return g, land
+	}
+
+	t.Run("manual activation adds two of the chosen color", func(t *testing.T) {
+		g, land := setup(t)
+		engine := NewEngine(nil)
+		index := slices.IndexFunc(permanentEffectiveAbilities(g, land), func(body game.Ability) bool {
+			granted, ok := body.(*game.ManaAbility)
+			return ok && granted.Text == ability.Text
+		})
+		if index < 0 {
+			t.Fatal("granted mana ability not found")
+		}
+		activate := action.ActivateAbility(land.ObjectID, index, nil, 0)
+		if !containsAction(engine.legalActions(g, game.Player1), activate) {
+			t.Fatal("granted mana ability was not offered for manual activation")
+		}
+		agents := [game.NumPlayers]PlayerAgent{game.Player1: &choiceOnlyAgent{choices: [][]int{{1}}}}
+		if !engine.applyActionWithChoices(g, game.Player1, activate, agents, &TurnLog{}) {
+			t.Fatal("manual granted mana activation failed")
+		}
+		pool := &g.Players[game.Player1].ManaPool
+		if !land.Tapped || pool.Total() != 2 || pool.Amount(mana.U) != 2 {
+			t.Fatalf("land tapped = %v, mana = %v, want a tapped land and exactly {U}{U}", land.Tapped, pool.Units())
+		}
+	})
+
+	t.Run("automatic payment cannot split colors", func(t *testing.T) {
+		g, land := setup(t)
+		mixed := cost.Mana{cost.U, cost.R}
+		if canPayCost(g, game.Player1, &mixed) {
+			t.Fatal("one activation could pay two different colored symbols")
+		}
+		redPair := cost.Mana{cost.R, cost.R}
+		if !payTestGenericCost(g, game.Player1, &redPair) {
+			t.Fatal("enchanted Forest could not pay {R}{R} using its granted ability")
+		}
+		if !land.Tapped || !g.Players[game.Player1].ManaPool.IsEmpty() {
+			t.Fatal("payment did not tap the land and spend both produced mana")
 		}
 	})
 }
