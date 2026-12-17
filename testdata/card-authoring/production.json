@@ -3052,6 +3052,13 @@
     "oracle_text_sha256": "0935bd82d28dbdc4c7bfcf4b7c925d19141318d476189bed26e74a03e2cf6f16",
     "revision": "627c2111-b7d7-40bc-aa30-57d72338b32d",
     "rulings_uri": "https://api.scryfall.com/cards/627c2111-b7d7-40bc-aa30-57d72338b32d/rulings"
+   },
+   {
+    "name": "Bygone Colossus",
+    "oracle_id": "1bd584d5-4e11-428c-b51e-462e4292b07f",
+    "oracle_text_sha256": "6a0f0a3a3dde4e8aec56127e0223651c65419e8b91db30ef722b9c7695201cdb",
+    "revision": "4bb8f2ef-4398-4a07-9130-5005356a3b4a",
+    "rulings_uri": "https://api.scryfall.com/cards/4bb8f2ef-4398-4a07-9130-5005356a3b4a/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11888,6 +11895,18 @@
     "game.ContinuousEffect: LayerAbility/RemoveAllAbilities and LayerPowerToughnessSet"
    ],
    "review": "Capability-fit references only: mtg/cardprogram/README.md#capability-lookup; mtg/cards/authored/humility_opalescence.go and mtg/rules/humility_opalescence_test.go; mtg/cards/authored/attached_keyword_auras.go and mtg/rules/attached_keyword_auras_test.go. Card-specific Oracle, rulings, and Comprehensive Rules review remains for the author."
+  },
+  {
+   "id": "bygone-colossus-warp-20261216",
+   "family": "warp",
+   "oracle_ids": [
+    "1bd584d5-4e11-428c-b51e-462e4292b07f"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "cost.WarpAlternative"
+   ],
+   "review": "Capability fit: mtg/cardprogram/README.md Warp entry and mtg/rules/warp_test.go. Card-specific source and rules review remains for the author."
   }
  ],
  "records": [
@@ -80807,8 +80826,10 @@
    "oracle_id": "1bd584d5-4e11-428c-b51e-462e4292b07f",
    "revision": "4bb8f2ef-4398-4a07-9130-5005356a3b4a",
    "name": "Bygone Colossus",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "warp",
+   "batch": "bygone-colossus-warp-20261216",
+   "evidence": "mtg/rules/bygone_colossus_test.go: TestBygoneColossusWarpThenLaterCast"
   },
   {
    "oracle_id": "1bd5e51f-f9a5-4eb7-bda2-957310602c20",
