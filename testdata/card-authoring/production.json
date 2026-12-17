@@ -3087,6 +3087,13 @@
     "oracle_text_sha256": "0fca80e88aacc7a9d08b11f25efbdf1007d564e63963807cf1c10f0f379ee702",
     "revision": "48273e83-139a-43a4-9bb8-171d3620da60",
     "rulings_uri": "https://api.scryfall.com/cards/48273e83-139a-43a4-9bb8-171d3620da60/rulings"
+   },
+   {
+    "name": "New Horizons",
+    "oracle_id": "8834d3c9-cdb5-423b-bc78-94a94add5e74",
+    "oracle_text_sha256": "4a42fc01b8f9b65c06256a87fb319ade97856996820013ea769aa1fa0b5b8a2a",
+    "revision": "86b3923c-c35c-4eb2-9dd3-b15c13778ecf",
+    "rulings_uri": "https://api.scryfall.com/cards/86b3923c-c35c-4eb2-9dd3-b15c13778ecf/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11963,6 +11970,18 @@
     "Expected Gift of Paradise to grant its enchanted land “{T}: Add two mana of any one color.” Actual: ValidateCardDef rejects that granted ability, preventing checked admission; card remains unregistered."
    ],
    "review": "Card Gift of Paradise, checked Engine result for #4199 on 3ea03bf2171cd1f0c5847e7533cd077f1f515750: Checked admission now accepts LayerAbility grants of “{T}: Add two mana of any one color.” Runtime behavior and card registrations are unchanged.\nOn current main, `go test ./mtg/rules -run '^TestGiftOfParadiseTwoManaGrant.*Probe$' -count=1 -v` reproduced the AddAbilities rejection; the payment probe passed.\n`go test -ldflags='-s -w' ./mtg/rules -run '^(TestAttachedLandGrantedTwoManaOfAnyOneColor|TestGiftOfParadiseTwoManaGrant.*Probe|TestGranted.*ManaAbility.*|TestRemovalAuraSetsTypeColorlessAndGrantsMana)$' -count=1 -v` passed. Manual activation produced {U}{U}; automatic payment paid {R}{R} but could not split colors.\n`go test ./mtg/game ./mtg/rules/payment -count=1` and `git diff --check` passed."
+  },
+  {
+   "id": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-17",
+   "family": "card-followup",
+   "oracle_ids": [
+    "8834d3c9-cdb5-423b-bc78-94a94add5e74"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected New Horizons to grant its enchanted land “{T}: Add two mana of any one color.” Actual: the same AddAbilities validation rejection prevents checked admission; card remains unregistered."
+   ],
+   "review": "Card New Horizons, checked Engine result for #4199 on 3ea03bf2171cd1f0c5847e7533cd077f1f515750: Checked admission now accepts LayerAbility grants of “{T}: Add two mana of any one color.” Runtime behavior and card registrations are unchanged.\nOn current main, `go test ./mtg/rules -run '^TestGiftOfParadiseTwoManaGrant.*Probe$' -count=1 -v` reproduced the AddAbilities rejection; the payment probe passed.\n`go test -ldflags='-s -w' ./mtg/rules -run '^(TestAttachedLandGrantedTwoManaOfAnyOneColor|TestGiftOfParadiseTwoManaGrant.*Probe|TestGranted.*ManaAbility.*|TestRemovalAuraSetsTypeColorlessAndGrantsMana)$' -count=1 -v` passed. Manual activation produced {U}{U}; automatic payment paid {R}{R} but could not split colors.\n`go test ./mtg/game ./mtg/rules/payment -count=1` and `git diff --check` passed."
   }
  ],
  "records": [
@@ -172976,8 +172995,10 @@
    "oracle_id": "8834d3c9-cdb5-423b-bc78-94a94add5e74",
    "revision": "86b3923c-c35c-4eb2-9dd3-b15c13778ecf",
    "name": "New Horizons",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-17",
+   "evidence": "mtg/rules/new_horizons_test.go: TestNewHorizonsCastsEnchantsLandCountersCreatureAndGrantsMana"
   },
   {
    "oracle_id": "88350861-244c-4634-9bc9-e9a79401bd02",
