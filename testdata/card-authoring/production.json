@@ -2968,6 +2968,13 @@
     "oracle_text_sha256": "b57fe77e2950892e066b864b07d47bf88343c4e0a223c0eac8fa7b7530d57119",
     "revision": "34334971-c1b7-4506-a6dd-77f66b3ae4e7",
     "rulings_uri": "https://api.scryfall.com/cards/34334971-c1b7-4506-a6dd-77f66b3ae4e7/rulings"
+   },
+   {
+    "name": "Torpor Orb",
+    "oracle_id": "97326cad-b13c-4e52-82ce-850a39e5ff08",
+    "oracle_text_sha256": "2fdc036d01c447f59200422b338ea773eed9f8dc7bf87dddacabe7b733708680",
+    "revision": "dbf02a38-d10d-463e-ab99-e7fd848a1bd3",
+    "rulings_uri": "https://api.scryfall.com/cards/dbf02a38-d10d-463e-ab99-e7fd848a1bd3/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11728,6 +11735,18 @@
     "Expected: pay Warp {1}{W}, resolve the ETB token, exile the exact creature at the next end step, and permit its owner to cast it from exile on a later turn. Actual: payment and token creation succeed, but no delayed exile trigger appears and the permanent remains on the battlefield; later casting cannot be reached."
    ],
    "review": "Card Knight Luminary, checked Engine result for #4186 on c764a238ef00652ac93e4ebd03631b5642fe8675: Implemented cost.WarpAlternative: pay from hand, exile the exact resulting permanent at the next end step, and let its owner cast that card from exile on a later turn using normal timing and costs. Knight Luminary remains unregistered.\nOn current main bff8737c, the retained probe failed as reported: go test ./mtg/rules -run '^TestKnightLuminaryWarpProbe$' -count=1 (battlefield=true, exile=false).\nPassed: go test ./mtg/rules -run '^TestWarp(KnightLuminaryFlow|CombinedCostsAndReplay|StackCopies|AlternativeCastRoutes|OnlyExilesAndGrantsPermissionForItsOwnObject)$' -count=1 -v\nPassed: go test ./mtg/game/... ./mtg/rules/... -count=1; git diff --check."
+  },
+  {
+   "id": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-7",
+   "family": "card-followup",
+   "oracle_ids": [
+    "97326cad-b13c-4e52-82ce-850a39e5ff08"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected: Torpor Orb suppresses its controller’s creature-entry trigger. Actual: the trigger is put on the stack because the existing declaration suppresses only opponent-controlled triggers."
+   ],
+   "review": "Card Torpor Orb, checked Engine result for #4189 on d6b73379a7dc3cef94548ffb6bb423adee36da80: Creature-entry suppression now uses complete post-entry history for both event routes, including simultaneous entries. Graveyard-departure triggers still fire, while genuine arrival triggers are suppressed. Torpor Orb remains unregistered.\nPassed: go test ./mtg/game ./mtg/rules -count=1\nAll three review probes failed before the repair and passed afterward: go test -overlay .cardwork/review_grave_leave_overlay.json ./mtg/rules -run '^TestReview(GraveyardLeavesWhileEnteringCreature|EntryHistoryAffectsCreatureSuppression|SimultaneousEntryHistoryAffectsCreatureSuppression)$' -count=1\nPassed: go test -overlay .cardwork/gap-4189-fixed-overlay.json ./mtg/rules -run '^TestTorporOrbSuppressesItsControllerCreatureEntryTrigger$' -count=1\nPassed: git diff --check"
   }
  ],
  "records": [
@@ -185288,8 +185307,10 @@
    "oracle_id": "97326cad-b13c-4e52-82ce-850a39e5ff08",
    "revision": "dbf02a38-d10d-463e-ab99-e7fd848a1bd3",
    "name": "Torpor Orb",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-7",
+   "evidence": "mtg/rules/torpor_orb_test.go: TestTorporOrbSuppressesItsControllerCreatureEntryTrigger; printing dbf02a38-d10d-463e-ab99-e7fd848a1bd3; CR 2026-11-06 603.2, 603.6a-d, 603.10a, 614.12"
   },
   {
    "oracle_id": "97332d4e-a55c-4e4f-9040-bf426a7c8e39",
