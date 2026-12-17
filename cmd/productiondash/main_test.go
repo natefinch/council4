@@ -114,6 +114,53 @@ func TestStatusNeverInventsCompletion(t *testing.T) {
 	}
 }
 
+func TestProductionMeasuresLinkedDeliveriesAcrossRuns(t *testing.T) {
+	root := t.TempDir()
+	writeRun(t, root, "before", `{"policy":{"version":"v1"},"args":{"mode":"produce"},
+			  "stages":[{"phase":"landing","taskId":"fix","startedAt":"2026-12-01T00:00:00Z","completedAt":"2026-12-01T01:00:00Z","outcome":"published"},
+			            {"phase":"landing","taskId":"solo","completedAt":"2026-12-03T00:00:00Z","outcome":"published"}],
+			  "units":[{"task":{"id":"fix","taskType":"engine","issue":8,"waitingCards":[
+			      {"oracleId":"a","revision":"pa","worktree":"draft"},{"oracleId":"b","revision":"pb","worktree":"draft"},
+			      {"oracleId":"c","revision":"pc","worktree":"draft"}]},
+			      "status":"landed","worktree":"engine","landing":{"commit":"fix-sha","pr":{"number":1}}},
+			    {"task":{"id":"solo","taskType":"card","followup":{"oracleId":"a","issue":8,"revision":"fix-sha","engineWorktree":"engine"}},
+			      "claim":{"cards":[{"oracleId":"a","revision":"pa"}]},"status":"landed","landing":{"pr":{"number":2}},
+			      "prepared":{"delivered":{"newlySupported":[{"oracleId":"a"}]}}}]}`,
+		`{"reconciliation":"matched","runtimeActiveMs":12000,"runtimeAic":36}`)
+	writeRun(t, root, "after", `{"policy":{"version":"v2"},"args":{"mode":"produce"},
+			  "stages":[{"phase":"landing","taskId":"pair","startedAt":"2026-12-11T00:00:00Z","completedAt":"2026-12-11T01:00:00Z","outcome":"published"}],
+			  "units":[{"task":{"id":"pair","taskType":"card","followups":[
+			       {"oracleId":"b","issue":8,"revision":"fix-sha","engineWorktree":"engine","worktree":"draft","cardRevision":"pb"},
+			       {"oracleId":"c","issue":8,"revision":"fix-sha","engineWorktree":"engine","worktree":"draft","cardRevision":"pc"}]},
+			      "claim":{"cards":[{"oracleId":"b","revision":"pb"},{"oracleId":"c","revision":"pc"}]},
+			      "status":"landed","landing":{"pr":{"number":3}},
+			      "prepared":{"delivered":{"newlySupported":[{"oracleId":"b","commander":true},{"oracleId":"a","commander":true},{"oracleId":"d","commander":true}],
+			        "existingSupportVerified":[{"oracleId":"x"}]}}},
+			    {"task":{"taskType":"card"},"status":"ci_failed","landing":{"pr":{"number":4}},
+			      "prepared":{"delivered":{"newlySupported":[{"oracleId":"c","commander":true}]}}}]}`,
+		`{"reconciliation":"matched","runtimeActiveMs":2000,"runtimeAic":8}`)
+	writeRun(t, root, "paused", `{"policy":{"version":"v2"},"args":{"mode":"produce"},"outcome":"paused_or_cancelled"}`,
+		`{"reconciliation":"incomplete","runtimeActiveMs":1000,"runtimeAic":4}`)
+	now := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	runs := scan([]string{root}, "", now)
+	got := measureProduction(runs, now)
+	if len(got) != 2 || got[0].New != 2 || got[0].Commander != 2 || got[0].CardBatches != 1 || got[0].MultiCardBatches != 1 || got[0].Verified != 1 ||
+		got[0].PRs != 2 || !got[0].Incomplete || got[0].ActiveMs != 3000 || got[0].AIC != 12 {
+		t.Fatalf("attempts, failed spend or distinct deliveries: %+v", got)
+	}
+	if got[1].SameRun != 1 || got[1].Mature != [3]int{0, 0, 1} || got[1].UnknownLegality != 1 || got[1].MultiCardBatches != 0 || got[1].AIC != 36 {
+		t.Fatalf("legacy and cross-run conversion: %+v", got[1])
+	}
+	for i := range runs {
+		if runs[i].ID == "after" {
+			runs[i].Units[0].Task.Followups[0].Worktree = "different draft"
+		}
+	}
+	if m := measureProduction(runs, now.AddDate(0, 0, -10))[1]; m.Recent != [3]int{0, 1, 0} || m.Mature != [3]int{} {
+		t.Fatalf("unrelated attempt counted or unfinished observation mixed in: %+v", m)
+	}
+}
+
 func TestCatalogListsRegisteredWorkflowsWithPrompts(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is required to read the workflow catalog")

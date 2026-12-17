@@ -1,4 +1,4 @@
-package magefiles
+package main
 
 import (
 	"fmt"

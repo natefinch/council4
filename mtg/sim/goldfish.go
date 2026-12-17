@@ -20,6 +20,17 @@ type GoldfishConfig struct {
 	DecisionLimit int
 }
 
+// RunGoldfishBatch uses cfg.Seed as the master seed, with the same per-index
+// streams, failure capture and concurrency contract as Run. Reaching the
+// requested observation window is a turn budget, not a rules draw.
+func RunGoldfishBatch(cfg GoldfishConfig, games, workers int) SimulationResult {
+	return runBatch(games, workers, cfg.Seed, func(seed uint64) rules.GameResult {
+		one := cfg
+		one.Seed = seed
+		return RunGoldfish(one)
+	})
+}
+
 // RunGoldfish plays one deck alone and returns its structured turn log and end
 // state. The same config always reproduces the same run.
 func RunGoldfish(cfg GoldfishConfig) rules.GameResult {

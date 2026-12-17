@@ -18,7 +18,7 @@ import (
 // every creature type in all zones. CR 2026-09-25 from the verified official
 // copy governs tokens (111.1-111.4), enters-the-battlefield triggers (603.6a),
 // mana abilities (605.1a) and type-changing effects (205.1b, 613.1d). The card
-// is an installed-compiled definition (oracle 34b93a66-de1e-4133-a479-e0d90ba94a3a)
+// is a legacy definition (oracle 34b93a66-de1e-4133-a479-e0d90ba94a3a)
 // registered by name only.
 
 func TestMutableExplorerCreatesTappedMutavaultTokenWithItsAbilities(t *testing.T) {

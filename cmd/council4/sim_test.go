@@ -20,6 +20,77 @@ func smokePaths() []string {
 	return []string{path, path, path, path}
 }
 
+func TestPairedComparisonExcludesOneSidedStops(t *testing.T) {
+	win := rules.GameResult{HasWinner: true, Winner: game.Player2}
+	loss := rules.GameResult{HasWinner: true, Winner: game.Player1}
+	draw := rules.GameResult{Termination: rules.TerminationDraw}
+	stop := rules.GameResult{Termination: rules.TerminationWorkBudget}
+	before := sim.SimulationResult{Games: []rules.GameResult{loss, win, draw, stop, win}, GameCount: 5}
+	after := sim.SimulationResult{Games: []rules.GameResult{win, loss, win, win, loss}, GameCount: 5,
+		Failures: []sim.GameFailure{{Index: 4, Seed: 7, Unsupported: true, Reason: "unavailable"}}}
+	c := deckComparison{GamesPerSeat: 5}
+	c.record(game.Player2, before, after)
+	c.estimate()
+	row := c.Rotations[0]
+	if c.Paired != 3 || c.Gains != 2 || c.Losses != 1 || c.WinDelta == nil || *c.WinDelta != 1.0/3 || c.Interval != nil ||
+		row.Original.Outcomes[rules.TerminationWorkBudget] != 1 || row.Candidate.Outcomes[rules.TerminationUnsupported] != 1 ||
+		row.ExampleIndex == nil || *row.ExampleIndex != 0 {
+		t.Fatalf("unpaired or non-rule outcomes affected inference: %+v", c)
+	}
+}
+
+func TestGoldfishComparisonPairsWindowsNotWins(t *testing.T) {
+	paths := smokePaths()
+	out := filepath.Join(t.TempDir(), "paired.json")
+	options := deckComparison{Tested: 1, GamesPerSeat: 2, Seed: 42, Agent: "generic", GoldfishTurns: 2}
+	if err := compareDecks(io.Discard, paths[:1], paths[0], 2, out, cards.NewDefaultRegistry(), options); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c deckComparison
+	if err := json.Unmarshal(data, &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Paired != 2 || len(c.Rotations) != 1 || c.WinDelta != nil || c.Interval != nil {
+		t.Fatalf("goldfish windows should not count as wins: %+v", c)
+	}
+	row := c.Rotations[0]
+	if len(row.Original.Windows) != 2 || len(row.Candidate.Windows) != 2 || row.Original.Completed != 0 ||
+		row.Original.Windows[1].Seed != row.Candidate.Windows[1].Seed || row.Original.Windows[0].Seed == row.Candidate.Windows[1].Seed ||
+		row.Original.Windows[1].LandsPlayed != 2 {
+		t.Fatalf("mismatched seeds or window metrics: %+v", row)
+	}
+}
+
+func TestComparisonRotatesAllSeatsWithoutScoringCappedGames(t *testing.T) {
+	paths := smokePaths()
+	out := filepath.Join(t.TempDir(), "paired.json")
+	options := deckComparison{Tested: 3, GamesPerSeat: 1, Seed: 7, Agent: "generic", TurnLimit: 1}
+	if err := compareDecks(io.Discard, paths, paths[0], 1, out, cards.NewDefaultRegistry(), options); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c deckComparison
+	if err := json.Unmarshal(data, &c); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Rotations) != 4 || c.Paired != 0 || c.WinDelta != nil || c.Interval != nil {
+		t.Fatalf("invalid rotation or estimate: %+v", c)
+	}
+	for i, want := range []int{3, 4, 1, 2} {
+		row := c.Rotations[i]
+		if row.Seat != want || row.Original.Outcomes[rules.TerminationTurnBudget] != 1 || row.Candidate.Outcomes[rules.TerminationTurnBudget] != 1 {
+			t.Fatalf("rotation %d: %+v", i, row)
+		}
+	}
+}
+
 func TestSmokeFixtureLoadsIntoLegalConfigs(t *testing.T) {
 	configs, err := loadConfigs(smokePaths(), 1, cards.NewDefaultRegistry())
 	if err != nil {

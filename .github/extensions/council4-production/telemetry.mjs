@@ -144,9 +144,13 @@ export function engineYield(units, groups, reconciliation) {
   const engine = units.filter(u => u.task?.taskType === "engine" && u.worktree);
   const converted = new Set(engine.filter(u => u.status === "landed" && u.task.defect).map(u => u.task.defect.oracleId));
   for (const u of units) {
-    const link = u.task?.followup;
-    if (u.status !== "landed" || !link || !engine.some(e => e.worktree === link.engineWorktree)) continue;
-    if (u.prepared?.delivered?.newlySupported?.some(c => c.oracleId === link.oracleId)) converted.add(link.oracleId);
+    if (u.status !== "landed") continue;
+    // Grouped returns list every member; older ledgers have one link.
+    const links = u.task?.followups?.length ? u.task.followups : u.task?.followup ? [u.task.followup] : [];
+    for (const link of links) {
+      if (!engine.some(e => e.worktree === link.engineWorktree)) continue;
+      if (u.prepared?.delivered?.newlySupported?.some(c => c.oracleId === link.oracleId)) converted.add(link.oracleId);
+    }
   }
   const aic = groups.filter(g => g.taskType === "engine").reduce((n, g) => n + g.observedAic, 0);
   return { observedEngineAic: aic, cards: converted.size,

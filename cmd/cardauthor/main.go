@@ -10,6 +10,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -36,11 +37,41 @@ func main() {
 	oracleID := flag.String("oracle-id", "", "exact Oracle identity")
 	symbol := flag.String("symbol", "", "exported Go entry identifier; defaults to an ASCII one derived from the card name")
 	out := flag.String("out", "", "new scratch directory; never production")
+	packetIDs := flag.String("packet", "", "comma-separated Oracle identities: print author evidence packets as JSON instead of a draft")
+	authored := flag.String("authored", "mtg/cards/authored", "authored declarations searched for packet examples")
 	flag.Parse()
+	if *packetIDs != "" {
+		if err := writePackets(*corpus, *packetIDs, *authored); err != nil {
+			_, _ = fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(*corpus, *oracleID, *symbol, *out); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func writePackets(corpus, ids, authored string) error {
+	file, err := os.Open(corpus)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	var oracleIDs []string
+	for id := range strings.SplitSeq(ids, ",") {
+		if id = strings.TrimSpace(id); id != "" && !slices.Contains(oracleIDs, id) {
+			oracleIDs = append(oracleIDs, id)
+		}
+	}
+	packets, err := buildPackets(file, oracleIDs, authored)
+	if err != nil {
+		return err
+	}
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", " ")
+	return encoder.Encode(packets)
 }
 
 func run(corpus, oracleID, symbol, out string) error {

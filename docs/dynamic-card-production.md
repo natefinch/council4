@@ -106,12 +106,20 @@ Equivalent arguments:
 }
 ```
 
-The pinned Oracle corpus is found where the magefiles keep it:
+The pinned Oracle corpus is found in the same place as `cmd/commanderlist`:
 `COUNCIL4_ORACLE_CARDS` if set, otherwise the user cache directory's
 `council4/pinned/<sha256>.json` (on macOS
 `~/Library/Caches/council4/pinned/`), where `<sha256>` is the queue's
 `corpus_sha256`. Pass `corpusPath` only to override it; the file's hash must
 still match the queue pin.
+
+The registry, not the queue file, determines support. `cardqueue -operation
+view` joins the pinned corpus to the checked Go registrations and overlays
+pending work. The workflow compares that view before and after a unit to
+distinguish new cards from legacy replacements. Settled cards are not written
+back as a second inventory. The [Commander roster](../testdata/commander.json)
+is a format input, never a production output. Keep older interrupted runs and
+their worktrees on the workflow revision they started with.
 
 `maxTasks` is an explicit work scope, **not** an AIC or time ceiling. Set resource
 limits in the invocation/app when desired. No guessed limits are embedded.
@@ -143,11 +151,19 @@ Since policy 1.31.0, selection is card-driven. Card and Engine units keep separa
 1. A card worker attempts one to twenty cards. If blocked, it leaves its draft, source record and probe in its retained worktree and reports `blockedCards`: the claimed Oracle ID, canonical issue, expected versus actual play, and probe/command or declaration/runtime boundary (`evidence`). Ready siblings can land. The coordinator keeps the claim identities and handoffs for fully blocked and partially successful units across runs.
 2. Only a demonstrated need schedules automatic Engine work. Multiple waiting cards for one issue share a fix. A promoted `Existing Card Defect` issue can also qualify: remove `Needs Gameplay Evidence` after reproducing it, and include separate `Reproduced card: <exact registered name>` and `Reproduction: <probe and observed result>` lines in its body. Queue triage, a label alone, an Engine remainder, a suggested issue or lack of a ready family cannot fund an Engine unit. Parked issues remain parked; `cardsOnly` never runs an Engine agent.
 3. The Engine worker confirms the issue on main. If an operation already works it returns `already_supported` with the exact path and executed evidence, not an empty PR. Otherwise it delivers the shared rule through the usual review and CI gates. Its unit records which card attempts it addressed.
-4. The next available card unit resumes one of those exact cards without spending a selection call, even when it is the only one. It gets the original retained worktree and the checked Engine evidence. It takes a fresh claim, checks the complete card on current main, and must meet normal admission requirements. Active ownership still wins. A second demonstrated blocker is a new handoff, not permission to work neighboring issues. Do not remove retained drafts until resolved.
+4. The next available card unit resumes those exact cards without spending a selection call, even when only one is waiting. Since policy 1.32.0 it returns up to four siblings together when each matches the Oracle ID, printing, retained worktree and demonstrated play the Engine worker inspected, none belongs to a saved batch, and the queue does not block it on a different issue. A saved batch member still resumes alone. Each member gets its original retained worktree and the checked Engine evidence, and lands or blocks individually through `settle`. The unit records `task.followups` (with `task.followup` kept as the first member for older readers) and `followupOutcomes` (`landed`, `blocked` with its gap, `stale` or `not_attempted`). A member attempted at one Engine revision is not paid for again there. It takes a fresh claim, checks the complete card on current main, and must meet normal admission requirements. Active ownership still wins. A second demonstrated blocker is a new handoff, not permission to work neighboring issues. Do not remove retained drafts until resolved.
 
-When nothing is waiting, use the next executable saved batch or prepare a card attempt from the queue's families. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
+Policy 1.32.1 optimizes for **distinct newly verified Commander cards landed per active hour and per credit**. After ownership, proven prerequisites, returns and saved batches, `cardqueue -operation candidates` ranks families by the full number of eligible Commander cards sharing a paragraph. The selector favors three or four compatible cards that can reuse existing Engine operations. It sees short member keys, not Decklists, and can investigate a singleton when needed. There are no reserved slots or tie-breaks for sample decks. Earlier attempts move behind untried candidates. Other formats are fallback work.
+
+The coordinator rebuilds the reviewed plan from the current queue, checking the selected keys, operations, exceptions and rationale. Unknown, duplicate, stale, already-waiting and oversized choices (`selectionBatchLimit`, 4) are rejected. Family size is a search hint, not permission for Engine work or evidence that any card is complete.
+
+`probeBlocked: N` optionally allows up to N historical probes across the Commander backlog, starting with closed blockers associated with the most eligible identities. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
 The selector cannot file issues. That restriction does not carry over to the card author: if no existing issue covers a demonstrated blocker, the author may file one and return its number. On a first handoff, no earlier prerequisite evidence is needed.
+
+Card units start from a local evidence packet (`cardauthor -packet`) with exact faces, printing, rulings location and the nearest authored declarations and their tests; it records no source as read. Each admission must cite a distinct package-qualified scenario, e.g. `mtg/rules/example_test.go: TestFamily/CardName`. The coordinator streams pass/skip events from package validation and integrated-head validation, not a third test run. A shared table parent alone cannot verify multiple cards. Historical probes must add a new scenario without editing existing files. The coordinator captures `commander` legality from the exact pinned packets before authoring, avoiding another corpus and fixture load. Queue and packet commands are timed as their own `queue`/`packet` stages, and a claim prints its verified state instead of reloading the queue.
+
+The dashboard reports Commander admissions per active hour and AIC per admission including failed and paused spend, plus new identities per delivering batch and the share delivering multiple cards. It separates legacy verification, repairs and 30-day Engine conversions from new support. Missing historical legality is unknown, not zero.
 
 The run report shows observed Engine AIC per distinct linked card admitted or repaired **in the same run**. It reports `n/a` when there is no such card or accounting is incomplete. Cross-run follow-ups retain the originating Engine worktree and revision, but do not claim its spend in the later run.
 
@@ -270,7 +286,7 @@ invalid task (for example an Engine task without a `gap-<issue>` id, since
 policy 1.26.1), that unit is recorded as `claim_failed` with the reason and the
 run continues; a second rejection in a row stops the run.
 Since policy 1.29.2 the coordinator rebuilds a selector's batch plan from the
-saved queue: every record's Oracle ID and printing come from the queue card with
+live queue view: every record's Oracle ID and printing come from the queue card with
 that exact name (an exact Oracle ID match wins; ambiguous or unknown names fail
 the unit), and text after the plan's JSON object is ignored. Selector agents
 corrupted hand-copied IDs often enough to fail a third of card units.
@@ -278,7 +294,8 @@ Since policy 1.29.0 a card batch is not all-or-nothing. A worker whose cards
 partly hit genuine Engine gaps registers the finished cards, leaves each
 affected card unregistered with a failing probe, and returns `complete` with
 `blockedCards` (Oracle ID, canonical gap issue, observed missing behavior).
-Validation runs `cardqueue -operation settle`, which admits the registered
+Validation previews settlement without clearing claims. Once each named scenario
+passes, `cardqueue -operation settle` admits the registered
 members and moves the others out of the batch as ordinary blocked cards on
 their gap, ready for reassessment once it lands. Workers return `blocked` only
 when no card in the batch can be completed.

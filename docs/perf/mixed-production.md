@@ -167,16 +167,6 @@ GOMAXPROCS=4 go test ./mtg/rules -run '^$' -bench '^BenchmarkMixedProduction$' -
 GOMAXPROCS=4 go test ./mtg/sim -run '^$' -bench '^BenchmarkRunOneGame$' -benchtime=1x -count=3 -benchmem
 ```
 
-Support evidence uses the pinned Oracle JSON SHA256
-`6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4`,
-compiler-report SHA256
-`f8f1f1447e8b56484b40ab91f86bd5d3e427b71991a03b3926e64972c1b78601`,
-and Comprehensive Rules **2026-09-25**. `supportInventory` reuses this existing
-compiler report; it does not rerun or expand the legacy compiler. Compiler
-acceptance (18,700/33,016), loadable production entries (2,790) and named authored
-behavior evidence (11 identities) remain separate, with no inferred exact Oracle
-identities for name-only legacy entries.
-
 At this checkpoint `TestValidationMatrix` selected registry preservation and
 code checks for authored edits and compiler-maintenance checks for support
 tooling. That matrix and its corpus/fingerprint gates are retired.

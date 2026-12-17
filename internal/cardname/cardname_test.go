@@ -50,19 +50,15 @@ func TestUntransliterableNamesFailClosed(t *testing.T) {
 	}
 }
 
-// TestSavedQueueDiacriticNamesDeriveDistinctSourceNames covers every
-// non-ASCII printed name in the saved production population, including all the
-// cards parked behind generated-filename support: each derives a valid ASCII
-// file name and symbol that no other printed name in the population shares.
-func TestSavedQueueDiacriticNamesDeriveDistinctSourceNames(t *testing.T) {
-	data, err := os.ReadFile("../../testdata/card-authoring/production.json")
+func TestCommanderDiacriticNamesDeriveDistinctSourceNames(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/commander.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var manifest struct {
-		Records []struct {
+		Cards []struct {
 			Name string `json:"name"`
-		} `json:"records"`
+		} `json:"cards"`
 	}
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		t.Fatal(err)
@@ -70,7 +66,7 @@ func TestSavedQueueDiacriticNamesDeriveDistinctSourceNames(t *testing.T) {
 	stems := map[string][]string{}
 	symbols := map[string][]string{}
 	var diacritics []string
-	for _, record := range manifest.Records {
+	for _, record := range manifest.Cards {
 		if !isASCII(record.Name) {
 			diacritics = append(diacritics, record.Name)
 		}
@@ -81,8 +77,8 @@ func TestSavedQueueDiacriticNamesDeriveDistinctSourceNames(t *testing.T) {
 			symbols[symbol] = append(symbols[symbol], record.Name)
 		}
 	}
-	if len(diacritics) < 100 {
-		t.Fatalf("saved population has only %d non-ASCII card names", len(diacritics))
+	if len(diacritics) == 0 {
+		t.Fatal("Commander list has no non-ASCII card names")
 	}
 	for _, name := range diacritics {
 		stem, err := FileStem(name)

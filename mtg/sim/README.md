@@ -105,6 +105,12 @@ budget. It uses the normal setup, mulligan, priority, mana, casting, trigger,
 commander, and cleanup rules, but opponent targets and combat defenders are
 absent. The default agent uses `GenericStrategy`.
 
+`RunGoldfishBatch(cfg, games, workers)` treats `cfg.Seed` as a master seed.
+Set a copy's `Seed` to `result.Seeds[i]` to reproduce one slot with
+`RunGoldfish`. A custom `NewAgent` must be safe for concurrent calls. Panics
+and unsupported plays have the same failure records as `Run`; distinguish
+requested observation windows from wins and rules losses.
+
 ```go
 result := sim.RunGoldfish(sim.GoldfishConfig{
     Player:   playerConfig,

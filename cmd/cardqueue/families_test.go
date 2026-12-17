@@ -22,10 +22,10 @@ func TestCardFamiliesGroupBySingleNewParagraph(t *testing.T) {
 		{OracleID: "t", Name: "Spirit // Spirit", Layout: "double_faced_token", OracleText: "Flying"},
 	}
 	queue := manifest{Records: []record{
-		{OracleID: "s1", Status: "installed-compiled"},
+		{OracleID: "s1", Status: "registered"},
 		{OracleID: "s2", Status: "implemented-verified"},
 		{OracleID: "a", Name: "Chomping Kavu", Revision: "ra", Status: "unclaimed"},
-		{OracleID: "b", Name: "Saiba Cryptomancer", Revision: "rb", Status: "unclaimed", Decks: 2},
+		{OracleID: "b", Name: "Saiba Cryptomancer", Revision: "rb", Status: "unclaimed"},
 		{OracleID: "c", Name: "Fyndhorn Elves", Revision: "rc", Status: "unclaimed"},
 		{OracleID: "d", Name: "Lonely Novelty", Revision: "rd", Status: "unclaimed"},
 		{OracleID: "e", Name: "Two New Things", Revision: "re", Status: "unclaimed"},
@@ -37,8 +37,8 @@ func TestCardFamiliesGroupBySingleNewParagraph(t *testing.T) {
 		t.Fatalf("families = %+v, want backup and no-new-paragraph families only", got)
 	}
 	backup := got[0]
-	if backup.Key != "backup n" || backup.Decks != 2 || len(backup.Cards) != 2 ||
-		backup.Cards[0].Name != "Saiba Cryptomancer" || backup.Cards[1].Revision != "ra" {
+	if backup.Key != "backup n" || len(backup.Cards) != 2 ||
+		backup.Cards[1].Name != "Saiba Cryptomancer" || backup.Cards[0].Revision != "ra" {
 		t.Errorf("backup family = %+v", backup)
 	}
 	if got[1].Key != "" || len(got[1].Cards) != 1 || got[1].Cards[0].Name != "Fyndhorn Elves" {
@@ -52,10 +52,10 @@ func TestReviewedBatchesRejectPrintedTokens(t *testing.T) {
 		{OracleID: "t", Name: "Spirit // Spirit", Layout: "double_faced_token"},
 	}
 	plan := func(ids ...string) reviewedPlan { return reviewedPlan{Batches: []batch{{ID: "b", OracleIDs: ids}}} }
-	if err := rejectTokenBatch(plan("c"), corpus); err != nil {
+	if err := rejectPieceBatch(plan("c"), corpus); err != nil {
 		t.Fatal(err)
 	}
-	if err := rejectTokenBatch(plan("c", "t"), corpus); err == nil {
+	if err := rejectPieceBatch(plan("c", "t"), corpus); err == nil {
 		t.Fatal("accepted a printed token")
 	}
 }

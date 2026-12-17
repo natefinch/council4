@@ -21,6 +21,15 @@ type ScryfallCard struct {
 	Loyalty       *string            `json:"loyalty"`
 	Defense       *string            `json:"defense"`
 	CardFaces     []ScryfallCardFace `json:"card_faces"`
+	AllParts      []RelatedCard      `json:"all_parts,omitempty"`
+}
+
+// RelatedCard.ID is a printing ID, not an Oracle ID.
+type RelatedCard struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	TypeLine  string `json:"type_line"`
+	Component string `json:"component"`
 }
 
 // ScryfallCardFace holds per-face Scryfall fields for multi-face cards.

@@ -1,5 +1,4 @@
 // Package authored owns non-generated Card Implementations.
-// Legacy corpus generation only writes letter packages, never this directory.
 package authored
 
 import "github.com/natefinch/council4/mtg/cards/cardset"
@@ -129,14 +128,13 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ParadoxShaperOmitVariables)
 	entries = append(entries, Stratadon, YavimayaSojourner, LeylineBinding)
 	for i := range entries {
-		entries[i].ReplaceLegacy = replacesCompiledEntry(entries[i].Name)
+		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}
 	return entries
 }
 
-func replacesCompiledEntry(name string) bool {
-	// These exact authored identities intentionally supersede their newly
-	// installed compiler definitions; the generated sources remain available.
+func replacesLegacyEntry(name string) bool {
+	// These entries intentionally replace a name-only registration.
 	switch name {
 	case "An Offer You Can't Refuse", "Bedevil", "Cackling Counterpart",
 		"Champion of Stray Souls", "Counterspell", "Death Denied", "Demonic Tutor", "Diabolic Tutor", "Disallow", "Disenchant", "Dualcaster Mage", "Eladamri's Call",

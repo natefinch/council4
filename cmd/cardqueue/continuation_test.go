@@ -10,11 +10,10 @@ import (
 	"testing"
 
 	"github.com/natefinch/council4/internal/carddata"
-	"github.com/natefinch/council4/internal/supportinventory"
 	"github.com/natefinch/council4/mtg/cards"
 )
 
-func continuationFixture(t *testing.T) (manifest, reviewedPlan, []carddata.ScryfallCard, supportinventory.Inventory) {
+func continuationFixture(t *testing.T) (manifest, reviewedPlan, []carddata.ScryfallCard, registrations) {
 	t.Helper()
 	q, corpus, inventory := queueFixture(t)
 	q.CorpusSHA256 = "pinned-corpus"
@@ -22,13 +21,10 @@ func continuationFixture(t *testing.T) (manifest, reviewedPlan, []carddata.Scryf
 		t.Fatal(err)
 	}
 	for _, id := range q.Batches[0].OracleIDs {
-		inventory.Production = append(inventory.Production, cards.Support{
-			OracleID: id, Loadable: true, BehaviorVerified: true, Verification: "executed exact-card scenario",
-		})
+		inventory.exact[id] = cards.Support{
+			OracleID: id, Name: id, Loadable: true, BehaviorVerified: true, Verification: "executed exact-card scenario",
+		}
 	}
-	inventory.Backlog = slices.DeleteFunc(inventory.Backlog, func(r supportinventory.Record) bool {
-		return slices.Contains(q.Batches[0].OracleIDs, r.OracleID)
-	})
 	if err := transition(&q, "verify", "first", "writer", 0, "", inventory); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +57,6 @@ func snapshot(t *testing.T, value any) string {
 func TestReviewedContinuationAfterExhaustionAndResume(t *testing.T) {
 	q, plan, corpus, inventory := continuationFixture(t)
 	history := snapshot(t, q.Batches)
-	baseline := snapshot(t, q.BaselineProduction)
 	if next, err := nextBatch(q, "writer"); err != nil || next != nil {
 		t.Fatal("fixture must exhaust saved batches", err)
 	}
@@ -71,8 +66,8 @@ func TestReviewedContinuationAfterExhaustionAndResume(t *testing.T) {
 	if err := continueQueue(&q, "add-reviewed-batch", "third", "writer", plan); err != nil {
 		t.Fatal(err)
 	}
-	if snapshot(t, q.Batches[:1]) != history || snapshot(t, q.BaselineProduction) != baseline {
-		t.Fatal("continuation rewrote original batch history or baseline")
+	if snapshot(t, q.Batches[:1]) != history {
+		t.Fatal("continuation rewrote original batch history")
 	}
 	if err := validate(q, corpus, inventory); err != nil {
 		t.Fatal(err)
@@ -102,8 +97,8 @@ func TestReviewedContinuationAfterExhaustionAndResume(t *testing.T) {
 	if err := transition(&q, "claim", "third", "writer", 0, "", inventory); err != nil {
 		t.Fatal(err)
 	}
-	var resumed manifest
-	if err := json.Unmarshal([]byte(snapshot(t, q)), &resumed); err != nil {
+	resumed, err := expand(workOnly(q), corpus, inventory)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := validate(resumed, corpus, inventory); err != nil {
@@ -217,7 +212,7 @@ func TestAddReviewedBatchRejectsInvalidPlansAtomically(t *testing.T) {
 	for _, scenario := range []string{
 		"hash", "owner", "batch flag", "batch count", "duplicate batch", "review", "size", "duplicate member",
 		"duplicate record", "unknown", "baseline", "printing", "name", "assigned", "blocked", "excluded",
-		"installed-compiled", "implemented-verified", "extra record", "reassessment", "bad prerequisite", "bad evidence",
+		"registered", "implemented-verified", "extra record", "reassessment", "bad prerequisite", "bad evidence",
 	} {
 		t.Run(scenario, func(t *testing.T) {
 			q, plan, _, _ := continuationFixture(t)
@@ -256,7 +251,7 @@ func TestAddReviewedBatchRejectsInvalidPlansAtomically(t *testing.T) {
 				plan.Records[2].Name = "wrong name"
 			case "assigned":
 				q.Records[recordIndex].Batch = "historical"
-			case "blocked", "excluded", "installed-compiled", "implemented-verified":
+			case "blocked", "excluded", "registered", "implemented-verified":
 				q.Records[recordIndex].Status = scenario
 			case "extra record":
 				plan.Records = append(plan.Records, plan.Records[0])
@@ -328,9 +323,9 @@ func TestTransitionRejectionsAreAtomic(t *testing.T) {
 				t.Fatal(err)
 			}
 			// The first record passes, but later verification/ownership fails.
-			inventory.Production = append(inventory.Production, cards.Support{
-				OracleID: "a", Loadable: true, BehaviorVerified: true, Verification: "actual a scenario",
-			})
+			inventory.exact["a"] = cards.Support{
+				OracleID: "a", Name: "a", Loadable: true, BehaviorVerified: true, Verification: "actual a scenario",
+			}
 			if operation != "verify" {
 				index := slices.IndexFunc(q.Records, func(r record) bool { return r.OracleID == "b" })
 				q.Records[index].Owner = "other"

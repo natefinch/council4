@@ -64,26 +64,32 @@ type Config struct {
 //
 // A game that panics (an engine bug, an unsupported card, or an illegal action)
 // is recovered and recorded in Failures attributed to its index and seed; its
-// slot in Games holds the zero result and the rest of the batch still completes.
+// slot in Games records the termination and the rest of the batch still completes.
 func Run(cfg Config) SimulationResult {
+	return runBatch(cfg.Games, cfg.Workers, cfg.Seed, func(seed uint64) rules.GameResult {
+		return playGame(cfg, seed)
+	})
+}
+
+func runBatch(count, maxWorkers int, seed uint64, play func(uint64) rules.GameResult) SimulationResult {
 	result := SimulationResult{
-		Games:      make([]rules.GameResult, cfg.Games),
-		Seeds:      make([]uint64, cfg.Games),
-		GameCount:  cfg.Games,
-		MasterSeed: cfg.Seed,
+		Games:      make([]rules.GameResult, count),
+		Seeds:      make([]uint64, count),
+		GameCount:  count,
+		MasterSeed: seed,
 	}
-	for i := range cfg.Games {
-		result.Seeds[i] = GameSeed(cfg.Seed, i)
+	for i := range count {
+		result.Seeds[i] = GameSeed(seed, i)
 	}
 	games := result.Games
 	// failures[i] is the failure of game i, or nil; distinct indices write
 	// disjoint slots, so collection stays race-free and order-independent.
-	failures := make([]*GameFailure, cfg.Games)
+	failures := make([]*GameFailure, count)
 
-	workers := workerCount(cfg)
+	workers := workerCount(Config{Games: count, Workers: maxWorkers})
 	if workers <= 1 {
-		for i := range cfg.Games {
-			games[i], failures[i] = runGameSafely(cfg, i)
+		for i := range count {
+			games[i], failures[i] = runGameSafely(i, result.Seeds[i], play)
 		}
 		return withFailures(result, failures)
 	}
@@ -93,11 +99,11 @@ func Run(cfg Config) SimulationResult {
 	for range workers {
 		wg.Go(func() {
 			for index := range jobs {
-				games[index], failures[index] = runGameSafely(cfg, index)
+				games[index], failures[index] = runGameSafely(index, result.Seeds[index], play)
 			}
 		})
 	}
-	for i := range cfg.Games {
+	for i := range count {
 		jobs <- i
 	}
 	close(jobs)
@@ -106,15 +112,15 @@ func Run(cfg Config) SimulationResult {
 }
 
 // runGameSafely runs one game and recovers a panic so a single failing game does
-// not abort the batch. On a panic it returns the zero result and a GameFailure
+// not abort the batch. On a panic it returns the termination and a GameFailure
 // attributing the panic to the game's index and seed.
-func runGameSafely(cfg Config, index int) (result rules.GameResult, failure *GameFailure) {
+func runGameSafely(index int, seed uint64, play func(uint64) rules.GameResult) (result rules.GameResult, failure *GameFailure) {
 	defer func() {
 		if r := recover(); r != nil {
 			result = rules.GameResult{Termination: rules.TerminationInvalid, Limitations: rules.ActionGenerationLimitations()}
 			failure = &GameFailure{
 				Index: index,
-				Seed:  GameSeed(cfg.Seed, index),
+				Seed:  seed,
 				Stack: string(debug.Stack()),
 			}
 			if u, ok := r.(rules.UnsupportedError); ok {
@@ -130,7 +136,7 @@ func runGameSafely(cfg Config, index int) (result rules.GameResult, failure *Gam
 			}
 		}
 	}()
-	return RunOne(cfg, index), nil
+	return play(seed), nil
 }
 
 // withFailures gathers the per-game failure slots into result.Failures in index
@@ -160,7 +166,10 @@ func workerCount(cfg Config) int {
 // RunOne plays a single game by index and returns its result. The index selects
 // the per-game seed, so RunOne(cfg, i) always reproduces the same game.
 func RunOne(cfg Config, index int) rules.GameResult {
-	gameSeed := GameSeed(cfg.Seed, index)
+	return playGame(cfg, GameSeed(cfg.Seed, index))
+}
+
+func playGame(cfg Config, gameSeed uint64) rules.GameResult {
 	engine := engineFor(gameSeed, cfg.Programs)
 	engine.DecisionLimit = cfg.DecisionLimit
 	g := engine.NewGame(cfg.Configs)

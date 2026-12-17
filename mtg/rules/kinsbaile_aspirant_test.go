@@ -25,7 +25,7 @@ import (
 // actually have that subtype; a card revealed to pay a spell cost stays
 // revealed until the spell leaves the stack; an already-revealed card may be
 // revealed again to pay another cost.
-// Official CR, effective 2026-09-25 (matches testdata/card-authoring/pilot.json):
+// Official CR, effective 2026-09-25 (matches testdata/card-preservation/corpus.json):
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt
 // Read 118.8a-d and 601.2b/f-h (additional-cost choice, locked total cost,
 // mana abilities before payment, and payment); 701.4a-b and 701.20a-c (Behold

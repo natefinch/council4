@@ -17,6 +17,8 @@ func legacyCard(t *testing.T, card carddata.ScryfallCard) *game.CardDef {
 // identifier, never interpreted. New scenarios should construct typed cards.
 func legacyCardDefs(t *testing.T, card carddata.ScryfallCard) []*game.CardDef {
 	t.Helper()
+	// Roster relationships were not part of the frozen fixture key.
+	card.AllParts = nil
 	key, err := json.Marshal(card)
 	if err != nil {
 		t.Fatal(err)

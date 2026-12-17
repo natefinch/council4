@@ -12,12 +12,10 @@ import (
 
 // A family is unclaimed, unbatched queue cards that each add the same one rules
 // paragraph beyond paragraphs already on supported cards (Key), or none at all
-// (empty Key). Supporting that paragraph once makes the whole family authorable,
-// so it is a natural card batch. Cards adding two or more new paragraphs are
-// left to ordinary queue order.
+// (empty Key). Similar paragraphs suggest candidates, not proof of support.
+// Cards adding two or more new paragraphs are left to ordinary queue order.
 type family struct {
 	Key   string       `json:"key"`
-	Decks int          `json:"deck_occurrences"`
 	Cards []familyCard `json:"cards"`
 }
 
@@ -25,7 +23,6 @@ type familyCard struct {
 	OracleID string `json:"oracle_id"`
 	Revision string `json:"revision"`
 	Name     string `json:"name"`
-	Decks    int    `json:"deck_occurrences,omitempty"`
 }
 
 var (
@@ -37,7 +34,7 @@ var (
 )
 
 // cardFamilies groups the queue's unreviewed candidates by the single rules
-// paragraph each adds, largest families first, then by deck occurrences.
+// paragraph each adds, largest families first.
 // Singleton families are omitted except the no-new-paragraph family.
 func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 	byOracle := make(map[string]carddata.ScryfallCard, len(corpus))
@@ -75,7 +72,7 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 	}
 	supported := make(map[string]bool)
 	for _, r := range queue.Records {
-		if r.Status == "installed-compiled" || r.Status == "implemented-verified" {
+		if r.Status == "registered" || r.Status == "implemented-verified" {
 			for _, p := range paragraphs(r.OracleID) {
 				supported[p] = true
 			}
@@ -83,7 +80,7 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 	}
 	groups := make(map[string]*family)
 	for _, r := range queue.Records {
-		if r.Status != "unclaimed" || r.Batch != "" || isToken(byOracle[r.OracleID]) {
+		if r.Status != "unclaimed" || r.Batch != "" || carddata.PieceKind(byOracle[r.OracleID]) != "" {
 			continue
 		}
 		cardParagraphs := paragraphs(r.OracleID)
@@ -105,18 +102,17 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 			group = &family{Key: key}
 			groups[key] = group
 		}
-		group.Decks += r.Decks
-		group.Cards = append(group.Cards, familyCard{OracleID: r.OracleID, Revision: r.Revision, Name: r.Name, Decks: r.Decks})
+		group.Cards = append(group.Cards, familyCard{OracleID: r.OracleID, Revision: r.Revision, Name: r.Name})
 	}
 	var out []family
 	for _, group := range groups {
 		if len(group.Cards) > 1 || group.Key == "" {
-			slices.SortStableFunc(group.Cards, func(a, b familyCard) int { return cmp.Compare(b.Decks, a.Decks) })
+			slices.SortFunc(group.Cards, func(a, b familyCard) int { return cmp.Compare(a.OracleID, b.OracleID) })
 			out = append(out, *group)
 		}
 	}
 	slices.SortFunc(out, func(a, b family) int {
-		return cmp.Or(cmp.Compare(len(b.Cards), len(a.Cards)), cmp.Compare(b.Decks, a.Decks), cmp.Compare(a.Key, b.Key))
+		return cmp.Or(cmp.Compare(len(b.Cards), len(a.Cards)), cmp.Compare(a.Key, b.Key))
 	})
 	return out
 }
@@ -145,24 +141,17 @@ func normalizeParagraph(name, paragraph string, subtypes map[string]bool) string
 	return strings.ToLower(strings.Join(words, " "))
 }
 
-// isToken reports printed token cards. They are not deck cards: a token is
-// created by the card that makes it, and the deck-card registry cannot admit
-// printed token identities, so they are never authored as queue batches.
-func isToken(card carddata.ScryfallCard) bool {
-	return card.Layout == "token" || card.Layout == "double_faced_token"
-}
-
-func rejectTokenBatch(plan reviewedPlan, corpus []carddata.ScryfallCard) error {
-	tokens := make(map[string]string)
+func rejectPieceBatch(plan reviewedPlan, corpus []carddata.ScryfallCard) error {
+	pieces := make(map[string]string)
 	for _, card := range corpus {
-		if isToken(card) {
-			tokens[card.OracleID] = card.Name
+		if carddata.PieceKind(card) != "" {
+			pieces[card.OracleID] = card.Name
 		}
 	}
 	for _, b := range plan.Batches {
 		for _, id := range b.OracleIDs {
-			if name, ok := tokens[id]; ok {
-				return fmt.Errorf("batch %s includes printed token %s; tokens come from the cards that create them and cannot be registered as deck cards", b.ID, name)
+			if name, ok := pieces[id]; ok {
+				return fmt.Errorf("batch %s includes game piece %s, not a deck card", b.ID, name)
 			}
 		}
 	}

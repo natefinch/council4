@@ -4,12 +4,9 @@
 //
 // # Adding a card
 //
-// New support uses authored Go over shared Engine operations, not Oracle
-// compiler expansion. See docs/adr/0012-authored-go-card-implementations.md and
-// mtg/cards/README.md for the migration prerequisites and legacy regeneration.
+// Add authored Go implementations to authored.Cards. See docs/card-authoring.md.
 //
-// After adding or editing cards manually, run go generate to update the
-// sub-package card lists:
+// Only changes to the letter packages need to update their constructor lists:
 //
 //	go generate ./mtg/cards/...
 //
@@ -185,7 +182,11 @@ func NewDefaultRegistry() *Registry {
 // DefaultCardSets returns the Cards entries from every committed letter
 // sub-package. It is the data backing NewDefaultRegistry.
 func DefaultCardSets() [][]cardset.Entry {
-	return append(installedCardSets(), authored.Cards)
+	sets := defaultCardSets()
+	for i := range sets {
+		sets[i] = slices.Clone(sets[i])
+	}
+	return append(sets, authored.Cards)
 }
 
 // Programs returns the immutable catalog installed with the definitions.

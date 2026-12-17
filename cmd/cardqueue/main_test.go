@@ -2,16 +2,14 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/natefinch/council4/internal/carddata"
-	"github.com/natefinch/council4/internal/supportinventory"
 	"github.com/natefinch/council4/mtg/cards"
 )
 
-func queueFixture(t *testing.T) (manifest, []carddata.ScryfallCard, supportinventory.Inventory) {
+func queueFixture(t *testing.T) (manifest, []carddata.ScryfallCard, registrations) {
 	t.Helper()
 	q := manifest{Batches: []batch{
 		{ID: "first", Family: "destruction", OracleIDs: []string{"a", "b", "c"}, Prerequisites: []int{3273}, Operations: []string{"Context.Destroy"}},
@@ -24,24 +22,25 @@ func queueFixture(t *testing.T) (manifest, []carddata.ScryfallCard, supportinven
 		}}
 	}
 	var corpus []carddata.ScryfallCard
-	var inventory supportinventory.Inventory
+	inventory, err := indexRegistry([]cards.Support{{Name: "existing", Loadable: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, oracleID := range []string{"a", "b", "c", "d", "e", "f", "existing"} {
 		card := carddata.ScryfallCard{
 			ID: "printing-" + oracleID, OracleID: oracleID, Name: oracleID,
 			Layout: "normal", Games: []string{"paper"}, Legalities: map[string]string{"legacy": "legal"},
 		}
 		corpus = append(corpus, card)
-		r := supportinventory.Record{OracleID: oracleID, Name: oracleID}
-		if oracleID == "existing" {
-			r.LegacyCandidates = []string{"legacy-name:existing/0"}
-			inventory.Production = append(inventory.Production, cards.Support{Key: r.LegacyCandidates[0], Name: oracleID, Loadable: true, Identity: "name-only"})
-		} else {
-			inventory.Backlog = append(inventory.Backlog, r)
+		for _, b := range q.Batches {
+			if slices.Contains(b.OracleIDs, oracleID) {
+				q.Records = append(q.Records, record{OracleID: oracleID, Name: oracleID, Revision: card.ID, Family: b.Family, Batch: b.ID, Status: "unclaimed"})
+			}
 		}
-		inventory.Corpus = append(inventory.Corpus, r)
 	}
 	corpus = append(corpus, carddata.ScryfallCard{ID: "printing-excluded", OracleID: "excluded", Name: "excluded", Layout: "normal", Digital: true})
-	if err := initialize(&q, corpus, inventory); err != nil {
+	q, err = expand(workOnly(q), corpus, inventory)
+	if err != nil {
 		t.Fatal(err)
 	}
 	return q, corpus, inventory
@@ -78,8 +77,7 @@ func TestQueueAccountingAndClaims(t *testing.T) {
 	if err := validate(q, corpus, inventory); err != nil {
 		t.Fatal(err)
 	}
-	if len(q.Records) != 7 || len(q.BaselineProduction) != 1 ||
-		q.BaselineProduction[0].Keys[0] != "legacy-name:existing/0" {
+	if len(q.Records) != 8 || !slices.ContainsFunc(q.Records, func(r record) bool { return r.Name == "existing" && r.Status == "registered" && r.Evidence == "" }) {
 		t.Fatal("remaining/excluded/legacy accounting lost a record or invented exact support")
 	}
 	if err := transition(&q, "claim", "first", "writer", 0, "", inventory); err != nil {
@@ -98,11 +96,11 @@ func TestQueueAccountingAndClaims(t *testing.T) {
 		t.Fatal("same writer opened a concurrent batch")
 	}
 	for _, oracleID := range q.Batches[0].OracleIDs {
-		inventory.Production = append(inventory.Production, cards.Support{
-			Key: oracleID + "/front", OracleID: oracleID, Loadable: true, BehaviorVerified: true, Verification: "actual named scenario",
-		})
+		inventory.exact[oracleID] = cards.Support{
+			Name: oracleID,
+			Key:  oracleID + "/front", OracleID: oracleID, Loadable: true, BehaviorVerified: true, Verification: "actual named scenario",
+		}
 	}
-	inventory.Backlog = inventory.Backlog[3:]
 	if err := transition(&q, "verify", "first", "writer", 0, "", inventory); err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +146,7 @@ func TestQueueRejectsUnaccountedWork(t *testing.T) {
 			case "batch":
 				q.Records[0].Batch = "unknown"
 			case "baseline":
-				q.BaselineProduction[0].Keys = []string{"invented"}
+				delete(inventory.legacy, "existing")
 			case "policy":
 				excluded := slices.IndexFunc(q.Records, func(r record) bool { return r.Status == "excluded" })
 				q.Records[excluded].Status = "unclaimed"
@@ -166,54 +164,32 @@ func TestQueueRejectsUnaccountedWork(t *testing.T) {
 	}
 }
 
-func TestQueueIssueScopedAdmissionWithoutChangingSavedBatches(t *testing.T) {
-	for _, scenario := range []string{"verified", "unloadable", "unverified", "no evidence"} {
-		t.Run(scenario, func(t *testing.T) {
-			q, corpus, inventory := queueFixture(t)
-			q.Batches = nil
-			for index := range q.Records {
-				q.Records[index].Batch = ""
-			}
-			index := slices.IndexFunc(q.Records, func(r record) bool { return r.OracleID == "a" })
-			q.Records[index].Status = "implemented-verified"
-			q.Records[index].Evidence = "mtg/rules named issue scenario"
-			if scenario == "no evidence" {
-				q.Records[index].Evidence = ""
-			}
-			inventory.Backlog = slices.DeleteFunc(inventory.Backlog, func(r supportinventory.Record) bool {
-				return r.OracleID == "a"
-			})
-			inventory.Production = append(inventory.Production, cards.Support{
-				OracleID: "a", Loadable: scenario != "unloadable", BehaviorVerified: scenario != "unverified",
-			})
-			err := validate(q, corpus, inventory)
-			if (err == nil) != (scenario == "verified") {
-				t.Fatalf("admission validation: %v", err)
-			}
-		})
-	}
-}
-
-func TestQueueDeterministicPriorityAndRoundtrip(t *testing.T) {
-	q, corpus, inventory := queueFixture(t)
-	q.Records[3].Decks = 2
-	q.BaselineProduction = nil
-	if err := initialize(&q, corpus, inventory); err != nil {
-		t.Fatal(err)
-	}
-	if q.Records[0].Decks != 2 {
-		t.Fatal("recorded deck occurrence did not precede deterministic family/identity")
-	}
-	data, err := json.Marshal(q)
+func TestQueueRebuildsSupportWithoutSavingAdmissions(t *testing.T) {
+	_, corpus, inventory := queueFixture(t)
+	saved := workState{Blockers: []blockerGroup{{Issue: 12, Reason: "missing", OracleIDs: []string{"b", "c"}}}}
+	inventory.exact["a"] = cards.Support{OracleID: "a", Name: "a", Loadable: true, BehaviorVerified: true, Verification: "TestA"}
+	q, err := expand(saved, corpus, inventory)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var decoded manifest
+	if q.Records[0].Status != "implemented-verified" || q.Records[0].Evidence != "TestA" {
+		t.Fatal(q.Records[0])
+	}
+	data, err := json.Marshal(workOnly(q))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded workState
 	if err := json.Unmarshal(data, &decoded); err != nil {
 		t.Fatal(err)
 	}
-	if err := validate(decoded, corpus, inventory); err != nil {
-		t.Fatal(fmt.Errorf("roundtrip: %w", err))
+	if len(decoded.Records) != 0 || len(decoded.Blockers) != 1 || !slices.Equal(decoded.Blockers[0].OracleIDs, []string{"b", "c"}) {
+		t.Fatal(string(data))
+	}
+	delete(inventory.exact, "a")
+	q, err = expand(decoded, corpus, inventory)
+	if err != nil || q.Records[0].Status != "unclaimed" {
+		t.Fatalf("removed definition not returned to work: %v %v", q, err)
 	}
 }
 
@@ -223,11 +199,11 @@ func TestSettledBlockedMembersLeaveTheBatchAndCanBeReassessed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, oracleID := range []string{"a", "b"} {
-		inventory.Production = append(inventory.Production, cards.Support{
-			Key: oracleID + "/front", OracleID: oracleID, Loadable: true, BehaviorVerified: true, Verification: "actual named scenario",
-		})
+		inventory.exact[oracleID] = cards.Support{
+			Name: oracleID,
+			Key:  oracleID + "/front", OracleID: oracleID, Loadable: true, BehaviorVerified: true, Verification: "actual named scenario",
+		}
 	}
-	inventory.Backlog = slices.DeleteFunc(inventory.Backlog, func(r supportinventory.Record) bool { return r.OracleID == "a" || r.OracleID == "b" })
 	c := q.Records[slices.IndexFunc(q.Records, func(r record) bool { return r.OracleID == "c" })]
 	blocked := map[string]reviewedRecord{"c": {OracleID: "c", Revision: c.Revision, Name: c.Name, Blocker: 3762, Reason: "observed missing damage target"}}
 	if err := settle(&q, "verify", "first", "writer", 0, "", inventory, blocked); err != nil {

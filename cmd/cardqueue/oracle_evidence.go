@@ -1,113 +1,63 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/json"
-	"errors"
 	"fmt"
 
-	"github.com/natefinch/council4/internal/supportinventory"
+	"github.com/natefinch/council4/internal/carddata"
+	"github.com/natefinch/council4/mtg/cards"
 )
 
-type oracleMetadata struct {
-	OracleID   string `json:"oracle_id"`
-	Revision   string `json:"id"`
-	Name       string `json:"name"`
-	Text       string `json:"oracle_text"`
-	RulingsURI string `json:"rulings_uri"`
-}
-
-func verifyBatch(queue *manifest, batchID, owner string, inventory supportinventory.Inventory, corpusData []byte, blocked map[string]reviewedRecord) error {
-	if fmt.Sprintf("%x", sha256.Sum256(corpusData)) != queue.CorpusSHA256 {
-		return errors.New("verification metadata must come from the saved pinned corpus")
-	}
+// Check the actual definition against the pinned input at admission instead
+// of recording a second copy of its metadata and checking it in a later test.
+func verifyBatch(queue *manifest, batchID, owner string, index registrations, registry *cards.Registry, corpus []carddata.ScryfallCard, blocked map[string]reviewedRecord) error {
 	updated := *queue
-	if err := settle(&updated, "verify", batchID, owner, 0, "", inventory, blocked); err != nil {
+	if err := settle(&updated, "verify", batchID, owner, 0, "", index, blocked); err != nil {
 		return err
 	}
-	var corpus []oracleMetadata
-	if err := json.Unmarshal(corpusData, &corpus); err != nil {
-		return err
-	}
-	byID := make(map[string]oracleMetadata)
-	for _, card := range corpus {
-		if _, exists := byID[card.OracleID]; exists || card.OracleID == "" {
-			return fmt.Errorf("ambiguous verification metadata %s", card.OracleID)
-		}
-		byID[card.OracleID] = card
-	}
-	rules := make(map[string]json.RawMessage)
-	if len(queue.RulesEvidence) != 0 {
-		if err := json.Unmarshal(queue.RulesEvidence, &rules); err != nil {
-			return err
-		}
-		if rules == nil {
-			return errors.New("rules_evidence must be an object")
-		}
-	}
-	var sources []map[string]json.RawMessage
-	if data, exists := rules["cards"]; exists {
-		if err := json.Unmarshal(data, &sources); err != nil {
-			return err
-		}
-	}
-	indices := make(map[string]int)
-	for i, source := range sources {
-		var id string
-		if err := json.Unmarshal(source["oracle_id"], &id); err != nil {
-			return err
-		}
-		if _, exists := indices[id]; exists || id == "" {
-			return fmt.Errorf("duplicate/missing Oracle source identity %s", id)
-		}
-		indices[id] = i
-	}
+	members := make(map[string]record)
 	for _, r := range updated.Records {
-		if r.Batch != batchID || r.Status != "implemented-verified" {
-			continue
-		}
-		card, exists := byID[r.OracleID]
-		if !exists || card.Revision != r.Revision || card.Name != r.Name || card.RulingsURI == "" {
-			return fmt.Errorf("stale/missing pinned verification metadata %s", r.OracleID)
-		}
-		index, exists := indices[r.OracleID]
-		if !exists {
-			index = len(sources)
-			sources = append(sources, make(map[string]json.RawMessage))
-		}
-		// Only bind corpus metadata. Retrieval, rules reads and review verdicts
-		// remain the author's existing primary-source record, never inferred here.
-		for field, value := range map[string]string{
-			"oracle_id": r.OracleID, "revision": card.Revision, "name": card.Name,
-			"oracle_text_sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(card.Text))),
-			"rulings_uri":        card.RulingsURI,
-		} {
-			if data, exists := sources[index][field]; exists {
-				var saved string
-				if err := json.Unmarshal(data, &saved); err != nil {
-					return err
-				}
-				if saved != value {
-					return fmt.Errorf("conflicting saved %s for %s; reconcile source evidence explicitly", field, r.OracleID)
-				}
-			} else {
-				data, err := json.Marshal(value)
-				if err != nil {
-					return err
-				}
-				sources[index][field] = data
-			}
+		if r.Batch == batchID {
+			members[r.OracleID] = r
 		}
 	}
-	data, err := json.Marshal(sources)
-	if err != nil {
-		return err
-	}
-	rules["cards"] = data
-	updated.RulesEvidence, err = json.Marshal(rules)
-	if err != nil {
+	if err := verifyDefinitions(members, registry, corpus); err != nil {
 		return err
 	}
 	*queue = updated
+	return nil
+}
+
+func verifyDefinitions(members map[string]record, registry *cards.Registry, corpus []carddata.ScryfallCard) error {
+	for _, card := range corpus {
+		r, ok := members[card.OracleID]
+		if !ok {
+			continue
+		}
+		if r.Revision != card.ID || r.Name != card.Name {
+			return fmt.Errorf("stale batch member %s", r.Name)
+		}
+		delete(members, card.OracleID)
+		def, err := registry.LookupOracleID(card.OracleID)
+		if err != nil {
+			return err
+		}
+		faces := card.CardFaces
+		if len(faces) == 0 {
+			faces = []carddata.ScryfallCardFace{{Name: card.Name, OracleText: card.OracleText}}
+		}
+		indices := def.FaceIndexes()
+		if len(indices) != len(faces) {
+			return fmt.Errorf("%s: wrong number of registered faces", card.Name)
+		}
+		for i, face := range faces {
+			got, exists := def.Face(indices[i])
+			if !exists || got.Name != face.Name || got.OracleText != face.OracleText {
+				return fmt.Errorf("%s: registered face %q differs from pinned Oracle text or name", card.Name, face.Name)
+			}
+		}
+	}
+	if len(members) > 0 {
+		return fmt.Errorf("%d batch members missing from pinned corpus", len(members))
+	}
 	return nil
 }

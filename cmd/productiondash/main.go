@@ -60,9 +60,10 @@ func main() {
 		now := time.Now()
 		runs := scan(roots, sharedRuns(*repo), now)
 		json.NewEncoder(w).Encode(struct {
-			Runs    []Run   `json:"runs"`
-			History []Entry `json:"history"`
-		}{runs, history(roots, sharedRecords(*repo), runs, now)})
+			Runs       []Run               `json:"runs"`
+			History    []Entry             `json:"history"`
+			Throughput []productionMetrics `json:"throughput"`
+		}{runs, history(roots, sharedRecords(*repo), runs, now), measureProduction(runs, now)})
 	})
 	http.HandleFunc("/api/workflows", func(w http.ResponseWriter, r *http.Request) {
 		out, err := catalog(*repo)
@@ -138,10 +139,15 @@ func worktrees(repo string) ([]string, error) {
 }
 
 type task struct {
-	TaskType     string `json:"taskType"`
-	ID           string `json:"id"`
-	Title        string `json:"title"`
-	Instructions string `json:"instructions"`
+	TaskType     string        `json:"taskType"`
+	ID           string        `json:"id"`
+	Title        string        `json:"title"`
+	Instructions string        `json:"instructions"`
+	Issue        int           `json:"issue,omitempty"`
+	WaitingCards []waitingCard `json:"waitingCards,omitempty"`
+	Defect       *card         `json:"defect,omitempty"`
+	Followup     *followup     `json:"followup,omitempty"`
+	Followups    []followup    `json:"followups,omitempty"`
 }
 
 type gap struct {
@@ -150,8 +156,9 @@ type gap struct {
 }
 
 type card struct {
-	OracleID string `json:"oracleId"`
-	Name     string `json:"name"`
+	OracleID  string `json:"oracleId"`
+	Name      string `json:"name"`
+	Commander *bool  `json:"commander,omitempty"`
 }
 
 type pullRequest struct {
@@ -183,7 +190,16 @@ type review struct {
 }
 
 type unit struct {
-	Index    int      `json:"index"`
+	Index            int    `json:"index"`
+	Worktree         string `json:"worktree,omitempty"`
+	FollowupOutcomes []struct {
+		OracleID string `json:"oracleId"`
+		Outcome  string `json:"outcome"`
+		Gap      int    `json:"gap,omitempty"`
+	} `json:"followupOutcomes,omitempty"`
+	Claim *struct {
+		Cards []waitingCard `json:"cards"`
+	} `json:"claim,omitempty"`
 	Task     task     `json:"task"`
 	Status   string   `json:"status"`
 	Reason   string   `json:"reason,omitempty"`

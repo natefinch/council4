@@ -2,17 +2,19 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
 
 	"github.com/natefinch/council4/internal/carddata"
-	"github.com/natefinch/council4/internal/supportinventory"
+	"github.com/natefinch/council4/internal/preservation"
 	"github.com/natefinch/council4/mtg/cards"
 )
 
@@ -22,13 +24,11 @@ type record struct {
 	Name          string                `json:"name"`
 	Status        string                `json:"status,omitempty"`
 	Family        string                `json:"family,omitempty"`
-	Decks         int                   `json:"deck_occurrences,omitempty"`
 	Batch         string                `json:"batch,omitempty"`
 	Owner         string                `json:"owner,omitempty"`
 	Blocker       int                   `json:"blocker,omitempty"`
 	Reason        string                `json:"reason,omitempty"`
 	Evidence      string                `json:"evidence,omitempty"`
-	Keys          []string              `json:"registration_keys,omitempty"`
 	Reassessments []blockerReassessment `json:"reassessments,omitempty"`
 }
 
@@ -43,45 +43,64 @@ type batch struct {
 }
 
 type manifest struct {
-	Issue            int             `json:"issue"`
-	Baseline         string          `json:"baseline_head"`
-	CorpusSHA256     string          `json:"corpus_sha256"`
-	Rules            string          `json:"rules_effective"`
-	Policy           string          `json:"policy"`
-	Order            string          `json:"ordering"`
-	Effort           string          `json:"effort"`
-	DeckSources      json.RawMessage `json:"deck_sources"`
-	RulesEvidence    json.RawMessage `json:"rules_evidence"`
-	Reconciliation   json.RawMessage `json:"issue_reconciliation"`
-	HighestBlocker   json.RawMessage `json:"highest_leverage_blocker"`
-	SelectionChanges json.RawMessage `json:"selection_changes,omitempty"`
-	SharedChanges    json.RawMessage `json:"shared_prerequisite_changes,omitempty"`
-	Batches          []batch         `json:"batches"`
-	RetiredBatches   []batch         `json:"retired_batches,omitempty"`
-	Records          []record        `json:"records"`
-	// Baseline contains associations, not invented exact legacy registrations.
-	BaselineProduction    []record `json:"baseline_production"`
-	CorrectedAssociations []record `json:"corrected_name_only_associations,omitempty"`
+	CorpusSHA256   string   `json:"corpus_sha256"`
+	Batches        []batch  `json:"batches"`
+	RetiredBatches []batch  `json:"retired_batches,omitempty"`
+	Records        []record `json:"records"`
 }
 
 func main() {
-	operation := flag.String("operation", "check", "init, check, next, families, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, claim, claim-followup, verify, release, block, format, reconcile-compiled")
+	operation := flag.String("operation", "coverage", "coverage, view, check, next, families, candidates, admission-facts, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, claim, claim-followup, verify, release, block, format")
+	list := flag.String("list", "", "coverage: supported or outstanding Commander cards instead of counts")
 	path := flag.String("manifest", "testdata/card-authoring/production.json", "saved queue")
-	plan := flag.String("plan", ".cardwork/production-plan.json", "init seed or explicit reviewed continuation/evidence input")
+	plan := flag.String("plan", ".cardwork/production-plan.json", "reviewed continuation/evidence input")
 	corpus := flag.String("corpus", ".cardwork/corpus/oracle-cards.json", "pinned Oracle corpus")
-	compiler := flag.String("compiler-report", ".cardwork/preservation/compile-report.json", "optional frozen report; absent uses the pinned installation and live registry, never compiles")
 	batchID := flag.String("batch", "", "explicit batch for mutation")
 	owner := flag.String("owner", "", "sole writer session identity")
 	blocker := flag.Int("blocker", 0, "precise open capability issue for block")
 	reason := flag.String("reason", "", "observed missing behavior for block")
+	exclude := flag.String("exclude", "", "candidates: comma-separated Oracle IDs already waiting elsewhere")
+	limit := flag.Int("limit", defaultCandidates, "candidates: ranked candidates to return")
+	probes := flag.Bool("include-blocked", false, "candidates: include unbatched Commander blockers by affected identity count")
+	oracleIDs := flag.String("oracle-ids", "", "admission-facts or view: comma-separated Oracle IDs to check")
+	preview := flag.Bool("preview", false, "verify or settle without writing the queue")
+	var decks []string
+	flag.Func("deck", "admission-facts: optional decklist path (repeatable)", func(path string) error {
+		decks = append(decks, path)
+		return nil
+	})
 	flag.Parse()
-	if err := run(*operation, *path, *plan, *corpus, *compiler, *batchID, *owner, *blocker, *reason); err != nil {
+	options := runOptions{exclude: *exclude, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview}
+	if err := run(*operation, *path, *plan, *corpus, *list, *batchID, *owner, *blocker, *reason, options); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner string, blocker int, reason string) error {
+type runOptions struct {
+	preview   bool
+	probes    bool
+	exclude   string
+	limit     int
+	oracleIDs string
+	decks     []string
+}
+
+func run(operation, path, planPath, corpusPath, list, batchID, owner string, blocker int, reason string, options runOptions) error {
+	if options.preview && operation != "verify" && operation != "settle" {
+		return errors.New("-preview requires verify or settle")
+	}
+	registry := cards.NewDefaultRegistry()
+	inventory, err := indexRegistry(registry.Inventory())
+	if err != nil {
+		return err
+	}
+	if operation == "coverage" {
+		return coverage(inventory, list)
+	}
+	if list != "" {
+		return errors.New("-list requires -operation coverage")
+	}
 	corpusData, err := os.ReadFile(corpusPath)
 	if err != nil {
 		return err
@@ -91,75 +110,92 @@ func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner str
 		return err
 	}
 	hash := fmt.Sprintf("%x", sha256.Sum256(corpusData))
-	registry := cards.NewDefaultRegistry()
-	inventory, err := loadQueueInventory(corpusPath, compilerPath, corpus, hash, registry)
+	pin, err := preservation.Read[preservation.Pin]("testdata/card-preservation/corpus.json")
 	if err != nil {
 		return err
 	}
-	source := path
-	if operation == "init" {
-		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
-			return errors.New("init refuses to overwrite a saved manifest")
-		}
-		source = planPath
+	if hash != pin.JSONSHA256 {
+		return errors.New("Oracle input does not match corpus.json")
 	}
-	data, err := os.ReadFile(source)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
 	originalData := data
-	var queue manifest
-	if err := json.Unmarshal(data, &queue); err != nil {
+	var saved workState
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&saved); err != nil {
 		return err
 	}
-	if queue.CorpusSHA256 != hash {
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return errors.New("unexpected data after saved work")
+	}
+	if saved.CorpusSHA256 != hash {
 		return errors.New("corpus revision changed: reconcile explicitly, never reset claims")
 	}
-	if operation == "init" {
-		if err := initialize(&queue, corpus, inventory); err != nil {
-			return err
-		}
-	}
-	if operation == "reconcile-compiled" {
-		if err := reconcileCompiled(&queue, inventory); err != nil {
-			return err
-		}
-	}
-	if err := validate(queue, corpus, inventory); err != nil {
+	queue, err := expand(saved, corpus, inventory)
+	if err != nil {
 		return err
 	}
 	switch operation {
+	case "view":
+		if options.oracleIDs != "" {
+			members := make(map[string]record)
+			for _, id := range strings.Split(options.oracleIDs, ",") {
+				members[id] = record{}
+			}
+			for _, r := range queue.Records {
+				if _, ok := members[r.OracleID]; ok && r.Status == "implemented-verified" {
+					members[r.OracleID] = r
+				}
+			}
+			if err := verifyDefinitions(members, registry, corpus); err != nil {
+				return err
+			}
+		}
+		return json.NewEncoder(os.Stdout).Encode(queue)
 	case "check":
-		return printCounts(queue)
-	case "families":
-		return json.NewEncoder(os.Stdout).Encode(cardFamilies(queue, corpus))
-	case "next":
-		next, err := nextBatch(queue, owner)
+		expected, err := carddata.BuildCommander(corpus)
 		if err != nil {
 			return err
 		}
-		if next == nil {
-			return json.NewEncoder(os.Stdout).Encode(struct {
-				Batch      *batch                `json:"batch"`
-				Pending    []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
-				Candidates []record              `json:"unreviewed_candidates,omitempty"`
-				Action     string                `json:"next_action"`
-			}{nil, pendingPrerequisites(queue), unreviewedCandidates(queue), "Within authorized continuous production: review and add a bounded batch, work a canonical pending prerequisite, or reassess blocked cards. Otherwise stop at the assigned scope."})
+		roster, err := preservation.Read[carddata.CommanderRoster]("testdata/commander.json")
+		if err != nil {
+			return err
 		}
-		var selected []record
-		for _, oracleID := range next.OracleIDs {
-			for _, r := range queue.Records {
-				if r.OracleID == oracleID {
-					selected = append(selected, r)
-				}
+		if !slices.Equal(expected.Cards, roster.Cards) || !slices.Equal(expected.Pieces, roster.Pieces) {
+			return errors.New("Commander roster does not match the pin; review set and legality changes before refreshing")
+		}
+		return printCounts(queue)
+	case "families":
+		return json.NewEncoder(os.Stdout).Encode(cardFamilies(queue, corpus))
+	case "candidates":
+		excluded := make(map[string]bool)
+		for id := range strings.SplitSeq(options.exclude, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				excluded[id] = true
 			}
 		}
-		return json.NewEncoder(os.Stdout).Encode(struct {
-			Batch   *batch                `json:"batch"`
-			Cards   []record              `json:"cards"`
-			Pending []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
-		}{next, selected, pendingPrerequisites(queue)})
-	case "init", "reconcile-compiled":
+		view, err := candidates(queue, corpus, owner, excluded, options.limit, options.probes)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(view)
+	case "admission-facts":
+		var ids []string
+		for id := range strings.SplitSeq(options.oracleIDs, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				ids = append(ids, id)
+			}
+		}
+		facts, err := admissionReport(queue, corpus, registry, ids, options.decks)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(facts)
+	case "next":
+		return printNext(queue, owner)
 	case "format":
 		slices.SortFunc(queue.Records, compareRecords)
 	case "add-reviewed-batch", "record-prerequisites", "retire-batch", "reassess", "record-blockers":
@@ -168,7 +204,7 @@ func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner str
 			return err
 		}
 		if operation == "add-reviewed-batch" {
-			if err := rejectTokenBatch(plan, corpus); err != nil {
+			if err := rejectPieceBatch(plan, corpus); err != nil {
 				return err
 			}
 		}
@@ -176,7 +212,7 @@ func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner str
 			return err
 		}
 	case "verify":
-		if err := verifyBatch(&queue, batchID, owner, inventory, corpusData, nil); err != nil {
+		if err := verifyBatch(&queue, batchID, owner, inventory, registry, corpus, nil); err != nil {
 			return err
 		}
 	case "settle":
@@ -194,7 +230,7 @@ func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner str
 			}
 			blocked[r.OracleID] = r
 		}
-		if err := verifyBatch(&queue, batchID, owner, inventory, corpusData, blocked); err != nil {
+		if err := verifyBatch(&queue, batchID, owner, inventory, registry, corpus, blocked); err != nil {
 			return err
 		}
 	case "claim", "claim-followup", "release", "block":
@@ -207,87 +243,64 @@ func run(operation, path, planPath, corpusPath, compilerPath, batchID, owner str
 	if err := validate(queue, corpus, inventory); err != nil {
 		return err
 	}
-	data, err = json.MarshalIndent(queue, "", " ")
+	if options.preview {
+		return json.NewEncoder(os.Stdout).Encode(queue)
+	}
+	data, err = json.MarshalIndent(workOnly(queue), "", " ")
 	if err != nil {
 		return err
 	}
-	// O_EXCL protects first creation; the ordinary loop requires one main writer.
-	if operation == "init" {
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err != nil {
-			return err
-		}
-		_, writeErr := file.Write(append(data, '\n'))
-		closeErr := file.Close()
-		return errors.Join(writeErr, closeErr)
+	if err := saveManifest(path, append(data, '\n'), originalData); err != nil {
+		return err
 	}
-	return saveManifest(path, append(data, '\n'), originalData)
-}
-
-func initialize(queue *manifest, corpus []carddata.ScryfallCard, inventory supportinventory.Inventory) error {
-	seed := make(map[string]record)
-	for _, r := range queue.Records {
-		if _, exists := seed[r.OracleID]; exists {
-			return fmt.Errorf("duplicate seed %s", r.OracleID)
-		}
-		seed[r.OracleID] = r
+	if operation == "verify" || operation == "settle" {
+		return json.NewEncoder(os.Stdout).Encode(queue)
 	}
-	queue.Records = nil
-	backlog := make(map[string]bool)
-	associations := make(map[string]supportinventory.Record)
-	for _, r := range inventory.Backlog {
-		backlog[r.OracleID] = true
+	// A claim prints the claimed state so the coordinator need not load the
+	// queue again to verify it.
+	if operation == "claim" || operation == "claim-followup" {
+		return printNext(queue, owner)
 	}
-	for _, r := range inventory.Corpus {
-		associations[r.OracleID] = r
-	}
-	for _, card := range corpus {
-		if carddata.DisownedCard(card) {
-			continue
-		}
-		r := seed[card.OracleID]
-		delete(seed, card.OracleID)
-		r.OracleID, r.Revision, r.Name = card.OracleID, card.ID, card.Name
-		exclusion, excluded := (carddata.CorpusPolicy{}).Exclusion(card)
-		switch {
-		case excluded:
-			r.Status, r.Reason = "excluded", string(exclusion)
-		case !backlog[card.OracleID]:
-			association := associations[card.OracleID]
-			r.Status = ""
-			r.Keys = association.LegacyCandidates
-			if association.Production != nil {
-				r.Keys = append(r.Keys, association.Production.Key)
-			}
-			queue.BaselineProduction = append(queue.BaselineProduction, r)
-			continue
-		default:
-			if r.Status == "" {
-				r.Status = "unclaimed"
-			}
-		}
-		if r.Family == "" && !excluded {
-			r.Family = "unreviewed/" + card.Layout
-		}
-		for _, b := range queue.Batches {
-			if slices.Contains(b.OracleIDs, r.OracleID) {
-				r.Batch, r.Family = b.ID, b.Family
-			}
-		}
-		queue.Records = append(queue.Records, r)
-	}
-	if len(seed) != 0 {
-		return fmt.Errorf("seed identities absent from pinned corpus: %v", seed)
-	}
-	slices.SortFunc(queue.Records, compareRecords)
-	slices.SortFunc(queue.BaselineProduction, func(a, b record) int { return strings.Compare(a.OracleID, b.OracleID) })
 	return nil
 }
 
-func compareRecords(a, b record) int {
-	if a.Decks != b.Decks {
-		return b.Decks - a.Decks
+func printNext(queue manifest, owner string) error {
+	next, err := nextView(queue, owner)
+	if err != nil {
+		return err
 	}
+	return json.NewEncoder(os.Stdout).Encode(next)
+}
+
+func nextView(queue manifest, owner string) (any, error) {
+	next, err := nextBatch(queue, owner)
+	if err != nil {
+		return nil, err
+	}
+	if next == nil {
+		return struct {
+			Batch      *batch                `json:"batch"`
+			Pending    []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
+			Candidates []record              `json:"unreviewed_candidates,omitempty"`
+			Action     string                `json:"next_action"`
+		}{nil, pendingPrerequisites(queue), unreviewedCandidates(queue), "Within authorized continuous production: review and add a bounded batch, work a canonical pending prerequisite, or reassess blocked cards. Otherwise stop at the assigned scope."}, nil
+	}
+	var selected []record
+	for _, oracleID := range next.OracleIDs {
+		for _, r := range queue.Records {
+			if r.OracleID == oracleID {
+				selected = append(selected, r)
+			}
+		}
+	}
+	return struct {
+		Batch   *batch                `json:"batch"`
+		Cards   []record              `json:"cards"`
+		Pending []pendingPrerequisite `json:"pending_prerequisites,omitempty"`
+	}{next, selected, pendingPrerequisites(queue)}, nil
+}
+
+func compareRecords(a, b record) int {
 	if comparison := strings.Compare(a.Family, b.Family); comparison != 0 {
 		return comparison
 	}
@@ -319,14 +332,14 @@ func nextBatch(queue manifest, owner string) (*batch, error) {
 	return nil, nil
 }
 
-func transition(queue *manifest, operation, batchID, owner string, blocker int, reason string, inventory supportinventory.Inventory) error {
+func transition(queue *manifest, operation, batchID, owner string, blocker int, reason string, inventory registrations) error {
 	return settle(queue, operation, batchID, owner, blocker, reason, inventory, nil)
 }
 
 // settle applies a whole-batch transition. For verify, members listed in
 // blocked are blocked on their own canonical gap instead of promoted, so a
 // batch's finished cards land while the rest wait for their prerequisite.
-func settle(queue *manifest, operation, batchID, owner string, blocker int, reason string, inventory supportinventory.Inventory, blocked map[string]reviewedRecord) error {
+func settle(queue *manifest, operation, batchID, owner string, blocker int, reason string, inventory registrations, blocked map[string]reviewedRecord) error {
 	if batchID == "" || strings.TrimSpace(owner) == "" {
 		return errors.New("mutations require explicit -batch and -owner")
 	}
@@ -357,12 +370,6 @@ func settle(queue *manifest, operation, batchID, owner string, blocker int, reas
 			return errors.New("claim must select the next saved executable batch")
 		}
 	}
-	verified := make(map[string]string)
-	for _, support := range inventory.Production {
-		if support.OracleID != "" && support.Loadable && support.BehaviorVerified {
-			verified[support.OracleID] = support.Verification
-		}
-	}
 	if len(blocked) != 0 && operation != "verify" {
 		return errors.New("only verify can block individual members")
 	}
@@ -385,7 +392,7 @@ func settle(queue *manifest, operation, batchID, owner string, blocker int, reas
 			r.Status, r.Owner = "claimed", owner
 		case "verify":
 			if gap, isBlocked := blocked[r.OracleID]; isBlocked {
-				if verified[r.OracleID] != "" || gap.Revision != r.Revision || gap.Name != r.Name ||
+				if inventory.exact[r.OracleID].Verification != "" || gap.Revision != r.Revision || gap.Name != r.Name ||
 					gap.Blocker <= 0 || strings.TrimSpace(gap.Reason) == "" {
 					return fmt.Errorf("%s needs an exact unregistered identity, canonical blocker and reason to stay blocked", r.OracleID)
 				}
@@ -394,10 +401,10 @@ func settle(queue *manifest, operation, batchID, owner string, blocker int, reas
 				continue
 			}
 			promoted++
-			if verified[r.OracleID] == "" {
+			if inventory.exact[r.OracleID].Verification == "" {
 				return fmt.Errorf("%s has no exact loadable behavior evidence; run scenarios before promotion", r.OracleID)
 			}
-			r.Status, r.Owner, r.Evidence = "implemented-verified", "", verified[r.OracleID]
+			r.Status, r.Owner, r.Evidence = "implemented-verified", "", inventory.exact[r.OracleID].Verification
 		case "release":
 			r.Status, r.Owner = "unclaimed", ""
 		case "block":
@@ -440,6 +447,5 @@ func printCounts(queue manifest) error {
 	for _, r := range queue.Records {
 		counts[r.Status]++
 	}
-	fmt.Printf("Baseline associations %d; ", len(queue.BaselineProduction))
 	return json.NewEncoder(os.Stdout).Encode(counts)
 }
