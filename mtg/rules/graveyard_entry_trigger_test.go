@@ -33,6 +33,7 @@ func TestGraveyardEntryTriggerReturnsAuraAttached(t *testing.T) {
 		leave       bool
 		reincarnate bool
 		divert      bool
+		suppress    bool
 	}{
 		{name: "accept exact shrouded entrant", manaValue: 6, entrantType: types.Creature},
 		{name: "below threshold", manaValue: 5, entrantType: types.Creature},
@@ -42,9 +43,13 @@ func TestGraveyardEntryTriggerReturnsAuraAttached(t *testing.T) {
 		{name: "entrant left", manaValue: 6, entrantType: types.Creature, leave: true},
 		{name: "source changed incarnation before priority", manaValue: 6, entrantType: types.Creature, reincarnate: true},
 		{name: "replacement diverts entry", manaValue: 6, entrantType: types.Creature, divert: true},
+		{name: "creature entry cannot trigger abilities in graveyards", manaValue: 6, entrantType: types.Creature, suppress: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+			if tc.suppress {
+				addCombatPermanent(g, owner, creatureEnteringSuppressorDef())
+			}
 			source := addCardToGraveyard(g, owner, def)
 			version := g.CardInstances[source].ZoneVersion
 			late := addCardToHand(g, owner, def)
@@ -83,9 +88,9 @@ func TestGraveyardEntryTriggerReturnsAuraAttached(t *testing.T) {
 			agent := &graveyardEntryChoiceAgent{t: t, accept: !tc.decline}
 			agents := [game.NumPlayers]PlayerAgent{owner: agent}
 			placed := engine.putTriggeredAbilitiesOnStackWithChoices(g, agents, log)
-			if tc.manaValue < 6 || tc.entrantType != types.Creature {
+			if tc.manaValue < 6 || tc.entrantType != types.Creature || tc.suppress {
 				if placed || !g.Stack.IsEmpty() || !g.Players[owner].Graveyard.Contains(source) {
-					t.Fatal("ineligible entrant triggered the Aura")
+					t.Fatal("ineligible or suppressed entry triggered the Aura")
 				}
 				return
 			}

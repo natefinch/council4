@@ -250,9 +250,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 		SimultaneousID:            options.SimultaneousID,
 		EnterPutByAbilitySource:   options.PutByAbilitySource,
 	}
-	event = emitZoneChangeEvent(g, event)
-	event.Kind = game.EventPermanentEnteredBattlefield
-	emitEvent(g, event)
+	emitBattlefieldEntryEvents(g, event, nil)
 	return permanent, true
 }
 
@@ -369,19 +367,8 @@ func commitSimultaneousCardPermanentEntries(g *game.Game, entries []preparedCard
 		if lore := permanent.Counters.Get(counter.Lore) - entry.retained.Get(counter.Lore); lore > 0 {
 			emitCounterAddedEvent(g, permanent, effectiveController(g, permanent), counter.Lore, entry.retained.Get(counter.Lore), lore)
 		}
-		event := emitZoneChangeEvent(g, events[i])
-		event.Kind = game.EventPermanentEnteredBattlefield
-		emitEnteredBattlefieldEvent(g, event, enteredBattlefieldEvents(events[i+1:]))
+		emitBattlefieldEntryEvents(g, events[i], events[i+1:])
 	}
-}
-
-func enteredBattlefieldEvents(events []game.Event) []game.Event {
-	entered := make([]game.Event, len(events))
-	for i, event := range events {
-		event.Kind = game.EventPermanentEnteredBattlefield
-		entered[i] = event
-	}
-	return entered
 }
 
 func simultaneousCardPermanentEntryEvent(entry *preparedCardPermanentEntry) game.Event {
@@ -506,9 +493,7 @@ func createCardPermanentFaceDownWithChoices(e *Engine, g *game.Game, card *game.
 		FromZone:               fromZone,
 		ToZone:                 zone.Battlefield,
 	}
-	event = emitZoneChangeEvent(g, event)
-	event.Kind = game.EventPermanentEnteredBattlefield
-	emitEvent(g, event)
+	emitBattlefieldEntryEvents(g, event, nil)
 	return permanent, true
 }
 

@@ -733,9 +733,7 @@ func commitTokenEntries(g *game.Game, entries []preparedTokenEntry, simultaneous
 			events[i].StackObjectID = entry.spellCopyID
 		}
 		if entry.destination == zone.Battlefield {
-			event := events[i]
-			event.Kind = game.EventPermanentEnteredBattlefield
-			entered = append(entered, event)
+			entered = append(entered, events[i])
 		}
 	}
 	for i, entry := range entries {
@@ -751,11 +749,11 @@ func commitTokenEntries(g *game.Game, entries []preparedTokenEntry, simultaneous
 			emitCounterAddedEvent(g, permanent, effectiveController(g, permanent), counter.Lore, 0, lore)
 		}
 		event := events[i]
-		emitZoneChangeEvent(g, event)
 		if entry.destination == zone.Battlefield {
 			entered = entered[1:]
-			event.Kind = game.EventPermanentEnteredBattlefield
-			emitEnteredBattlefieldEvent(g, event, entered)
+			emitBattlefieldEntryEvents(g, event, entered)
+		} else {
+			emitZoneChangeEvent(g, event)
 		}
 		if entry.spellCopyID == 0 {
 			event.Kind = game.EventTokenCreated

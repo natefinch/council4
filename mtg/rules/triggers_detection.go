@@ -685,6 +685,34 @@ func eventEntersBattlefield(event *game.Event) bool {
 			event.Kind == game.EventZoneChanged && event.ToZone == zone.Battlefield)
 }
 
+func creatureEntryTriggersSuppressed(g *game.Game, event *game.Event) bool {
+	if !eventEntersBattlefield(event) {
+		return false
+	}
+	if event.TriggeredAbilitiesCaptured {
+		return event.CreatureEntryTriggersSuppressed
+	}
+	effects := activeRuleEffects(g)
+	for i := range effects {
+		if effects[i].Kind == game.RuleEffectSuppressCreatureEnteringTriggers {
+			if event.EnteredPermanent != nil {
+				return slices.Contains(event.EnteredPermanent.Types, types.Creature)
+			}
+			return enteringPermanentMatchesFilter(g, event, []types.Card{types.Creature})
+		}
+	}
+	return false
+}
+
+// triggerObservesGraveyardDeparture distinguishes a look-back trigger
+// ("leaves a graveyard", CR 603.10a) from an arrival ("enters from a graveyard")
+// that can match the very same zone-change event.
+func triggerObservesGraveyardDeparture(pattern *game.TriggerPattern, event *game.Event) bool {
+	return event.Kind == game.EventZoneChanged && event.FromZone == zone.Graveyard &&
+		(pattern.MatchFromZone && pattern.FromZone == zone.Graveyard || slices.Contains(pattern.FromZones, zone.Graveyard)) &&
+		!(pattern.MatchToZone && pattern.ToZone == zone.Battlefield)
+}
+
 // enteringPermanentMatchesFilter reports whether the permanent that entered in
 // event has a card type in filter. An empty filter matches any entering
 // permanent ("a permanent" — Yarok). The entered permanent's current types are
@@ -942,6 +970,10 @@ func (*Engine) detectTriggeredAbilities(g *game.Game, events []game.Event) []pen
 		}
 		// Raw/synthetic events that bypass rules emission retain the compatibility
 		// scan. Production emitters always supply authoritative captured bodies.
+		event.CreatureEntryTriggersSuppressed = creatureEntryTriggersSuppressed(g, &event)
+		if event.CreatureEntryTriggersSuppressed && event.Kind == game.EventPermanentEnteredBattlefield {
+			continue
+		}
 		uncaptured := eventTriggeredAbilities(g, event, events)
 		if source, ok := damageSourceTriggerSource(g, event); ok {
 			uncaptured = append(uncaptured, detectTriggeredAbilitiesFromPermanent(g, source, event)...)
@@ -1260,6 +1292,9 @@ func detectTriggeredAbilitiesFromPermanent(g *game.Game, permanent *game.Permane
 			}
 			trigger := &triggered.Trigger
 			if libraryGraveyardSelfPattern(trigger.Pattern) {
+				continue
+			}
+			if event.CreatureEntryTriggersSuppressed && !triggerObservesGraveyardDeparture(&trigger.Pattern, &event) {
 				continue
 			}
 			if !triggerMatchesEventForController(g, permanent, controller, &trigger.Pattern, event) ||

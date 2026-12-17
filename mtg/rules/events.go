@@ -16,25 +16,26 @@ func emitEvent(g *game.Game, event game.Event) {
 	emitPreparedEvent(g, prepareEvent(g, event))
 }
 
-// emitEnteredBattlefieldEvent emits one battlefield-entry event of a
-// simultaneous batch. simultaneous holds the batch's later entry events, which
-// have already happened but are not yet recorded, so the entering permanent's
-// snapshot and live trigger capture see every simultaneous entry (CR 603.6a,
-// 603.10).
-func emitEnteredBattlefieldEvent(g *game.Game, event game.Event, simultaneous []game.Event) {
-	emitPreparedEvent(g, prepareEventWithSimultaneousEntries(g, event, simultaneous))
+// emitBattlefieldEntryEvents publishes both views of an actual entry. Each
+// sees the same post-entry history, including later unrecorded batch entries.
+func emitBattlefieldEntryEvents(g *game.Game, event game.Event, simultaneous []game.Event) {
+	finalizeCardCounterTransition(g, event)
+	event = completeZoneChangeEvent(g, event)
+	emitPreparedEvent(g, prepareEventWithEntryHistory(g, event, true, simultaneous))
+	event.Kind = game.EventPermanentEnteredBattlefield
+	emitPreparedEvent(g, prepareEventWithEntryHistory(g, event, true, simultaneous))
 }
 
 func prepareEvent(g *game.Game, event game.Event) game.Event {
-	return prepareEventWithSimultaneousEntries(g, event, nil)
+	return prepareEventWithEntryHistory(g, event, event.Kind == game.EventPermanentEnteredBattlefield, nil)
 }
 
-// prepareEventWithSimultaneousEntries completes an event before it is recorded.
-// simultaneous holds later battlefield-entry events of the same batch that have
-// happened but are not yet recorded; it is nil for an event outside such a
-// batch.
-func prepareEventWithSimultaneousEntries(g *game.Game, event game.Event, simultaneous []game.Event) game.Event {
-	captureEnteredPermanentSnapshot(g, &event, simultaneous)
+func prepareEventWithEntryHistory(g *game.Game, event game.Event, entry bool, simultaneous []game.Event) game.Event {
+	if entry {
+		captureEnteredPermanentSnapshot(g, &event, simultaneous)
+		previous := installPendingEntryEvents(g, event, simultaneous)
+		defer g.SetPendingEntryEvents(previous)
+	}
 	populateEventPermanentCharacteristics(g, &event)
 	if (event.Kind == game.EventLifeGained || event.Kind == game.EventLifeLost) && event.PlayerEventOrdinalThisTurn == 0 {
 		event.PlayerEventOrdinalThisTurn = nextPlayerEventOrdinalThisTurn(g, event.Kind, event.Player)
@@ -75,9 +76,15 @@ func prepareEventWithSimultaneousEntries(g *game.Game, event game.Event, simulta
 	if event.Kind == game.EventCycled && event.PlayerEventOrdinalThisTurn == 0 {
 		event.PlayerEventOrdinalThisTurn = nextPlayerEventOrdinalThisTurn(g, game.EventCycled, event.Player)
 	}
-	previous, installed := installPendingEntryEvents(g, event, simultaneous)
-	if installed {
-		defer g.SetPendingEntryEvents(previous)
+	if entry {
+		g.BeginStaticSourceFrame()
+		defer g.EndStaticSourceFrame()
+		event.CreatureEntryTriggersSuppressed = creatureEntryTriggersSuppressed(g, &event)
+		if event.CreatureEntryTriggersSuppressed && event.Kind == game.EventPermanentEnteredBattlefield {
+			event.TriggeredAbilitiesCaptured = true
+			event.TriggeredAbilities = nil
+			return event
+		}
 	}
 	event.TriggeredAbilities = append(event.TriggeredAbilities, captureLibraryGraveyardSourceTriggers(g, event)...)
 	if event.ControlledTriggerDoublers == nil && eventPermanentEnteredOrLeft(&event) {
@@ -140,7 +147,7 @@ func captureEnteredPermanentSnapshot(g *game.Game, event *game.Event, simultaneo
 	if !ok {
 		return
 	}
-	previous, _ := installPendingEntryEvents(g, *event, simultaneous)
+	previous := installPendingEntryEvents(g, *event, simultaneous)
 	values := effectivePermanentValues(g, permanent)
 	manaValue, manaValueOK := effectivePermanentManaValue(g, permanent)
 	controller := effectiveController(g, permanent)
@@ -170,25 +177,25 @@ func captureEnteredPermanentSnapshot(g *game.Game, event *game.Event, simultaneo
 	}
 }
 
-// installPendingEntryEvents adds a battlefield-entry event and the later
-// simultaneous entries of its batch to the pending-entry overlay while the
-// event is prepared, and returns the previous overlay for the caller to
-// restore. The event has happened but is not yet recorded, so this-turn
-// history must include it, and every simultaneous entry, exactly once both
-// when the entering permanent is snapshotted and when triggers are captured:
-// trigger events and intervening-if conditions see the game immediately after
-// the event (CR 603.4, 603.6a, 603.10). Restore before the event is recorded.
-// installed is false, and nothing changes, for any other event.
-func installPendingEntryEvents(g *game.Game, event game.Event, simultaneous []game.Event) (previous []game.Event, installed bool) {
-	if event.Kind != game.EventPermanentEnteredBattlefield {
-		return nil, false
-	}
+// installPendingEntryEvents exposes both records of simultaneous entries while
+// reading the post-entry state (CR 603.4, 603.6a, 603.10). The current entry's
+// zone change is already in the log when preparing its dedicated entry event.
+func installPendingEntryEvents(g *game.Game, event game.Event, simultaneous []game.Event) []game.Event {
 	current := g.PendingEntryEvents()
-	pending := make([]game.Event, 0, len(current)+1+len(simultaneous))
+	pending := make([]game.Event, 0, len(current)+2+2*len(simultaneous))
 	pending = append(pending, current...)
+	if event.Kind == game.EventZoneChanged {
+		pending = append(pending, event)
+	}
+	event.Kind = game.EventPermanentEnteredBattlefield
 	pending = append(pending, event)
-	pending = append(pending, simultaneous...)
-	return g.SetPendingEntryEvents(pending), true
+	for _, later := range simultaneous {
+		later.Kind = game.EventZoneChanged
+		pending = append(pending, later)
+		later.Kind = game.EventPermanentEnteredBattlefield
+		pending = append(pending, later)
+	}
+	return g.SetPendingEntryEvents(pending)
 }
 
 func fillEventPermanentCharacteristics(event *game.Event, cardTypes []types.Card, supertypes []types.Super, subtypes []types.Sub) {
@@ -259,6 +266,12 @@ func emitZoneChangeEvent(g *game.Game, event game.Event) game.Event {
 }
 
 func emitZoneChangeEventAfterCounterTransition(g *game.Game, event game.Event) game.Event {
+	event = completeZoneChangeEvent(g, event)
+	emitEvent(g, event)
+	return event
+}
+
+func completeZoneChangeEvent(g *game.Game, event game.Event) game.Event {
 	if event.CardID != 0 && event.CardZoneVersion == 0 {
 		if card, ok := g.GetCardInstance(event.CardID); ok {
 			card.ZoneVersion++
@@ -276,7 +289,6 @@ func emitZoneChangeEventAfterCounterTransition(g *game.Game, event game.Event) g
 		clearCardCastPermissions(g, event.CardID, event.FromZone)
 	}
 	event.Kind = game.EventZoneChanged
-	emitEvent(g, event)
 	return event
 }
 

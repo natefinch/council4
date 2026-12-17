@@ -2017,11 +2017,11 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 		if !reflect.DeepEqual(payload, RuleEffect{}) {
 			v.add(faceName, path, CardDefIssueInvalidRuleEffect, "controlled-permanent trigger multiplier accepts only a source-permanent selection filter and an optional supported cause")
 		}
-	case RuleEffectSuppressOpponentEnteringTriggers:
+	case RuleEffectSuppressOpponentEnteringTriggers, RuleEffectSuppressCreatureEnteringTriggers:
 		payload := *effect
 		payload.Kind = RuleEffectNone
 		if !reflect.DeepEqual(payload, RuleEffect{}) {
-			v.add(faceName, path, CardDefIssueInvalidRuleEffect, "opponent entering-trigger suppression does not accept additional payload")
+			v.add(faceName, path, CardDefIssueInvalidRuleEffect, "entering-trigger suppression does not accept additional payload")
 		}
 	case RuleEffectControlOpponentSearches:
 		payload := *effect
