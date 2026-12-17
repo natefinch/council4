@@ -70,6 +70,10 @@ func IsTapAnyColorManaAbility(body *ManaAbility) bool {
 	return body != nil && reflect.DeepEqual(*body, TapAnyColorManaAbility())
 }
 
+func isTapTwoManaOfAnyOneColorAbility(body *ManaAbility) bool {
+	return body != nil && reflect.DeepEqual(*body, TapManaChoiceCountAbility(body.Text, 2, anyColorManaChoices...))
+}
+
 // IsTapColorlessManaAbility reports whether body is the bare "{T}: Add {C}"
 // ability that adds one colorless mana, granted by removal Auras such as
 // Imprisoned in the Moon.

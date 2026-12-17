@@ -1013,6 +1013,18 @@ func TestValidateCardDefGrantedManaAbility(t *testing.T) {
 	if issues := ValidateCardDef(cardWithEffect(LayerType, TapAnyColorManaAbility())); !hasCardDefIssue(issues, CardDefIssueInvalidAbilityBody) {
 		t.Fatalf("wrong-layer granted mana issues = %+v, want %s", issues, CardDefIssueInvalidAbilityBody)
 	}
+
+	t.Run("unsupported count and color choices", func(t *testing.T) {
+		for _, ability := range []ManaAbility{
+			TapManaChoiceCountAbility("{T}: Add three mana of any one color.", 3, mana.W, mana.U, mana.B, mana.R, mana.G),
+			TapManaChoiceCountAbility("{T}: Add two mana of any one color.", 2, mana.W, mana.U, mana.B, mana.R, mana.C),
+		} {
+			issues := ValidateCardDef(cardWithEffect(LayerAbility, ability))
+			if !hasCardDefIssue(issues, CardDefIssueInvalidAbilityBody) {
+				t.Errorf("granting %+v: issues = %+v, want %s", ability, issues, CardDefIssueInvalidAbilityBody)
+			}
+		}
+	})
 }
 
 func TestValidateCardDefChecksKeywordAbilities(t *testing.T) {

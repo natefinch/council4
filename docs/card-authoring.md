@@ -495,6 +495,12 @@ without targeting, and commits the Aura already attached. Do not follow an
 ordinary entry with `Attach`: that can choose another host or enter even when
 the specified host no longer exists.
 
+For “Enchanted land has ‘{T}: Add two mana of any one color’,” use
+`TapManaChoiceCountAbility` with amount 2 and W, U, B, R, G in that order.
+Grant it via `LayerAbility` and `AddAbilities` to
+`AttachedObjectGroup(SourcePermanentReference())`. One choice determines the
+color of both mana for manual activation and automatic payment.
+
 If actual rules are missing, capture the concrete operation/timing
 limitation and observable completion condition; search existing issues before
 filing through the issue tool. Use

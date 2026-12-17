@@ -1641,12 +1641,13 @@ func (v *cardDefValidator) validateContinuousEffect(faceName, path string, conti
 		v.validateAbilityBody(faceName, abilityPath, continuous.AddAbilities[i], nil)
 		if manaAbility, ok := continuous.AddAbilities[i].(*ManaAbility); ok &&
 			!IsTapAnyColorManaAbility(manaAbility) &&
+			!isTapTwoManaOfAnyOneColorAbility(manaAbility) &&
 			!IsTapColorlessManaAbility(manaAbility) &&
 			!IsTapOneColorManaAbility(manaAbility) &&
 			!IsTapSacrificeAnyOneColorManaAbility(manaAbility) &&
 			!IsTapSacrificeAnyColorManaAbility(manaAbility) &&
 			!IsTapAnyColorCreatureSpellRestrictedManaAbility(manaAbility) {
-			v.add(faceName, abilityPath, CardDefIssueInvalidAbilityBody, "continuous effects support only the standard tap-for-one-mana-of-any-color granted mana ability, the bare tap-for-one-mana ability, the Treasure-style sacrifice mana ability, the count-1 sacrifice any-color mana ability, or the any-color mana ability restricted to casting creature spells")
+			v.add(faceName, abilityPath, CardDefIssueInvalidAbilityBody, "continuous effects support only the standard tap-for-one-mana-of-any-color ability, the tap-for-two-mana-of-any-one-color ability, the bare tap-for-one-mana ability, the Treasure-style sacrifice mana ability, the count-1 sacrifice any-color mana ability, or the any-color mana ability restricted to casting creature spells")
 		}
 	}
 	if continuous.CopyValues.Exists {
