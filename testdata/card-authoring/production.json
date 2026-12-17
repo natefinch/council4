@@ -3059,6 +3059,27 @@
     "oracle_text_sha256": "6a0f0a3a3dde4e8aec56127e0223651c65419e8b91db30ef722b9c7695201cdb",
     "revision": "4bb8f2ef-4398-4a07-9130-5005356a3b4a",
     "rulings_uri": "https://api.scryfall.com/cards/4bb8f2ef-4398-4a07-9130-5005356a3b4a/rulings"
+   },
+   {
+    "name": "Sea Legs",
+    "oracle_id": "2e66dc2f-44f3-44f1-8ed7-7f991b3718be",
+    "oracle_text_sha256": "ab5cea7551af6fbe5c9a6e0a058002fe584077bf00016d288f306b59cf2b1be9",
+    "revision": "ae48b747-b9ea-4af1-84c5-3f5835d1ba1f",
+    "rulings_uri": "https://api.scryfall.com/cards/ae48b747-b9ea-4af1-84c5-3f5835d1ba1f/rulings"
+   },
+   {
+    "name": "Clutch of Undeath",
+    "oracle_id": "5a68c925-db79-44f2-a5c1-5a607298f6cf",
+    "oracle_text_sha256": "ee004067a1d69872f3fbdeee5518676421b4831e0ee0cb549fa9ad4f712cc8e8",
+    "revision": "7301fdec-ca17-47ae-9a0a-84ea8665ece1",
+    "rulings_uri": "https://api.scryfall.com/cards/7301fdec-ca17-47ae-9a0a-84ea8665ece1/rulings"
+   },
+   {
+    "name": "Gift of Fangs",
+    "oracle_id": "901f0a8f-7462-4970-8d21-265c8c0188e6",
+    "oracle_text_sha256": "d62c2de06007e4d58d9de44445cb7dfbe3a0f85a0ba965c7b190414eb6e2432f",
+    "revision": "a864375f-99c3-4c68-9440-bc25ff6d0dc0",
+    "rulings_uri": "https://api.scryfall.com/cards/a864375f-99c3-4c68-9440-bc25ff6d0dc0/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11907,6 +11928,22 @@
     "cost.WarpAlternative"
    ],
    "review": "Capability fit: mtg/cardprogram/README.md Warp entry and mtg/rules/warp_test.go. Card-specific source and rules review remains for the author."
+  },
+  {
+   "id": "conditional-creature-type-auras-20261216-01",
+   "family": "creature-type-conditional-aura-bonuses",
+   "oracle_ids": [
+    "2e66dc2f-44f3-44f1-8ed7-7f991b3718be",
+    "5a68c925-db79-44f2-a5c1-5a607298f6cf",
+    "901f0a8f-7462-4970-8d21-265c8c0188e6"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "StaticAbility.Condition with Condition.Object/ObjectMatches and SourceAttachedPermanentReference for subtype checks, including the negated branch",
+    "AttachedObjectGroup(SourcePermanentReference) with LayerPowerToughnessModify PowerDelta and ToughnessDelta",
+    "EnchantKeyword and shared Aura casting/attachment"
+   ],
+   "review": "Capability fit only: mtg/cards/authored/keyword_change_cards.go:newShortCircuit and mtg/rules/keyword_change_cards_test.go:TestShortCircuitEnchantsArtifactsAndCreaturesConditionally demonstrate attached-permanent conditions; mtg/cards/authored/dragon_fangs.go and mtg/rules/continuous_test.go:TestStaticCharacteristicGrantsOnAttachedObject demonstrate attached-object continuous effects. No Oracle/source/rules review performed; assigned author must do that."
   }
  ],
  "records": [
@@ -95577,8 +95614,10 @@
    "oracle_id": "2e66dc2f-44f3-44f1-8ed7-7f991b3718be",
    "revision": "ae48b747-b9ea-4af1-84c5-3f5835d1ba1f",
    "name": "Sea Legs",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "creature-type-conditional-aura-bonuses",
+   "batch": "conditional-creature-type-auras-20261216-01",
+   "evidence": "mtg/rules/conditional_creature_type_auras_test.go: TestSeaLegsFlashesAndAppliesItsCreatureTypeBranch"
   },
   {
    "oracle_id": "2e68e3f7-b168-4541-b8a0-791a8a6ebde8",
@@ -133287,8 +133326,10 @@
    "oracle_id": "5a68c925-db79-44f2-a5c1-5a607298f6cf",
    "revision": "7301fdec-ca17-47ae-9a0a-84ea8665ece1",
    "name": "Clutch of Undeath",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "creature-type-conditional-aura-bonuses",
+   "batch": "conditional-creature-type-auras-20261216-01",
+   "evidence": "mtg/rules/conditional_creature_type_auras_test.go: TestClutchOfUndeathAppliesItsCreatureTypeBranch"
   },
   {
    "oracle_id": "5a6c81b8-71f0-468b-85ad-d87e9a712ecf",
@@ -179501,8 +179542,10 @@
    "oracle_id": "901f0a8f-7462-4970-8d21-265c8c0188e6",
    "revision": "a864375f-99c3-4c68-9440-bc25ff6d0dc0",
    "name": "Gift of Fangs",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "creature-type-conditional-aura-bonuses",
+   "batch": "conditional-creature-type-auras-20261216-01",
+   "evidence": "mtg/rules/conditional_creature_type_auras_test.go: TestGiftOfFangsAppliesItsCreatureTypeBranch"
   },
   {
    "oracle_id": "9023c530-f329-4301-8b24-4cf676194265",
