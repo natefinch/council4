@@ -2975,6 +2975,20 @@
     "oracle_text_sha256": "2fdc036d01c447f59200422b338ea773eed9f8dc7bf87dddacabe7b733708680",
     "revision": "dbf02a38-d10d-463e-ab99-e7fd848a1bd3",
     "rulings_uri": "https://api.scryfall.com/cards/dbf02a38-d10d-463e-ab99-e7fd848a1bd3/rulings"
+   },
+   {
+    "name": "Hushwing Gryff",
+    "oracle_id": "a0d615b3-7ee3-43d7-ad37-5f7f1544a8db",
+    "oracle_text_sha256": "a33d889b8c0418b1d4425677dda6592c1f8aacb822bd4f9c7d202fda0d37d667",
+    "revision": "604b8ad4-b606-4be2-b3de-ad9f24b01eac",
+    "rulings_uri": "https://api.scryfall.com/cards/604b8ad4-b606-4be2-b3de-ad9f24b01eac/rulings"
+   },
+   {
+    "name": "Tocatli Honor Guard",
+    "oracle_id": "ac946047-4933-4b55-a4eb-85abde1839bb",
+    "oracle_text_sha256": "2fdc036d01c447f59200422b338ea773eed9f8dc7bf87dddacabe7b733708680",
+    "revision": "a3fc3501-e7bd-4589-98c5-4476258842ea",
+    "rulings_uri": "https://api.scryfall.com/cards/a3fc3501-e7bd-4589-98c5-4476258842ea/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11747,6 +11761,20 @@
     "Expected: Torpor Orb suppresses its controller’s creature-entry trigger. Actual: the trigger is put on the stack because the existing declaration suppresses only opponent-controlled triggers."
    ],
    "review": "Card Torpor Orb, checked Engine result for #4189 on d6b73379a7dc3cef94548ffb6bb423adee36da80: Creature-entry suppression now uses complete post-entry history for both event routes, including simultaneous entries. Graveyard-departure triggers still fire, while genuine arrival triggers are suppressed. Torpor Orb remains unregistered.\nPassed: go test ./mtg/game ./mtg/rules -count=1\nAll three review probes failed before the repair and passed afterward: go test -overlay .cardwork/review_grave_leave_overlay.json ./mtg/rules -run '^TestReview(GraveyardLeavesWhileEnteringCreature|EntryHistoryAffectsCreatureSuppression|SimultaneousEntryHistoryAffectsCreatureSuppression)$' -count=1\nPassed: go test -overlay .cardwork/gap-4189-fixed-overlay.json ./mtg/rules -run '^TestTorporOrbSuppressesItsControllerCreatureEntryTrigger$' -count=1\nPassed: git diff --check"
+  },
+  {
+   "id": "creature-entry-trigger-suppressors-20261216",
+   "family": "creature-entry-trigger-suppressors",
+   "oracle_ids": [
+    "a0d615b3-7ee3-43d7-ad37-5f7f1544a8db",
+    "ac946047-4933-4b55-a4eb-85abde1839bb"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "game.StaticAbility.RuleEffects",
+    "game.RuleEffectSuppressCreatureEnteringTriggers"
+   ],
+   "review": "Selection-only capability review: mtg/cards/authored/torpor_orb.go, mtg/game/cost_modifier.go, and mtg/rules/torpor_orb_test.go show the existing declaration and Engine scenario. Primary-source and Comprehensive Rules review for the selected printings remains for the card author; not performed here."
   }
  ],
  "records": [
@@ -193539,8 +193567,10 @@
    "oracle_id": "a0d615b3-7ee3-43d7-ad37-5f7f1544a8db",
    "revision": "604b8ad4-b606-4be2-b3de-ad9f24b01eac",
    "name": "Hushwing Gryff",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "creature-entry-trigger-suppressors",
+   "batch": "creature-entry-trigger-suppressors-20261216",
+   "evidence": "mtg/rules/creature_entry_trigger_suppressors_test.go: TestHushwingGryffCastsWithFlashAndSuppressesOpponentsCreatureEntryTrigger; printing 604b8ad4-b606-4be2-b3de-ad9f24b01eac; CR 2026-09-25 117.1a, 601.2, 603.2, 603.6a-d, 603.10a, 613.11, 614.12, 702.8a, 702.9a-b"
   },
   {
    "oracle_id": "a0daace2-92fc-4c7d-b497-94b4ba775559",
@@ -203202,8 +203232,10 @@
    "oracle_id": "ac946047-4933-4b55-a4eb-85abde1839bb",
    "revision": "a3fc3501-e7bd-4589-98c5-4476258842ea",
    "name": "Tocatli Honor Guard",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "creature-entry-trigger-suppressors",
+   "batch": "creature-entry-trigger-suppressors-20261216",
+   "evidence": "mtg/rules/creature_entry_trigger_suppressors_test.go: TestTocatliHonorGuardSuppressesItsControllerCreatureEntryTrigger; printing a3fc3501-e7bd-4589-98c5-4476258842ea; CR 2026-09-25 601.2, 603.2, 603.6a-d, 603.10a, 613.11, 614.12"
   },
   {
    "oracle_id": "ac950d10-e373-42d3-907b-ee56e45a2084",

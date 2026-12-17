@@ -120,6 +120,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BarbedSliver, SpectralSliver, ArmorSliver)
 	entries = append(entries, CollectorOuphe, StonySilence, NullRod)
 	entries = append(entries, TorporOrb)
+	entries = append(entries, HushwingGryff, TocatliHonorGuard)
 	entries = append(entries, ZanamDjinn)
 	entries = append(entries, RuhamDjinn, GohamDjinn, HalamDjinn)
 	entries = append(entries, ParadoxShaperOmitVariables)
