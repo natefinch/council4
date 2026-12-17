@@ -1,6 +1,6 @@
 # Authoring complete cards in Go
 
-This is the canonical new-card workflow. Legacy compiler maintenance is separate.
+This is the canonical new-card workflow.
 The entry skill is [card-authoring](../.agents/skills/card-authoring/SKILL.md).
 Programs and declarations share the production Engine and registry.
 
@@ -33,9 +33,7 @@ activator still needs priority, pays the cost and controls the ability on the st
    applicable sections of the official Comprehensive Rules** using the
    [source-review requirements below](#required-comprehensive-rules-read).
    Record the actual sources and revisions consulted. Check the relevant
-   production registry entries and scenario evidence, not compiler acceptance
-   or a name match alone. The existing
-   [inventory](../support-inventory.md) is a report, not a required refresh.
+   production registry entries and scenario evidence, not a name match alone.
 3. Inspect the nearest authored card and
    [capability lookup](../mtg/cardprogram/README.md#capability-lookup), then follow
    the linked declaration, Engine path and scenario. Draft normal Go:
@@ -81,27 +79,20 @@ mandatory PRs, per-file agents or per-card engine frameworks.
 
 ## Saved production queue
 
-The [production manifest](../testdata/card-authoring/production.json) retains the
-entire pinned remaining population, policy exclusions, name-only baseline
-associations, claims, verified admissions and precise blockers. Use
+The [saved work](../testdata/card-authoring/production.json) records only
+claims, batch coordination, reassessment evidence and blockers grouped by
+issue and reason. The queue derives support from the same Go registry as
+deck loading. Use [Commander coverage](../README.md#card-support) for current
+counts and lists. Never add an admission row or edit the Commander roster
+when adding a card. With the pinned Oracle input available, use
 `go run ./cmd/cardqueue -operation next -owner YOUR_SESSION_ID` to resume a saved
 claim or show the next reviewed batch, then `-operation claim -batch BATCH_ID
 -owner YOUR_SESSION_ID` **before editing**. This command does not execute cards
-or enable automation. The [production evidence and continuation](card-production.md)
-record the completed first three batches, the next three exact identity lists,
-live issue reconciliation, measurements and stopping conditions. Keep this guide's
-ordinary authoring/scaffold/gates; the queue is work accounting, not another DSL.
-
-The completed legacy compiler import marked newly loadable records
-`installed-compiled`, not `implemented-verified`. These records need no duplicate
-source generation and are skipped by the saved authored batches. Known runtime
-blocks remain blocked even when their generated sources exist. This historical
-import is not a step to repeat for new support.
-
-Named issue follow-ups can record `implemented-verified` admissions without
-inventing or resizing a saved queue batch. Exact loadable, behavior-verified
-registry identity and scenario evidence are still required; existing batch
-membership and claim validation remain unchanged.
+or enable automation. `-operation view` prints the expanded working set for
+production and triage. `registered` is a legacy match; `implemented-verified`
+requires an exact loadable registration with a scenario reference. Both are
+derived, not saved. Cards registered outside a production batch are picked
+up directly. A claim in progress stays owned until it is settled or released.
 
 ### Reviewed continuation commands
 
@@ -111,13 +102,14 @@ are durable work accounting, not an atomic Git lock. Finish/release the current
 claim before replanning; even its owner cannot replace it with a new plan.
 `next` resumes the same owner's claim and refuses another owner's takeover.
 Ordinary mutations write a complete temporary checkpoint and rename it into
-place, refusing an observed intervening edit; exclusive first creation remains
-separate. This protects against truncation, not concurrent-writer races.
+place, refusing an observed intervening edit. This protects against truncation,
+not concurrent-writer races.
 
 When no saved batch is executable, `next` returns `batch: null`, saved
-`pending_prerequisites`, up to twenty exact `unreviewed_candidates` in saved order,
+`pending_prerequisites`, up to twenty exact `unreviewed_candidates` in deterministic order,
 and `next_action`. Candidates are only a bounded discovery slice, not a
-capability/readiness verdict. Review actual deck priorities, primary sources,
+capability/readiness verdict. Prioritize broad Commander coverage per hour and
+per credit, not sample Decklists. Review primary sources,
 complete declarations, runtime paths and behavioral prior art before selection.
 No global inventory refresh or corpus compilation is needed.
 Pending output also retains canonical whole-card blockers and their
@@ -127,13 +119,12 @@ evidence never silently reopens these cards.
 `-operation families` (read-only) groups unclaimed, unbatched candidates by
 the one rules paragraph each adds beyond paragraphs already on installed or
 verified cards, largest first; the family with an empty `key` adds none.
-Supporting a family's paragraph once makes the whole family authorable, so a
-family is a natural batch. Cards adding two or more new paragraphs are left to
+A shared paragraph suggests a batch but does not prove compatibility.
+Cards adding two or more new paragraphs are left to
 queue order. Paragraphs are compared after normalizing the card's name,
 quantities, mana symbols, power/toughness, colors and subtypes.
-Printed token cards (`token` and `double_faced_token` layouts) are not deck
-cards and cannot be registered, so `families` skips them and
-`add-reviewed-batch` rejects them; tokens come from the cards that create them.
+Related pieces (including tokens and meld results) are not separate deck
+cards. `families` skips them and `add-reviewed-batch` rejects them.
 
 `-operation settle -batch ID -plan PATH` finishes a claimed batch whose cards
 partly hit a gap: the plan's `records` (exact identity, `blocker` issue and
@@ -179,11 +170,11 @@ go run ./cmd/cardqueue -operation next -owner SESSION_ID
 go run ./cmd/cardqueue -operation claim -batch NEW_ID -owner SESSION_ID
 ```
 
-`verify` requires the existing exact loadable behavioral admission, then binds
-that batch's pinned Oracle ID, printing revision, name, text hash and rulings URI
-into `rules_evidence.cards`. It preserves full source records and other rules
-fields, rejects conflicting metadata, and never invents source retrieval,
-rules-reading or review claims. Record those separately from actual sources.
+`verify` checks the exact registered identity, scenario reference, printing,
+face names and rules text against the pinned input. It removes finished work
+from the saved queue. Keep sources in the named gameplay tests, not in another
+support manifest. [Historical retrieval receipts](../testdata/card-authoring/source-reviews.json)
+are provenance only, not a list to update.
 
 `prerequisites` lists canonical issues, not an assumption that their closure
 establishes behavior. Use an empty list when the batch needs only operations
@@ -207,7 +198,7 @@ definition in `batches`, only newly checked `prerequisite_evidence`, and no
 earlier checks; duplicate/unknown issue evidence is rejected.
 
 Reopen blocked cards only with `-operation reassess -plan PATH -owner SESSION_ID`,
-no `-batch`, and a plan containing the corpus hash plus one-to-five exact
+no `-batch`, and a plan containing the corpus hash plus one to twenty exact
 `records`, each with:
 
 ```json
@@ -249,15 +240,10 @@ do not falsely classify ready siblings or partially verify a claim. Instead:
    neither admits it nor discards it. Blocked members remain available for
    explicit reassessment after their prerequisite, never automatic admission.
 
-All commands accept the existing `-manifest`, `-corpus` and `-compiler-report`
-paths. If the historical frozen compiler report is absent, the queue joins
-the pinned corpus, tracked
-`testdata/card-preservation/installed-compiler.json` and actual registry evidence.
-It checks the installation's corpus hash and exact identities; it neither
-compiles nor invents compiler results for the uninstalled tail. A supplied
-malformed report fails rather than silently falling back. Loadability and
-behavior verification still come from checked production registrations;
-untracked promotions remain errors requiring explicit evidence reconciliation.
+Work operations accept `-manifest` and `-corpus`. `check` reports queue
+statuses across the pinned corpus, including excluded records and other
+formats. Use `coverage` for Commander-only counts. A mismatched corpus hash
+stops queue operations; reconcile outstanding work rather than resetting it.
 
 ### Continuation scope
 
@@ -519,8 +505,6 @@ not named-card verification.
 Record exact identities/revisions, implemented/blocked outcomes, reused
 operations, meaningful shared changes, scenario references and changed files.
 Report observed effort only; omit guesses about time, popularity and coverage.
-The frozen [step-13 pilot](../testdata/card-authoring/pilot.json) is evidence,
-not a growing production backlog or an acceptance waiver.
 
 ### Spell-route checklist for shared Engine changes
 

@@ -29,7 +29,7 @@ const (
 // CR 2026-09-25, the run's pinned effective edition; verified local snapshot
 // .cardwork/MagicCompRules-20260925-pinned.txt SHA256
 // 8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca, matching
-// testdata/card-authoring/production.json. Wizards' rules index:
+// testdata/card-authoring/source-reviews.json. Wizards' rules index:
 // https://magic.wizards.com/en/rules. Retrieved from
 // https://raw.githubusercontent.com/muz/mtgrulediff/main/rules/MagicCompRules%20260925.txt.
 // Read §§117.1a, 601.2, 603.2, 603.6a-d, 603.10a, 613.11, 614.12, 702.8a,
@@ -92,7 +92,7 @@ func TestHushwingGryffCastsWithFlashAndSuppressesOpponentsCreatureEntryTrigger(t
 // CR 2026-09-25, the run's pinned effective edition; verified local snapshot
 // .cardwork/MagicCompRules-20260925-pinned.txt SHA256
 // 8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca, matching
-// testdata/card-authoring/production.json. Wizards' rules index:
+// testdata/card-authoring/source-reviews.json. Wizards' rules index:
 // https://magic.wizards.com/en/rules. Retrieved from
 // https://raw.githubusercontent.com/muz/mtgrulediff/main/rules/MagicCompRules%20260925.txt.
 // Read §§601.2, 603.2, 603.6a-d, 603.10a, 613.11, 614.12: casting pays the

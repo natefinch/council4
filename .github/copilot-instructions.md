@@ -116,10 +116,10 @@ This is the authoritative validation policy; skills and guides link here.
   explicitly requested. By explicit user request, PR CI has `Tests` and required
   `Race Tests` (`go test -race -v ./...`); race is not an extra local per-card gate.
   Manual `workflow_dispatch` choices `check=tests|lint|race` remain available.
-- Never recompile the Oracle corpus. Source-fingerprint refresh and registry
-  fingerprint-baseline workflows are removed. Do not run global
-  `supportInventory` as an implementation gate; it is explicit reporting
-  maintenance using existing evidence, not pre/post card work.
+- Never recompile the Oracle corpus. The default registry determines support.
+  Do not maintain support counts, completed-card lists or reports in Git.
+  `testdata/commander.json` records format membership and related game pieces;
+  refresh it only for new sets or legality changes, never for card work.
 - Preserve exact card identities, program IDs/versions/dependencies and genuine
   scenario evidence. Test actual card interactions and shared operations;
   structural assertions, generated source and hashes are not behavior evidence.

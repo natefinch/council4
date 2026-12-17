@@ -16,7 +16,7 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-// Current Oracle/rulings and official CR revision are recorded in production.json.
+// Original rulings and rules sources: testdata/card-authoring/source-reviews.json.
 type productionCounterCase struct {
 	entry    cardset.Entry
 	generic  int

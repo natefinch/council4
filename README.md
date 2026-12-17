@@ -25,26 +25,21 @@ and [impl-loop](./.agents/skills/impl-loop/SKILL.md) describe the execution rule
 
 ## Card support
 
-<!-- card-support:start -->
-Production registry: **17973 entries, 17973 loadable, 50 behavior-verified authored identities**. Frozen compiler: **18700/33016 eligible Oracle records accepted**. These are separate measurements; name-only legacy entries are not certified exact Oracle/face identities or behavior-verified games.
+The [default Go registry](mtg/cards/README.md#using-the-registry) determines
+what is supported. Compare it with the [paper Commander roster](testdata/commander.json)
+from a fresh checkout, without a download or a saved support report:
 
-See [production identity/status inventory](support-inventory.md), [installed and compiler lists](supported.md), and [compiler maintenance diagnostics](unsupported-reasons.md).
-<!-- card-support:end -->
+```sh
+go run ./cmd/cardqueue                    # current Commander counts
+go run ./cmd/cardqueue -list supported
+go run ./cmd/cardqueue -list outstanding
+```
 
-The inventory separates installed code, behavior evidence and frozen compiler
-coverage. Neither compiler acceptance nor loadability certifies a complete,
-exact game. Compiler diagnostic rankings are maintenance evidence, not the
-default new-card work queue.
-
-`supportInventory` is an explicit reporting-maintenance command. It reads
-existing compiler evidence without compilation; do not run it before or after
-ordinary implementation work. Corpus recompilation, bulk imports and fingerprint
-refresh/baseline workflows are retired. Existing cards and behavioral tests stay.
-
-## Parser coverage
-
-[`parser-coverage.md`](./parser-coverage.md) preserves historical Oracle parser
-coverage. It is not a production queue or an authored-card acceptance requirement.
+The counts separate exact authored registrations from loadable legacy name
+matches. Neither a source file by itself nor a name match certifies gameplay.
+Related game pieces are listed separately and never inflate the deck-card total.
+Only [refresh the roster](testdata/card-preservation/README.md) for a set or
+legality change. Implementing a card does not require editing a coverage list.
 
 ## Run the CLI
 

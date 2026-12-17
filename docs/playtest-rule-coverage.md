@@ -3,12 +3,8 @@
 This page summarizes what the rules engine supports along the **playtest path**
 — the flow exercised when [`mtg/sim`](../mtg/sim/README.md) runs many games over
 a set of decks and [`mtg/report`](../mtg/report/README.md) aggregates the
-outcomes. It is the runtime counterpart to the historical card-compile coverage in
-[`supported.md`](../supported.md), [`unsupported.md`](../unsupported.md), and
-[`unsupported-reasons.md`](../unsupported-reasons.md): those describe which cards
-the retired compiler accepted, while this page describes which mechanics the
-engine can *resolve*. Existing generated cards remain installed alongside
-authored Go implementations; the compiler itself has been removed.
+outcomes. For card-level coverage, query the [production registry](../README.md#card-support).
+This page describes which mechanics the engine can *resolve*.
 
 For the authoritative, frequently-updated capability list, see the **Current
 implementation status** section of [`mtg/rules/README.md`](../mtg/rules/README.md);
@@ -95,9 +91,8 @@ declarative path for effects that do not yet lower cleanly; see
   distinguish "not implemented yet" from genuine defects. Every failure carries
   its seed, so the game is reproducible via `RunOne(cfg, i)` or replay.
 - **Card support is partial.** The installed generated definitions are retained;
-  new coverage is authored Go. See [`support-inventory.md`](../support-inventory.md)
-  for separate installed, loadable and behavior-verified evidence. Frozen
-  compiler diagnostics do not certify or reject an authored implementation.
+  new coverage is authored Go. Registry entries distinguish legacy names
+  from exact identities with named gameplay evidence.
 - **Engine features still in progress.** The rules README's *Not implemented
   yet* list is authoritative; current gaps include full attachment legality,
   agent-driven mulligan/discard/sacrifice/reveal/tutor decisions, several

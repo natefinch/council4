@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, command } from "./git.mjs";
 import { observeUsage } from "./telemetry.mjs";
+import { queueView } from "./queue.mjs";
 import { defaultCorpusPath, existingCardDefectLabel } from "./workflow.mjs";
 
 // Backlog triage: a cheap read-only pass over open Card Support TODO issues
@@ -58,18 +59,20 @@ function faces(card) {
 
 // One JSON line per card, searchable with rg by name, type or rules text.
 async function writeIndexes(root, directory, signal) {
-  const manifest = JSON.parse(await readFile(path.join(root, "testdata/card-authoring/production.json"), "utf8"));
-  const corpus = JSON.parse(await readFile(defaultCorpusPath(manifest.corpus_sha256), "utf8"));
+  const pin = JSON.parse(await readFile(path.join(root, "testdata/card-preservation/corpus.json"), "utf8"));
+  const input = defaultCorpusPath(pin.json_sha256);
+  const manifest = await queueView(root, input, command, signal);
+  const corpus = JSON.parse(await readFile(input, "utf8"));
   const cards = new Map(corpus.map(card => [card.oracle_id, card]));
   const line = (record, extra) => {
     const card = cards.get(record.oracle_id) ?? {};
-    return JSON.stringify({ oracle_id: record.oracle_id, name: record.name, type_line: card.type_line ?? "",
+    return JSON.stringify({ oracle_id: record.oracle_id, revision: record.revision, name: record.name, type_line: card.type_line ?? "",
       mana_cost: card.mana_cost ?? "", text: faces(card).replace(/\s+/g, " "), ...extra });
   };
   const queued = manifest.records.filter(record => ["unclaimed", "blocked"].includes(record.status) && !record.batch);
-  const registered = manifest.records.filter(record => ["installed-compiled", "implemented-verified"].includes(record.status));
+  const registered = manifest.records.filter(record => ["registered", "implemented-verified"].includes(record.status));
   await writeFile(path.join(directory, "queued-cards.jsonl"), queued.map(record => line(record,
-    { status: record.status, blocker: record.blocker ?? null, decks: record.deck_occurrences ?? 0 })).join("\n") + "\n");
+    { status: record.status, blocker: record.blocker ?? null })).join("\n") + "\n");
   await writeFile(path.join(directory, "registered-cards.jsonl"), registered.map(record => line(record, {})).join("\n") + "\n");
   return { manifest, queuedCount: queued.length, registeredCount: registered.length };
 }
@@ -229,14 +232,16 @@ export async function runTriage(ctx) {
   const off = observeUsage(ctx.session, ctx.runId, path.join(directory, "usage.jsonl"), () => {});
   try {
     ctx.phase("Index");
-    const index = await ctx.step("index-v1", async () => {
+    const index = await ctx.step("index-v2", async () => {
       const { manifest, queuedCount, registeredCount } = await writeIndexes(root, directory, ctx.signal);
       const issues = (await openIssues(root, ctx.signal)).filter(issue => !ctx.args.issues || ctx.args.issues.includes(issue.number));
       return { corpus: manifest.corpus_sha256, queuedCount, registeredCount, issues };
     });
-    const manifest = JSON.parse(await readFile(path.join(root, "testdata/card-authoring/production.json"), "utf8"));
-    const queued = new Map(manifest.records.filter(record => ["unclaimed", "blocked"].includes(record.status) && !record.batch)
-      .map(record => [record.oracle_id, record]));
+    const rows = await readFile(path.join(directory, "queued-cards.jsonl"), "utf8");
+    const queued = new Map(rows.split("\n").filter(Boolean).map(line => {
+      const record = JSON.parse(line);
+      return [record.oracle_id, record];
+    }));
     const titles = index.issues.map(issue => `#${issue.number} ${issue.title}`).join("\n");
     const batches = chunk(index.issues, ctx.args.batchSize ?? 8);
     ctx.phase("Triage");

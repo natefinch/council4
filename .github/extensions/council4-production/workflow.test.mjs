@@ -471,7 +471,7 @@ test("Repeating the same card family in different units retains separate cost/ti
 test("Admission accounting separates new cards from migration and refuses unfinished claims", () => {
   const before = { records: [
     { oracle_id: "new", name: "New", status: "unclaimed" },
-    { oracle_id: "old", name: "Old", status: "installed-compiled" },
+    { oracle_id: "old", name: "Old", status: "registered" },
   ] };
   const after = { records: before.records.map(r => ({ ...r, status: "implemented-verified" })) };
   const result = admissions(before, after, "card");
@@ -495,10 +495,12 @@ async function queueFixture(t) {
   };
   await writeFile(manifest, JSON.stringify(queue));
   const calls = [];
+  let registryView;
   const command = async (_cwd, _executable, args) => {
     const operation = args[args.indexOf("-operation") + 1];
     calls.push(operation);
     const current = JSON.parse(await readFile(manifest, "utf8"));
+    if (operation === "view") return JSON.stringify(registryView ?? current);
     if (operation === "next") {
       if (current.records.some(card => card.owner && card.owner !== "run")) throw new Error("Another owner holds the claim");
       return JSON.stringify({ batch: current.batches[0], cards: current.records });
@@ -517,12 +519,17 @@ async function queueFixture(t) {
       });
       current.batches[0].oracle_ids = current.batches[0].oracle_ids.filter(id => !blocked.has(id));
     } else if (operation !== "check") throw new Error("Unexpected queue operation");
+    if (operation === "verify" || operation === "settle") {
+      registryView = current;
+      await writeFile(manifest, JSON.stringify({ corpus_sha256: "pin", batches: [], records: [] }));
+      return JSON.stringify(current);
+    }
     await writeFile(manifest, JSON.stringify(current));
     return "";
   };
   const options = { workPath, task: { id: "batch", batchPlan: "" }, corpus: "/corpus",
     owner: "run", planPath: path.join(workPath, ".cardwork/plan.json"), command };
-  return { options, manifest, calls };
+  return { options, manifest, calls, registry: () => registryView };
 }
 
 test("Batch plans get exact identities from the queue, not the selector's copied IDs", () => {
@@ -548,31 +555,34 @@ test("Batch plans get exact identities from the queue, not the selector's copied
 test("Coordinator claims the saved batch before card work and owns verified admission", async t => {
   const f = await queueFixture(t);
   const claim = await prepareCardBatch(f.options);
-  assert.deepEqual(f.calls, ["next", "claim", "next"]);
+  assert.deepEqual(f.calls, ["view", "next", "claim", "next"]);
   assert.equal(claim.owner, "run");
   assert.equal(claim.cards.length, 3);
   assert.ok(JSON.parse(await readFile(f.manifest)).records.every(card => card.status === "claimed" && card.owner === "run"));
-  await verifyCardBatch({ ...f.options, batchId: claim.batchId });
+  await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim });
   assert.equal(f.calls.at(-1), "verify");
-  await verifyCardBatch({ ...f.options, batchId: claim.batchId });
-  assert.equal(f.calls.at(-1), "check");
+  assert.deepEqual(JSON.parse(await readFile(f.manifest)).records, []);
+  await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim });
+  assert.equal(f.calls.at(-1), "view");
+  f.registry().records[0].status = "unclaimed";
+  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, claim }), /partially promoted/);
 });
 
 test("A batch's unregistered cards are blocked on their gap while the rest are admitted", async t => {
   const f = await queueFixture(t);
   const claim = await prepareCardBatch(f.options);
   const blocked = [{ oracleId: "c", gap: 3762, reason: "needs creature-or-player damage" }];
-  const verified = await verifyCardBatch({ ...f.options, batchId: claim.batchId, blocked });
+  const verified = await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked });
   assert.equal(f.calls.at(-1), "settle");
   assert.deepEqual(verified, { batchId: "batch", verified: ["a", "b"], blocked: ["c"] });
-  await verifyCardBatch({ ...f.options, batchId: claim.batchId, blocked });
-  assert.equal(f.calls.at(-1), "check");
+  await verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked });
+  assert.equal(f.calls.at(-1), "view");
   // A blocked card cannot later be claimed as admitted, nor blocked on a different gap.
-  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, blocked: [{ oracleId: "c", gap: 1, reason: "r" }] }), /partially promoted/);
+  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked: [{ oracleId: "c", gap: 1, reason: "r" }] }), /partially promoted/);
   const g = await queueFixture(t);
-  await prepareCardBatch(g.options);
-  await assert.rejects(verifyCardBatch({ ...g.options, batchId: "batch", blocked: [{ oracleId: "zz", gap: 1, reason: "r" }] }), /members/);
-  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, blocked: [{ oracleId: "zz", gap: 1, reason: "r" }] }), /partially promoted/);
+  const second = await prepareCardBatch(g.options);
+  await assert.rejects(verifyCardBatch({ ...g.options, batchId: "batch", claim: second, blocked: [{ oracleId: "zz", gap: 1, reason: "r" }] }), /members/);
+  await assert.rejects(verifyCardBatch({ ...f.options, batchId: claim.batchId, claim, blocked: [{ oracleId: "zz", gap: 1, reason: "r" }] }), /members/);
 });
 
 test("Coordinator refuses foreign claims, invented batches, rewrites and partial worker promotion", async t => {
@@ -593,7 +603,8 @@ test("Coordinator refuses foreign claims, invented batches, rewrites and partial
     }
     await writeFile(f.manifest, JSON.stringify(queue));
     const before = await readFile(f.manifest, "utf8");
-    if (failure === "partial") await assert.rejects(verifyCardBatch({ ...f.options, batchId: "batch" }), /partially promoted/);
+    if (failure === "partial") await assert.rejects(verifyCardBatch({ ...f.options, batchId: "batch",
+      claim: { batchId: "batch", owner: "run", cards: queue.records.map(r => ({oracleId: r.oracle_id, revision: r.revision, name: r.name})) } }), /partially promoted/);
     else await assert.rejects(prepareCardBatch(f.options));
     assert.equal(await readFile(f.manifest, "utf8"), before);
     assert.ok(!f.calls.includes("claim") && !f.calls.includes("verify"));
@@ -675,7 +686,7 @@ test("Existing capability evidence returns without validation or an empty public
 });
 
 test("A promoted defect needs an installed card and reproduction; charge only linked deliveries", () => {
-  const manifest = { baseline_production: [{ name: "Old card", oracle_id: "old" }], records: waitingRecords() };
+  const manifest = { records: [...waitingRecords(), { name: "Old card", oracle_id: "old", status: "registered" }] };
   const issue = { number: 31, body: "Reproduced card: Old card\nReproduction: TestOldCard got zero targets" };
   const defects = reproducedDefects([issue, { ...issue, body: "Old card might be affected" },
     { ...issue, body: issue.body.replace("Old card", "x") }], manifest);
@@ -820,7 +831,8 @@ test("Coordinator reassesses only filled-gap blocked plan members before batchin
       if (operation === "next") return JSON.stringify({ batch: { id: "new" }, cards: cards.map(card => ({ ...card, status: "claimed", owner: "run" })) });
       return "";
     };
-    const options = { workPath, task: { id: "new", batchPlan: JSON.stringify(plan) }, corpus: "/c", owner: "run",
+    const options = { workPath, before: { corpus_sha256: "pin", batches: [], records: cards },
+      task: { id: "new", batchPlan: JSON.stringify(plan) }, corpus: "/c", owner: "run",
       planPath: path.join(workPath, ".cardwork/plan.json"), command, prerequisiteEvidence: evidence };
     if (!evidence[3285]) {
       await assert.rejects(prepareCardBatch(options), /still blocked by #3285/);

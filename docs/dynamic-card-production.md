@@ -106,12 +106,20 @@ Equivalent arguments:
 }
 ```
 
-The pinned Oracle corpus is found where the magefiles keep it:
+The pinned Oracle corpus is found in the same place as `cmd/commanderlist`:
 `COUNCIL4_ORACLE_CARDS` if set, otherwise the user cache directory's
 `council4/pinned/<sha256>.json` (on macOS
 `~/Library/Caches/council4/pinned/`), where `<sha256>` is the queue's
 `corpus_sha256`. Pass `corpusPath` only to override it; the file's hash must
 still match the queue pin.
+
+The registry, not the queue file, determines support. `cardqueue -operation
+view` joins the pinned corpus to the checked Go registrations and overlays
+pending work. The workflow compares that view before and after a unit to
+distinguish new cards from legacy replacements. Settled cards are not written
+back as a second inventory. The [Commander roster](../testdata/commander.json)
+is a format input, never a production output. Keep older interrupted runs and
+their worktrees on the workflow revision they started with.
 
 `maxTasks` is an explicit work scope, **not** an AIC or time ceiling. Set resource
 limits in the invocation/app when desired. No guessed limits are embedded.
@@ -270,7 +278,7 @@ invalid task (for example an Engine task without a `gap-<issue>` id, since
 policy 1.26.1), that unit is recorded as `claim_failed` with the reason and the
 run continues; a second rejection in a row stops the run.
 Since policy 1.29.2 the coordinator rebuilds a selector's batch plan from the
-saved queue: every record's Oracle ID and printing come from the queue card with
+live queue view: every record's Oracle ID and printing come from the queue card with
 that exact name (an exact Oracle ID match wins; ambiguous or unknown names fail
 the unit), and text after the plan's JSON object is ignored. Selector agents
 corrupted hand-copied IDs often enough to fail a third of card units.

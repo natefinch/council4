@@ -7,7 +7,7 @@ import (
 	"github.com/natefinch/council4/mtg/game"
 )
 
-// Support separates installed code, behavior evidence and compiler maintenance.
+// Support separates installed code from named behavior evidence.
 // A legacy name is not an Oracle identity, even if a corpus has one name match.
 type Support struct {
 	Key              string                  `json:"key"`
@@ -64,8 +64,8 @@ func (r *Registry) SupportFor(name string) []Support {
 	return out
 }
 
-// Inventory is a deterministic view of every production registration, not the
-// compiler's accepted set. It is intentionally explicit (and eager), unlike
+// Inventory is a deterministic view of every production registration.
+// It is intentionally explicit (and eager), unlike
 // startup registration or a deck lookup.
 func (r *Registry) Inventory() []Support {
 	names := r.All()

@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import { git, command, changes, stageReviewedTree, workspace, removeLandedWorktree, seedFromRetained, unresolvedConflicts, land, mainProtection, checkCoordinator } from "./git.mjs";
 import { observeUsage, readReceipts, summarize, writeReport, writeJSON } from "./telemetry.mjs";
-import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
+import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan, queueView } from "./queue.mjs";
 import { knownGaps, chooseWork, gapTask, batchTask, followupTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
 
 export const meta = {
@@ -89,6 +89,7 @@ Everything else about the new behavior is a follow-up, not a finding: edge cases
 export const preexistingRule = base => `Classify every defect you find. It is a finding (blocks approval) when this change causes it, or when it is behavior this unit must deliver: its target cards and the rule it implements, on the routes it changes. A defect that already exists on the unit's base commit ${base}, in behavior this unit does not claim to deliver, is pre-existing: do NOT list it as a finding. A unit's cards calling a shared Engine path does not make that path's existing defect theirs: if the same defect reproduces with an already registered card or a plain test card on ${base}, it is pre-existing. Confirm that before using it: the defective path is unchanged by \`git diff ${base}\`, or your probe fails the same way on ${base} in a temporary worktree under .cardwork. For each pre-existing defect, reuse an open issue (search the "Card Support TODO" label) or file one precise issue with labels "Card Support TODO", "To Be Triaged" and "${needsEvidenceLabel}", then list it in preexisting with the issue number, a short description and how you confirmed it predates this change. If cards already in the default registry hit the defective path, also add the label "${existingCardDefectLabel}" and name one such card in the issue. Pre-existing defects wait until a card being authored or a simulated game hits them; they never block approval; do not ask the author to fix them.`;
 
 const reviewPhases = ["review", "re_review", "integration_review", "ci_review"];
+const formatInput = file => file === "testdata/commander.json" || file === "testdata/card-preservation/corpus.json";
 
 export function checkPolicy(policy) {
   if (!policy.version || !["never", "risk", "always"].includes(policy.cardReview)) throw new Error("Invalid policy version/review policy");
@@ -186,7 +187,7 @@ export async function prepareResume(root, ref, work, signal) {
   };
 }
 
-// Same location as the magefiles' pinned corpus: COUNCIL4_ORACLE_CARDS, else
+// Same location as cmd/commanderlist: COUNCIL4_ORACLE_CARDS, else
 // <user cache>/council4/pinned/<sha256>.json (Go's os.UserCacheDir).
 export function defaultCorpusPath(sha256, env = process.env, platform = process.platform, home = os.homedir()) {
   if (env.COUNCIL4_ORACLE_CARDS) return env.COUNCIL4_ORACLE_CARDS;
@@ -260,8 +261,8 @@ async function existingCardDefects(cwd, signal, manifest) {
 }
 
 export function reproducedDefects(list, manifest) {
-  const registered = new Map([...manifest.baseline_production, ...manifest.records.filter(r =>
-    ["implemented-verified", "installed-compiled"].includes(r.status))].map(r => [r.name, r]));
+  const registered = new Map(manifest.records.filter(r =>
+    ["implemented-verified", "registered"].includes(r.status)).map(r => [r.name, r]));
   return list.flatMap(({ number, body }) => {
     const name = /^Reproduced card:[ \t]*(.+)$/mi.exec(body)?.[1].trim();
     const evidence = /^Reproduction:[ \t]*(.+)$/mi.exec(body)?.[1].trim();
@@ -455,7 +456,7 @@ export function admissions(before, after, taskType) {
   const added = after.records.filter(record => record.status === "implemented-verified" &&
     previous.get(record.oracle_id)?.status !== "implemented-verified");
   if (taskType === "engine" && added.length) throw new Error("Engine work mixed in card admissions; keep task-type accounting separate");
-  const newlySupported = added.filter(record => !["installed-compiled", "implemented-verified"].includes(previous.get(record.oracle_id)?.status));
+  const newlySupported = added.filter(record => previous.get(record.oracle_id)?.status !== "registered");
   return {
     newlySupported: newlySupported.map(record => ({ oracleId: record.oracle_id, name: record.name })),
     existingSupportVerified: added.filter(record => !newlySupported.includes(record)).map(record => ({ oracleId: record.oracle_id, name: record.name })),
@@ -744,6 +745,15 @@ export async function runProduction(ctx) {
       const unit = await ctx.step(`unit-v1-${index}`, async () => {
         const work = await ctx.step(`worktree-v1-${index}`, () => workspace(root, directory, ctx.runId, index, ctx.signal));
         ctx.phase("Selection");
+        // Capture the live baseline before applying a retained patch or
+        // claiming a batch. Keep it out of Git and the workflow journal.
+        const baseline = await ctx.step(`base-registry-v1-${index}`, async () => {
+          const file = path.join(work.path, ".cardwork", "before.json");
+          await mkdir(path.dirname(file), { recursive: true });
+          writeJSON(file, await queueView(work.path, corpus, command, ctx.signal));
+          return file;
+        });
+        const before = JSON.parse(await readFile(baseline, "utf8"));
         const resumeRef = ctx.args.resumeUnits?.[index];
         const resumed = resumeRef ? await ctx.step(`resume-v1-${index}`, async () => {
           const startedAt = new Date().toISOString();
@@ -756,7 +766,7 @@ export async function runProduction(ctx) {
         }) : null;
         const task = resumed ? resumed.task : await ctx.step(`selection-v2-${index}`, async () => {
           const startedAt = new Date().toISOString();
-          const manifest = JSON.parse(await readFile(path.join(work.path, "testdata/card-authoring/production.json"), "utf8"));
+          const manifest = before;
           const next = JSON.parse(await command(work.path, "go", ["run", "./cmd/cardqueue", "-operation", "next",
             "-owner", ctx.runId, "-corpus", corpus], ctx.signal));
           const priorUnits = await earlierUnits(root, ctx.runId);
@@ -844,7 +854,7 @@ Do not claim source review, implementation or issue completion.`,
         // unit, not the run; the next selection sees the reason.
         const claimed = task.taskType === "card"
           ? await ctx.step(`card-claim-v2-${index}`, () => tryClaim(() => prepareCardBatch({
-            workPath: work.path, task, corpus, owner: ctx.runId,
+            workPath: work.path, task, corpus, owner: ctx.runId, before,
             planPath: path.join(directory, `reviewed-batch-${index}.json`), command, signal: ctx.signal,
             prerequisiteEvidence: task.prerequisiteEvidence ?? {},
           }), ctx.signal))
@@ -936,8 +946,8 @@ Return status complete or blocked (Engine implementation may instead return alre
           }),
           snapshot: async () => ctx.step(`snapshot-v1-${index}-${snapshotIndex++}`, async () => {
             const snapshot = await changes(work.path, ctx.signal);
-            if (snapshot.files.some(file => file.startsWith(".github/extensions/") || file.startsWith(".github/workflows/"))) {
-              throw new Error("Production agent changed workflow/CI control code; use a separately reviewed setup change");
+            if (snapshot.files.some(file => formatInput(file) || file.startsWith(".github/extensions/") || file.startsWith(".github/workflows/"))) {
+              throw new Error("Production agent changed format inputs or workflow controls; use a separately reviewed setup change");
             }
             return snapshot;
           }),
@@ -946,7 +956,7 @@ Return status complete or blocked (Engine implementation may instead return alre
             const startedAt = new Date().toISOString();
             let result;
             try {
-              if (claim) await verifyCardBatch({ workPath: work.path, batchId: claim.batchId,
+              if (claim) await verifyCardBatch({ workPath: work.path, batchId: claim.batchId, claim,
                 corpus, owner: ctx.runId, command, signal: ctx.signal, blocked: blockedCards });
               await git(work.path, ["diff", "--check"], ctx.signal);
               const output = await command(work.path, "go", ["test", ...validationPackages, "-count=1"], ctx.signal);
@@ -981,9 +991,11 @@ Return approve when no finding blocks; otherwise changes_needed with actionable 
           publish: async snapshot => {
             return ctx.step(`prepared-v1-${index}`, async () => {
               if ((await changes(work.path, ctx.signal)).digest !== snapshot.digest) throw new Error("Submission changed after review");
-              const before = JSON.parse(await git(work.path, ["show", `${work.base}:testdata/card-authoring/production.json`], ctx.signal));
-              const after = JSON.parse(await readFile(path.join(work.path, "testdata/card-authoring/production.json"), "utf8"));
+              const after = await queueView(work.path, corpus, command, ctx.signal);
               const delivered = admissions(before, after, task.taskType);
+              if (claim && delivered.newlySupported.some(c => !claim.cards.some(member => member.oracleId === c.oracleId))) {
+                throw new Error("Card production added an identity outside its claim");
+              }
               if (task.taskType === "card" && !delivered.newlySupported.length) {
                 throw new Error("Card production completed without any newly verified admission; do not count migrations or drafts as new support");
               }
@@ -1060,8 +1072,8 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
                   workSchema);
                   if (fixed?.status !== "complete" || !fixed.evidence?.length) throw new Error("CI repair incomplete");
                   assertCardBoundary(task, (await changes(work.path, ctx.signal)).files);
-                  if ((await changes(work.path, ctx.signal)).files.some(file => file.startsWith(".github/"))) throw new Error("CI fixer changed workflow controls");
-                  if (claim) await verifyCardBatch({ workPath: work.path, batchId: claim.batchId,
+                  if ((await changes(work.path, ctx.signal)).files.some(file => formatInput(file) || file.startsWith(".github/"))) throw new Error("CI fixer changed format inputs or workflow controls");
+                  if (claim) await verifyCardBatch({ workPath: work.path, batchId: claim.batchId, claim,
                     corpus, owner: ctx.runId, command, signal: ctx.signal, blocked: blockedCards });
                   await landingValidation({ round: feedback.round, head: feedback.head, repair: true });
                   await landingReview("ci_review", feedback.round, feedback);

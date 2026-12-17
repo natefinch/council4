@@ -66,10 +66,9 @@ versioned resolving bodies in `game.Mode.Program` and the shared
 `mtg/cardprogram` catalog/context. `rules.CardImplementation.ResolveSpell` remains
 the narrow legacy compatibility route.
 Step 02 (#3270) originally supplied pinned compiler/registry preservation.
-That fingerprint/corpus workflow is retired; its retained data is historical
-evidence, not a completion gate. Step 12 (#3278) supplies mixed support reporting.
-Existing compiler reports measure recognition, not all deployed or
-behavior-verified cards.
+That workflow and the mixed support snapshots from Step 12 (#3278) are
+retired. Query the [default registry](../../README.md#card-support) for
+installed support and the Commander roster for format membership.
 
 Keep generated definitions, behavioral tests, merged improvements and unmerged
 work. The compiler has been removed without regenerating the installed corpus.

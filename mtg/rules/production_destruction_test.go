@@ -15,7 +15,7 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-// Pinned identities/revisions and current rulings: testdata/card-authoring/production.json.
+// Original rulings and rules sources: testdata/card-authoring/source-reviews.json.
 // CR effective 2026-09-25: 400.7, 601.2c, 608.2b, 614/616, 701.8/19, 702.12.
 type productionDestructionCase struct {
 	entry      cardset.Entry
