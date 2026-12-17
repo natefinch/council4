@@ -2989,6 +2989,27 @@
     "oracle_text_sha256": "2fdc036d01c447f59200422b338ea773eed9f8dc7bf87dddacabe7b733708680",
     "revision": "a3fc3501-e7bd-4589-98c5-4476258842ea",
     "rulings_uri": "https://api.scryfall.com/cards/a3fc3501-e7bd-4589-98c5-4476258842ea/rulings"
+   },
+   {
+    "name": "Stratadon",
+    "oracle_id": "3b78b672-7773-44c6-9a21-f89c058966ff",
+    "oracle_text_sha256": "2158fa6462ba4c901e323896c3a3682ed6facc34f5565f157a4e41693468ed9c",
+    "revision": "324bc757-9942-4862-b691-5af42e07f682",
+    "rulings_uri": "https://api.scryfall.com/cards/324bc757-9942-4862-b691-5af42e07f682/rulings"
+   },
+   {
+    "name": "Yavimaya Sojourner",
+    "oracle_id": "b3e9917e-1bcf-4e8e-9550-7f5897dcb433",
+    "oracle_text_sha256": "d3dea85f921762e76bd984929cdabd231b7f3b0e5a8066ff07cf95cd0fa92212",
+    "revision": "c7fdb424-4d2c-437e-b2a2-8bc56c028338",
+    "rulings_uri": "https://api.scryfall.com/cards/c7fdb424-4d2c-437e-b2a2-8bc56c028338/rulings"
+   },
+   {
+    "name": "Leyline Binding",
+    "oracle_id": "b49642f6-20bd-468d-9dac-e578f9ac3091",
+    "oracle_text_sha256": "efcd08f7ea1f3e336af7601d313d9669a12206cb283b972f4909024a04340da8",
+    "revision": "3c3ac3dd-35db-447f-8674-37b4680a1ef7",
+    "rulings_uri": "https://api.scryfall.com/cards/3c3ac3dd-35db-447f-8674-37b4680a1ef7/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11775,6 +11796,21 @@
     "game.RuleEffectSuppressCreatureEnteringTriggers"
    ],
    "review": "Selection-only capability review: mtg/cards/authored/torpor_orb.go, mtg/game/cost_modifier.go, and mtg/rules/torpor_orb_test.go show the existing declaration and Engine scenario. Primary-source and Comprehensive Rules review for the selected printings remains for the card author; not performed here."
+  },
+  {
+   "id": "domain-cost-reduction-20261216",
+   "family": "domain-basic-land-type-cost-reduction",
+   "oracle_ids": [
+    "3b78b672-7773-44c6-9a21-f89c058966ff",
+    "b3e9917e-1bcf-4e8e-9550-7f5897dcb433",
+    "b49642f6-20bd-468d-9dac-e578f9ac3091"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "CostModifier.DynamicReduction",
+    "DynamicAmountControllerBasicLandTypeCount"
+   ],
+   "review": "Capability-fit references: mtg/game/dynamic_amount.go (DynamicAmountControllerBasicLandTypeCount); mtg/game/cost_modifier.go (DynamicReduction); mtg/rules/effects_dynamic_amount_test.go (TestDynamicEffectAmountFormulasResolveSemantically); mtg/rules/source_spell_cost_test.go (TestSourceSpellDynamicCostReductionGreatestPower). Card-specific Oracle and rules source review remains for the author."
   }
  ],
  "records": [
@@ -106817,8 +106853,10 @@
    "oracle_id": "3b78b672-7773-44c6-9a21-f89c058966ff",
    "revision": "324bc757-9942-4862-b691-5af42e07f682",
    "name": "Stratadon",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "domain-basic-land-type-cost-reduction",
+   "batch": "domain-cost-reduction-20261216",
+   "evidence": "mtg/rules/stratadon_test.go: TestStratadonCostsLessForDomainAndTramples"
   },
   {
    "oracle_id": "3b78f940-f840-4d4d-a09b-147202963367",
@@ -209706,8 +209744,10 @@
    "oracle_id": "b3e9917e-1bcf-4e8e-9550-7f5897dcb433",
    "revision": "c7fdb424-4d2c-437e-b2a2-8bc56c028338",
    "name": "Yavimaya Sojourner",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "domain-basic-land-type-cost-reduction",
+   "batch": "domain-cost-reduction-20261216",
+   "evidence": "mtg/rules/yavimaya_sojourner_test.go: TestYavimayaSojournerUsesDomainReductionWithoutReducingGreen"
   },
   {
    "oracle_id": "b3e9ae89-3507-4429-ab37-7175f4db4710",
@@ -210299,8 +210339,10 @@
    "oracle_id": "b49642f6-20bd-468d-9dac-e578f9ac3091",
    "revision": "3c3ac3dd-35db-447f-8674-37b4680a1ef7",
    "name": "Leyline Binding",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "domain-basic-land-type-cost-reduction",
+   "batch": "domain-cost-reduction-20261216",
+   "evidence": "mtg/rules/leyline_binding_test.go: TestLeylineBindingFlashesInReducesByDomainAndExilesUntilLeaves"
   },
   {
    "oracle_id": "b4971aa3-32d1-4bc7-8133-ed67763d2dc6",
