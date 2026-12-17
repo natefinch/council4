@@ -600,6 +600,10 @@ type Event struct {
 	// TriggeredAbilitiesCaptured distinguishes an event whose battlefield
 	// triggers were checked at event time, including when none matched.
 	TriggeredAbilitiesCaptured bool
+	// CreatureEntryTriggersSuppressed records that the arrival could not cause
+	// abilities to trigger. The same zone change may still cause departure
+	// triggers. Delayed triggers use this decision rather than rechecking at priority.
+	CreatureEntryTriggersSuppressed bool
 	// Exact event-card sources may be captured while the battlefield scan is deferred.
 	TriggeredAbilities []EventTriggeredAbility
 

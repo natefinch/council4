@@ -260,6 +260,15 @@ Rules helpers append `game.Event` values to `game.Game.Events` as mutations happ
 
 Event data types live in `mtg/game` because card definitions and trigger patterns need to reference the same vocabulary. Emission and later consumers live here in `mtg/rules`.
 
+`game.RuleEffectSuppressCreatureEnteringTriggers` is a static declaration that
+prevents abilities from triggering on a creature's arrival, regardless of
+controller. It checks post-entry types and active effects, including simultaneous
+entrants. The entry is still recorded, and its replacements and as-enters
+choices still apply. A zone change can still trigger abilities that watch for
+cards leaving a graveyard rather than for permanents entering the battlefield.
+Use `game.RuleEffectSuppressOpponentEnteringTriggers` for
+the distinct restriction on opponents' triggers from any permanent entering.
+
 After state-based actions are checked in the priority loop, the engine consumes unprocessed events from `Game.TriggerEventCursor`, detects matching triggered abilities on battlefield permanents, chooses legal targets through the choice protocol when an agent can answer and deterministic fallback otherwise, and puts those abilities on the stack in APNAP order. Subject-controller and cause-controller filters are matched independently, including for targeted-object events. When one player controls multiple simultaneous triggers, that player can choose their relative order; fallback preserves detection order. Optional triggered abilities still go on the stack and ask the controller whether to apply their effects as they resolve.
 
 ## Legal actions

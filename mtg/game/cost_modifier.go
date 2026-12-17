@@ -804,6 +804,10 @@ const (
 	// limit on blocking attackers (Palace Guard). Other blocking restrictions
 	// and requirements still apply (CR 509.1a–c).
 	RuleEffectCanBlockAnyNumber
+	// RuleEffectSuppressCreatureEnteringTriggers prevents creatures entering
+	// from causing abilities to trigger (Torpor Orb). It checks the entering
+	// permanent's post-entry types and applies regardless of controller.
+	RuleEffectSuppressCreatureEnteringTriggers
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -885,7 +889,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectCastSpellsFromGraveyardWithSneak,
 		RuleEffectMustBlock,
 		RuleEffectAssignNoCombatDamage,
-		RuleEffectCanBlockAnyNumber:
+		RuleEffectCanBlockAnyNumber,
+		RuleEffectSuppressCreatureEnteringTriggers:
 		return true
 	default:
 		return false

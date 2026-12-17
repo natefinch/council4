@@ -650,7 +650,8 @@ func matchEventDelayedTriggerEvents(g *game.Game, trigger *game.DelayedTrigger, 
 				events[i].PermanentID != trigger.BoundDyingObjectID) {
 			continue
 		}
-		if triggerMatchesEventForController(g, source, trigger.Controller, &pattern, events[i]) {
+		if triggerMatchesEventForController(g, source, trigger.Controller, &pattern, events[i]) &&
+			(!creatureEntryTriggersSuppressed(g, &events[i]) || triggerObservesGraveyardDeparture(&pattern, &events[i])) {
 			matched = append(matched, events[i])
 		}
 	}
