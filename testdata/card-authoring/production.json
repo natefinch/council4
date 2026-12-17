@@ -3010,6 +3010,27 @@
     "oracle_text_sha256": "efcd08f7ea1f3e336af7601d313d9669a12206cb283b972f4909024a04340da8",
     "revision": "3c3ac3dd-35db-447f-8674-37b4680a1ef7",
     "rulings_uri": "https://api.scryfall.com/cards/3c3ac3dd-35db-447f-8674-37b4680a1ef7/rulings"
+   },
+   {
+    "name": "Controlled Instincts",
+    "oracle_id": "7d56d2e2-e83b-4505-af8e-1fd207e161af",
+    "oracle_text_sha256": "e89490027363938ad7badc7fcc415cdf7d7c9d647bf4708031535cd24d152cd4",
+    "revision": "b04e58e8-cb01-49b0-89b7-26536eb44e97",
+    "rulings_uri": "https://api.scryfall.com/cards/b04e58e8-cb01-49b0-89b7-26536eb44e97/rulings"
+   },
+   {
+    "name": "Encase in Ice",
+    "oracle_id": "a61277d6-a27d-45d1-ba2a-7afe1b8f5ce1",
+    "oracle_text_sha256": "07590b8f37079befe3638ef4dbf33e8f0d93d23052e0ff01aa5afff1d2e443fd",
+    "revision": "bcad5bd9-3236-48d4-920f-c3ed12d5f329",
+    "rulings_uri": "https://api.scryfall.com/cards/bcad5bd9-3236-48d4-920f-c3ed12d5f329/rulings"
+   },
+   {
+    "name": "Mind Harness",
+    "oracle_id": "bba30360-c54a-4906-8b2e-84bb1209c43d",
+    "oracle_text_sha256": "326b41c2c98ca070c76506a1d480c04d1360fef236d26382983370bd5ebaf731",
+    "revision": "5bf17780-801d-4ab8-91f4-a803ede51395",
+    "rulings_uri": "https://api.scryfall.com/cards/5bf17780-801d-4ab8-91f4-a803ede51395/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11811,6 +11832,25 @@
     "DynamicAmountControllerBasicLandTypeCount"
    ],
    "review": "Capability-fit references: mtg/game/dynamic_amount.go (DynamicAmountControllerBasicLandTypeCount); mtg/game/cost_modifier.go (DynamicReduction); mtg/rules/effects_dynamic_amount_test.go (TestDynamicEffectAmountFormulasResolveSemantically); mtg/rules/source_spell_cost_test.go (TestSourceSpellDynamicCostReductionGreatestPower). Card-specific Oracle and rules source review remains for the author."
+  },
+  {
+   "id": "red-green-aura-family-20261216",
+   "family": "enchant-red-or-green-creature",
+   "oracle_ids": [
+    "7d56d2e2-e83b-4505-af8e-1fd207e161af",
+    "a61277d6-a27d-45d1-ba2a-7afe1b8f5ce1",
+    "bba30360-c54a-4906-8b2e-84bb1209c43d"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Aura enchant target declarations and Engine attachment lifecycle",
+    "game.RuleEffectDoesntUntap on an attached Aura",
+    "game.Tap with a permanent target reference",
+    "game.FlashStaticBody",
+    "game.CumulativeUpkeepTriggeredAbility",
+    "Existing Control Magic Aura control-layer behavior"
+   ],
+   "review": "Capability-fit packet: mtg/cards/authored/containment_membrane.go and mtg/rules/static_doesnt_untap_test.go demonstrate attached-Aura untap restriction; mtg/rules/aura_effect_entry_test.go covers Aura attachment; mtg/rules/control_magic_source_control_test.go covers Aura control behavior; mtg/game/mechanic_template.go provides EnchantStaticAbility and CumulativeUpkeepTriggeredAbility; mtg/game/ability.go provides FlashStaticBody; authored card examples use game.Tap. Selection only: source and rules review remains for the card author."
   }
  ],
  "records": [
@@ -163485,8 +163525,10 @@
    "oracle_id": "7d56d2e2-e83b-4505-af8e-1fd207e161af",
    "revision": "b04e58e8-cb01-49b0-89b7-26536eb44e97",
    "name": "Controlled Instincts",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "enchant-red-or-green-creature",
+   "batch": "red-green-aura-family-20261216",
+   "evidence": "mtg/rules/controlled_instincts_test.go: TestControlledInstinctsAttachesAndStopsUntap"
   },
   {
    "oracle_id": "7d58b478-a64b-46e9-b62a-08c6c1ca7c13",
@@ -197994,8 +198036,10 @@
    "oracle_id": "a61277d6-a27d-45d1-ba2a-7afe1b8f5ce1",
    "revision": "bcad5bd9-3236-48d4-920f-c3ed12d5f329",
    "name": "Encase in Ice",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "enchant-red-or-green-creature",
+   "batch": "red-green-aura-family-20261216",
+   "evidence": "mtg/rules/encase_in_ice_test.go: TestEncaseInIceFlashesInAndTapsEnchantedCreature"
   },
   {
    "oracle_id": "a613b00e-d6e8-4470-a7dc-5eab5e48dce0",
@@ -215984,8 +216028,10 @@
    "oracle_id": "bba30360-c54a-4906-8b2e-84bb1209c43d",
    "revision": "5bf17780-801d-4ab8-91f4-a803ede51395",
    "name": "Mind Harness",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "enchant-red-or-green-creature",
+   "batch": "red-green-aura-family-20261216",
+   "evidence": "mtg/rules/mind_harness_test.go: TestMindHarnessControlsEnchantedCreatureAndPaysCumulativeUpkeep"
   },
   {
    "oracle_id": "bba44fad-b3ca-4892-b7d1-2d03478062af",
