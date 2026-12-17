@@ -3080,6 +3080,13 @@
     "oracle_text_sha256": "d62c2de06007e4d58d9de44445cb7dfbe3a0f85a0ba965c7b190414eb6e2432f",
     "revision": "a864375f-99c3-4c68-9440-bc25ff6d0dc0",
     "rulings_uri": "https://api.scryfall.com/cards/a864375f-99c3-4c68-9440-bc25ff6d0dc0/rulings"
+   },
+   {
+    "name": "Gift of Paradise",
+    "oracle_id": "43a86d36-9653-4498-a533-8b30b919cdbf",
+    "oracle_text_sha256": "0fca80e88aacc7a9d08b11f25efbdf1007d564e63963807cf1c10f0f379ee702",
+    "revision": "48273e83-139a-43a4-9bb8-171d3620da60",
+    "rulings_uri": "https://api.scryfall.com/cards/48273e83-139a-43a4-9bb8-171d3620da60/rulings"
    }
   ],
   "comprehensive_rules": [
@@ -11944,6 +11951,18 @@
     "EnchantKeyword and shared Aura casting/attachment"
    ],
    "review": "Capability fit only: mtg/cards/authored/keyword_change_cards.go:newShortCircuit and mtg/rules/keyword_change_cards_test.go:TestShortCircuitEnchantsArtifactsAndCreaturesConditionally demonstrate attached-permanent conditions; mtg/cards/authored/dragon_fangs.go and mtg/rules/continuous_test.go:TestStaticCharacteristicGrantsOnAttachedObject demonstrate attached-object continuous effects. No Oracle/source/rules review performed; assigned author must do that."
+  },
+  {
+   "id": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-16",
+   "family": "card-followup",
+   "oracle_ids": [
+    "43a86d36-9653-4498-a533-8b30b919cdbf"
+   ],
+   "prerequisites": [],
+   "operations": [
+    "Expected Gift of Paradise to grant its enchanted land “{T}: Add two mana of any one color.” Actual: ValidateCardDef rejects that granted ability, preventing checked admission; card remains unregistered."
+   ],
+   "review": "Card Gift of Paradise, checked Engine result for #4199 on 3ea03bf2171cd1f0c5847e7533cd077f1f515750: Checked admission now accepts LayerAbility grants of “{T}: Add two mana of any one color.” Runtime behavior and card registrations are unchanged.\nOn current main, `go test ./mtg/rules -run '^TestGiftOfParadiseTwoManaGrant.*Probe$' -count=1 -v` reproduced the AddAbilities rejection; the payment probe passed.\n`go test -ldflags='-s -w' ./mtg/rules -run '^(TestAttachedLandGrantedTwoManaOfAnyOneColor|TestGiftOfParadiseTwoManaGrant.*Probe|TestGranted.*ManaAbility.*|TestRemovalAuraSetsTypeColorlessAndGrantsMana)$' -count=1 -v` passed. Manual activation produced {U}{U}; automatic payment paid {R}{R} but could not split colors.\n`go test ./mtg/game ./mtg/rules/payment -count=1` and `git diff --check` passed."
   }
  ],
  "records": [
@@ -114266,8 +114285,10 @@
    "oracle_id": "43a86d36-9653-4498-a533-8b30b919cdbf",
    "revision": "48273e83-139a-43a4-9bb8-171d3620da60",
    "name": "Gift of Paradise",
-   "status": "unclaimed",
-   "family": "unreviewed/normal"
+   "status": "implemented-verified",
+   "family": "card-followup",
+   "batch": "resume-064518a7-532b-471b-bf4f-812a662c8cfc-16",
+   "evidence": "mtg/rules/gift_of_paradise_test.go: TestGiftOfParadiseCastsAndEnchantsLandForLifeAndMana"
   },
   {
    "oracle_id": "43abfce5-b1dd-4784-bb91-d57b2c28f6a6",
