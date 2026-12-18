@@ -808,6 +808,10 @@ const (
 	// from causing abilities to trigger (Torpor Orb). It checks the entering
 	// permanent's post-entry types and applies regardless of controller.
 	RuleEffectSuppressCreatureEnteringTriggers
+	// RuleEffectCantBeBlockedWhileDefenderControlsArtifact checks the affected
+	// attacker's defending player at blocker declaration (CR 508.5, 509.1b).
+	// This is not landwalk and does not change an already declared block.
+	RuleEffectCantBeBlockedWhileDefenderControlsArtifact
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -890,7 +894,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectMustBlock,
 		RuleEffectAssignNoCombatDamage,
 		RuleEffectCanBlockAnyNumber,
-		RuleEffectSuppressCreatureEnteringTriggers:
+		RuleEffectSuppressCreatureEnteringTriggers,
+		RuleEffectCantBeBlockedWhileDefenderControlsArtifact:
 		return true
 	default:
 		return false

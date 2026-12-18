@@ -1001,7 +1001,28 @@ func ruleEffectProhibitsBeingBlocked(g *game.Game, attacker *game.Permanent) boo
 	effects := activeRuleEffects(g)
 	for i := range effects {
 		effect := &effects[i]
-		if effect.Kind == game.RuleEffectCantBeBlocked && ruleEffectMatchesPermanent(g, effect, attacker) {
+		if effect.Kind != game.RuleEffectCantBeBlocked && effect.Kind != game.RuleEffectCantBeBlockedWhileDefenderControlsArtifact {
+			continue
+		}
+		if !ruleEffectMatchesPermanent(g, effect, attacker) {
+			continue
+		}
+		if effect.Kind == game.RuleEffectCantBeBlocked || defendingPlayerControlsArtifact(g, attacker) {
+			return true
+		}
+	}
+	return false
+}
+
+func defendingPlayerControlsArtifact(g *game.Game, attacker *game.Permanent) bool {
+	attack, ok := attackDeclarationForAttacker(g, attacker.ObjectID)
+	if !ok {
+		return false
+	}
+	for _, permanent := range g.Battlefield {
+		if activeBattlefieldPermanent(permanent) &&
+			effectiveController(g, permanent) == attack.Target.Player &&
+			permanentHasType(g, permanent, types.Artifact) {
 			return true
 		}
 	}
