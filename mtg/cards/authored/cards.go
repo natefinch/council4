@@ -136,6 +136,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ParadoxShaperOmitVariables)
 	entries = append(entries, Stratadon, YavimayaSojourner, LeylineBinding)
 	entries = append(entries, LastChance, WarriorsOath, FinalFortune)
+	entries = append(entries, StrangeInversion)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}
