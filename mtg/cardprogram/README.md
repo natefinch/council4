@@ -251,6 +251,13 @@ card is added only after its entire behavior and relevant scenarios are complete
 - `View().TargetCards()` mints exact invocation-local handles for the still-legal
   announced cards in public graveyards or face-up exile. Illegal targets and
   departed incarnations are omitted; hidden-zone cards are not disclosed.
+- `CastRevealedCardsForFree(player, candidates)` lets a player cast any number of
+  their own library cards from exact `Execute(game.Reveal)` handles that you pass
+  in. Filter those handles to match the effect (for ripple, matching the spell's
+  name). The player chooses each next card or stops; the Engine handles targets,
+  costs and restrictions without giving priority. Pass the original reveal list
+  to `MoveCards` with `Destination: zone.Library` and `LibraryBottom: true` to
+  order the uncast cards on the bottom.
 - `MoveCards(placements...)` assigns search/target/revealed handles to hand/graveyard/exile in one
   simultaneous placement, applying zone replacements before committing the moves.
   After replacements, each owner orders their actual simultaneous graveyard

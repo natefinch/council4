@@ -346,6 +346,12 @@ type Context interface {
 	Exchange(game.ObjectReference, game.ObjectReference) (Exchange, error)
 	Search(game.Search) (SearchResult, error)
 	MoveCards(...CardPlacement) ([]FoundCard, error)
+	// CastRevealedCardsForFree lets the player cast any number of the supplied
+	// Execute(Reveal) handles still in their library, one at a time in their
+	// chosen order, without paying their mana costs or receiving priority
+	// (CR 608.2g). Pass only the cards the effect permits. MoveCards can still
+	// take the original revealed list: cards that were cast are skipped.
+	CastRevealedCardsForFree(game.PlayerReference, []FoundCard) error
 	// ControlNextTurn schedules control using captured identities, not agents.
 	ControlNextTurn(game.PlayerReference) (bool, error)
 	// Clash makes the source's controller clash with an opponent (CR 701.30).

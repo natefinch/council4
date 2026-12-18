@@ -17,14 +17,21 @@ type freeCastOption struct {
 }
 
 func (e *Engine) freeCastOptionsForCard(g *game.Game, playerID game.PlayerID, card *game.CardInstance, fromZone zone.Type, selection game.Selection, maxManaValue opt.V[int]) []freeCastOption {
-	return e.freeCastSpellOptions(g, playerID, card, fromZone, selection, maxManaValue, freeCastSpell{})
+	return e.freeCastSpellOptions(g, playerID, card, fromZone, selection, maxManaValue, freeCastSpell{}, nil)
 }
 
 // Only faces are selected before CR 601.2a. Modes, additional costs and targets
 // are announced on the stack, using completion-preserving shared choices.
-func (e *Engine) freeCastSpellOptions(g *game.Game, playerID game.PlayerID, card *game.CardInstance, fromZone zone.Type, selection game.Selection, maxManaValue opt.V[int], spell freeCastSpell) []freeCastOption {
+func (e *Engine) freeCastSpellOptions(g *game.Game, playerID game.PlayerID, card *game.CardInstance, fromZone zone.Type, selection game.Selection, maxManaValue opt.V[int], spell freeCastSpell, holder *game.Player) []freeCastOption {
 	if card == nil || card.Def == nil || castFromZoneProhibited(g, playerID, fromZone) {
 		return nil
+	}
+	if holder == nil {
+		holder, _ = playerHoldingCastSource(g, card.ID, fromZone)
+	}
+	source := playerID
+	if holder != nil {
+		source = holder.ID
 	}
 	var options []freeCastOption
 	for _, face := range freeCastSpellFaces(playerID, card, fromZone, spell) {
@@ -37,11 +44,6 @@ func (e *Engine) freeCastSpellOptions(g *game.Game, playerID game.PlayerID, card
 			SourceZone: fromZone, Face: face, Copy: spell.copyCard, Casting: true}
 		if spell.copyCard {
 			object.SourceTokenDef = copyCardDef(card.Def)
-		}
-		holder, _ := playerHoldingCastSource(g, card.ID, fromZone)
-		source := playerID
-		if holder != nil {
-			source = holder.ID
 		}
 		view := priorityCastView(g, object, source)
 		if len(e.resolutionSpellChoices(view, cast, freeCastCostRequest(playerID, def, spell.costCast(cast)), true)) > 0 {
@@ -224,12 +226,19 @@ func (e *Engine) chooseAndCastFreeSpell(g *game.Game, sourcePlayer *game.Player,
 	if !ok {
 		return false
 	}
-	options := e.freeCastSpellOptions(g, controllerID, card, fromZone, selection, maxManaValue, spell)
+	options := e.freeCastSpellOptions(g, controllerID, card, fromZone, selection, maxManaValue, spell, sourcePlayer)
+	return e.chooseAndCastFreeSpellOption(g, sourcePlayer, controllerID, card, fromZone, options, spell, mayDecline, agents, log)
+}
+
+// chooseAndCastFreeSpellOption consumes options for a source the caller has
+// already authorized: normally the library top, or an exact revealed card.
+func (e *Engine) chooseAndCastFreeSpellOption(g *game.Game, sourcePlayer *game.Player, controllerID game.PlayerID, card *game.CardInstance, fromZone zone.Type, options []freeCastOption, spell freeCastSpell, mayDecline bool, agents [game.NumPlayers]PlayerAgent, log *TurnLog) bool {
 	if len(options) == 0 {
 		return false
 	}
 	index := 0
 	if len(options) > 1 || mayDecline {
+		var ok bool
 		index, ok = e.chooseFreeCastOption(g, controllerID, card, fromZone, options, mayDecline, agents, log)
 		if !ok {
 			return false

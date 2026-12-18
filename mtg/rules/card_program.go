@@ -168,19 +168,21 @@ func (e *Engine) resolveProgram(g *game.Game, obj *game.StackObject, mode game.M
 }
 
 type programContext struct {
-	engine       *Engine
-	game         *game.Game
-	obj          *game.StackObject
-	agents       [game.NumPlayers]PlayerAgent
-	log          *TurnLog
-	active       bool
-	source       cardprogram.Source
-	targets      []game.Target
-	specs        []game.TargetSpec
-	found        map[game.ObjectID]game.ZoneCardSnapshot
-	foundZones   map[game.ObjectID]zone.Type
-	libraryEpoch map[game.ObjectID]uint64
-	keptReveals  []*keptHandReveal
+	engine  *Engine
+	game    *game.Game
+	obj     *game.StackObject
+	agents  [game.NumPlayers]PlayerAgent
+	log     *TurnLog
+	active  bool
+	source  cardprogram.Source
+	targets []game.Target
+	specs   []game.TargetSpec
+
+	found           map[game.ObjectID]game.ZoneCardSnapshot
+	foundZones      map[game.ObjectID]zone.Type
+	libraryEpoch    map[game.ObjectID]uint64
+	revealedLibrary map[game.ObjectID]bool
+	keptReveals     []*keptHandReveal
 }
 
 func (c *programContext) View() cardprogram.View { return c }
@@ -245,6 +247,10 @@ func (c *programContext) Execute(primitive game.Primitive) (cardprogram.Outcome,
 				card, available := c.game.GetCardInstance(identity.CardID)
 				if available && card.ZoneVersion == identity.ZoneVersion && c.game.Players[card.Owner].Library.Contains(card.ID) {
 					outcome.Cards = append(outcome.Cards, c.mintFoundCard(card, zone.Library))
+					if c.revealedLibrary == nil {
+						c.revealedLibrary = make(map[game.ObjectID]bool)
+					}
+					c.revealedLibrary[card.ID] = true
 				}
 			}
 		}

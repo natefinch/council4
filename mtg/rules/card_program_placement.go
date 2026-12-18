@@ -110,6 +110,7 @@ func (c *programContext) putFoundCardsOnLibraryBottom(placements []cardprogram.C
 		for _, handle := range byOwner[owner] {
 			if library.Remove(handle.Identity.CardID) {
 				library.AddToBottom(handle.Identity.CardID)
+				delete(c.revealedLibrary, handle.Identity.CardID)
 				moved = append(moved, handle)
 			}
 		}
