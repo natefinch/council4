@@ -234,6 +234,8 @@ func dynamicAmountValueBeforeLayerWithGroupMember(g *game.Game, obj opt.V[*game.
 		}
 	case game.DynamicAmountOpponentsDamageTakenThisTurn:
 		amount = opponentsDamageTakenThisTurn(g, controller)
+	case game.DynamicAmountCreaturesAttackedThisTurn:
+		amount = eventsThisTurnWindow(g).distinctDeclaredAttackers()
 	case game.DynamicAmountCardsNamedSourceInGraveyards:
 		amount = countCardsNamedSourceInAllGraveyards(g, obj.Val)
 	case game.DynamicAmountCardsNamedSourceInControllerGraveyard:

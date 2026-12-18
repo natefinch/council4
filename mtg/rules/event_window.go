@@ -140,3 +140,16 @@ func (w eventWindow) distinctBatches(match eventPredicate) int {
 	}
 	return batches
 }
+
+// distinctDeclaredAttackers uses the declared creature's object ID, not its
+// card ID or its current battlefield state. Attacking in an extra combat does
+// not count the same object again, but attacking after reentering does.
+func (w eventWindow) distinctDeclaredAttackers() int {
+	seen := make(map[id.ID]struct{})
+	for i := range w {
+		if w[i].Kind == game.EventAttackerDeclared && w[i].PermanentID != 0 {
+			seen[w[i].PermanentID] = struct{}{}
+		}
+	}
+	return len(seen)
+}

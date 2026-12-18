@@ -233,7 +233,8 @@ func LinkedObjectsGroup(key LinkedKey) GroupReference {
 }
 
 // AttackedThisTurnGroup matches surviving battlefield permanents whose current
-// object identity was declared as an attacker earlier this turn.
+// object identity was declared as an attacker earlier this turn. To count all
+// declared attackers for a spell cost, use DynamicAmountCreaturesAttackedThisTurn.
 func AttackedThisTurnGroup(selection Selection) GroupReference {
 	return GroupReference{domain: GroupDomainAttackedThisTurn, selection: selection}
 }

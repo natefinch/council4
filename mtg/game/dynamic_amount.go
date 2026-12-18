@@ -373,6 +373,12 @@ const (
 	// context controller's opponents this turn, regardless of source or whether
 	// the damage caused life loss (CR 702.54b). It does not require a spell.
 	DynamicAmountOpponentsDamageTakenThisTurn
+	// DynamicAmountCreaturesAttackedThisTurn counts distinct creature objects
+	// declared as attackers this turn, including those that left the battlefield.
+	// Creatures put onto the battlefield attacking do not count (CR 508.4).
+	// Use it in a spell's DynamicReduction, not AttackedThisTurnGroup, which
+	// can only find surviving battlefield objects.
+	DynamicAmountCreaturesAttackedThisTurn
 )
 
 // DynamicAmount describes an effect amount determined as the effect resolves
