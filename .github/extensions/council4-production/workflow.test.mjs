@@ -2107,10 +2107,9 @@ test("The selector chooses short keys and the coordinator rebuilds exact reviewe
   assert.deepEqual(packet.secondary, []);
   assert.equal(selectorPacket({ ...candidateView, candidates: [] }, 4).secondary[0].members[0].key, "m4");
   assert.ok(!JSON.stringify(packet).includes('"ra"'), "packets carry keys, not identities");
-  const selected = { keys: ["m2", "m3"], names: ["Outside"], family: "Backup cards!", operations: ["backup"], rationale: "fit" };
+  const selected = { keys: ["m2", "m3"], family: "Backup cards!", operations: ["backup"], rationale: "fit" };
   const plan = planFromSelection({ selected, view: candidateView, manifest: candidateQueue, id: "select-1", limit: 4 });
-  assert.deepEqual(plan.records, [{ oracle_id: "b", revision: "rb", name: "Beta" }, { oracle_id: "d", revision: "rd", name: "Desert" },
-    { oracle_id: "o", revision: "ro", name: "Outside" }]);
+  assert.deepEqual(plan.records, [{ oracle_id: "b", revision: "rb", name: "Beta" }, { oracle_id: "d", revision: "rd", name: "Desert" }]);
   assert.equal(plan.batches[0].family, "Backup-cards-");
   assert.match(plan.batches[0].review, /not a rules read/);
   const reject = (change, pattern, manifest = candidateQueue, extra = {}) => assert.throws(() =>
@@ -2118,12 +2117,28 @@ test("The selector chooses short keys and the coordinator rebuilds exact reviewe
   reject({ keys: ["m9"] }, /Unknown candidate key/);
   reject({ keys: ["m4"] }, /Unknown candidate key/);
   reject({ keys: ["m1", "m1"] }, /twice/);
-  reject({ keys: ["m1", "m2", "m3"], names: ["Outside", "Tolaria"] }, /limit/);
-  reject({ keys: [], names: ["Tolaria"] }, /not an unbatched/);
+  reject({ keys: ["m1", "m2", "m3"] }, /limit/, candidateQueue, { limit: 2 });
+  reject({ keys: [], names: ["Alpha"] }, /offered member keys/);
+  reject({ keys: ["m1"], names: ["Outside"] }, /do not match/);
+  reject({ keys: ["m1", "m2"], names: ["Alpha"] }, /do not match/);
+  reject({ keys: ["m1"], names: ["Alpha", "Outside"] }, /do not match/);
+  reject({ keys: [], names: ["Tolaria"] }, /not an unbatched/, candidateQueue, { view: {} });
   reject({ operations: [] }, /no operations/);
   reject({ keys: ["m1"] }, /stale/, { ...candidateQueue, records: candidateQueue.records.map(r => r.oracle_id === "a" ? { ...r, revision: "new" } : r) });
   reject({ keys: ["m1"] }, /stale/, { ...candidateQueue, records: candidateQueue.records.map(r => r.oracle_id === "a" ? { ...r, batch: "taken" } : r) });
   reject({ keys: ["m1"] }, /already waiting/, candidateQueue, { waiting: new Set(["a"]) });
+});
+
+test("Echoed selector names confirm keys without adding cards or consuming batch slots", () => {
+  const args = { view: candidateView, manifest: candidateQueue, id: "select-1", limit: 4 };
+  const selected = { keys: ["m1", "m2", "m3"], operations: ["backup"] };
+  const echoed = { ...selected, names: ["Alpha", "Beta", "Desert"] };
+  assert.deepEqual(planFromSelection({ ...args, selected: echoed }), planFromSelection({ ...args, selected }));
+  const outside = { ...selected, keys: [], names: ["Outside"] };
+  assert.throws(() => planFromSelection({ ...args, view: { candidates: [], secondary: candidateView.secondary }, selected: outside }),
+    /offered member keys/);
+  assert.deepEqual(planFromSelection({ ...args, view: {}, selected: outside }).records,
+    [{ oracle_id: "o", revision: "ro", name: "Outside" }]);
 });
 
 test("Historical blockers get one bounded probe only after their issue closes", () => {
