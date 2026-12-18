@@ -476,6 +476,13 @@ in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
 rules, and leaves the spell's normal stack destination unchanged.
 
+For Freerunning (CR 702.173a), declare a `cost.Alternative` with the printed
+freerunning `ManaCost` and `Condition: cost.AlternativeConditionFreerunning`.
+It checks actual combat damage dealt to a player by a creature the caster
+controlled as an Assassin or commander when it dealt damage this turn.
+Later changes to the source do not matter. This does not grant cast permission
+or change timing.
+
 For “Cast this spell only if you've cast another spell this turn,” set
 `StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn` on the spell's face.
 The restriction checks completed casts by that player in the current turn,

@@ -549,6 +549,9 @@ type Event struct {
 	// DamageSourceWasEnchanted records whether at least one Aura was attached to
 	// the damage source when the event occurred.
 	DamageSourceWasEnchanted bool
+	// DamageSourceWasAssassinOrCommander snapshots the source creature's
+	// qualification for Freerunning when it dealt combat damage to a player.
+	DamageSourceWasAssassinOrCommander bool `json:",omitempty"`
 
 	// TappedForMana is true when EventPermanentTapped recorded a tap that paid a
 	// mana ability's cost ("tapped for mana"), CR 106.11a / 605.

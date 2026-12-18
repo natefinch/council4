@@ -709,6 +709,8 @@ func alternativePredicateSatisfied(s State, playerID game.PlayerID, predicate co
 		return s.OpponentCastSpellsThisTurn(playerID, predicate.Count)
 	case cost.AlternativeConditionYourTeamCastSpellThisTurn:
 		return s.YourTeamCastSpellThisTurn(playerID)
+	case cost.AlternativeConditionFreerunning:
+		return s.FreerunningAvailable(playerID)
 	default:
 		return false
 	}

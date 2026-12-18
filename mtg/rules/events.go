@@ -45,8 +45,13 @@ func prepareEventWithEntryHistory(g *game.Game, event game.Event, entry bool, si
 	}
 	if event.Kind == game.EventDamageDealt && event.SourceObjectID != 0 {
 		if source, ok := permanentByObjectID(g, event.SourceObjectID); ok {
-			event.DamageSourceHadTrample = hasKeyword(g, source, game.Trample)
+			values := effectivePermanentValues(g, source)
+			event.DamageSourceHadTrample = values.keywords.has(game.Trample)
 			event.DamageSourceWasEnchanted = permanentIsEnchanted(g, source)
+			if event.CombatDamage && event.DamageRecipient == game.DamageRecipientPlayer {
+				event.DamageSourceWasAssassinOrCommander = slices.Contains(values.types, types.Creature) &&
+					(slices.Contains(values.subtypes, types.Assassin) || len(sourceCommanderIDs(g, source)) > 0)
+			}
 		} else if snapshot, ok := lastKnownObject(g, event.SourceObjectID); ok {
 			event.DamageSourceHadTrample = slices.Contains(snapshot.Keywords, game.Trample)
 			event.DamageSourceWasEnchanted = snapshotWasEnchanted(g, snapshot)

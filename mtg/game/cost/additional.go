@@ -506,4 +506,8 @@ const (
 	// or a teammate has already cast a spell this turn (Surge, CR 702.117a).
 	// In free-for-all, only the caster qualifies (CR 102.4).
 	AlternativeConditionYourTeamCastSpellThisTurn
+	// AlternativeConditionFreerunning requires that a creature the caster
+	// controlled dealt combat damage to a player this turn while it was an
+	// Assassin or a commander (CR 702.173a).
+	AlternativeConditionFreerunning
 )
