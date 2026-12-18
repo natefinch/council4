@@ -47,7 +47,7 @@
   .s-finished, .s-landed, .s-split { color: var(--good); }
   .s-error, .s-blocked, .s-claim_failed, .s-integration_failed, .s-ci_failed, .s-validation_failed, .s-evidence_missing { color: var(--bad); }
   .s-partial, .s-paused, .s-stopped, .s-unknown, .s-changes_needed { color: var(--warn); }
-  .s-review_rejected { color: var(--bad); } .s-approve { color: var(--good); }
+  .s-review_rejected, .s-review_incomplete, .s-budget_exhausted, .s-landing_rejected, .s-interrupted { color: var(--bad); } .s-approve { color: var(--good); }
   .review { margin-top: 6px; font-size: 12px; }
   .review ul { margin: 4px 0 6px; padding-left: 18px; }
   .review li { margin: 2px 0; white-space: pre-wrap; }
@@ -143,15 +143,62 @@ const base = p => (p || "").split("/").pop();
 const cards = u => u.status === "landed" ? u.prepared?.delivered?.newlySupported ?? [] : [];
 const production = r => r.mode === "produce";
 
+function needsAttention(r) {
+  // Older runs have no materialized attention list.
+  return r.attention ?? (r.units ?? []).filter(u =>
+    !["landed", "already_supported", "stopped", "split"].includes(u.status) &&
+    !(u.status === "blocked" && u.task.taskType === "card" && u.result?.blockedCards?.length))
+    .map(u => ({ index: u.index, taskId: u.task.id, title: u.task.title, issue: u.task.issue, status: u.status,
+      reason: u.reason || u.result?.summary || u.status, findings: u.verdict?.findings,
+      waitingCards: u.task.waitingCards?.map(c => c.name), pr: u.landing?.pr?.url, retained: !!u.worktree,
+      resumable: !!u.worktree && u.task.taskType === "engine" && u.result?.status === "complete" && u.result.evidence?.length &&
+        (u.status === "validation_failed" || (u.status === "review_rejected" && u.verdict?.findings?.length)),
+      aic: u.aic }));
+}
+
+function attentionSection(entries) {
+  if (!entries.length) return "";
+  entries.sort((a, b) => (b.unit.aic ?? -1) - (a.unit.aic ?? -1));
+  return `<h2>Needs attention (${entries.length})</h2><table>
+    <thead><tr><th>Unit / run</th><th>Status</th><th class="num">AIC</th><th>What stopped</th></tr></thead>
+    <tbody>${entries.map(({ run, unit: u }) => `<tr>
+      <td><b>#${esc(u.index)} ${esc(u.title || u.taskId)}</b><div class="dim">${esc(run.id)}</div></td>
+      <td>${badge(u.status)}</td><td class="num">${u.aic == null ? "–" : aic(u.aic)}</td>
+      <td>${esc(u.reason)}
+        ${u.issue ? `<a href="https://github.com/natefinch/council4/issues/${Number(u.issue)}">Issue #${Number(u.issue)}</a>` : ""}
+        ${u.pr ? `<a href="${esc(u.pr)}">PR</a>` : ""}
+        ${u.waitingCards?.length ? `<div class="dim">Waiting: ${esc(u.waitingCards.join(", "))}</div>` : ""}
+        ${u.findings?.length ? `<ul>${u.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+        ${u.resumable ? `<div>Resume with <code>${esc(JSON.stringify({ runId: run.id, index: u.index }))}</code> in <code>resumeUnits</code>.</div>` :
+          u.retained ? `<div class="dim">Worktree retained for inspection.</div>` : ""}
+      </td></tr>`).join("")}</tbody></table>`;
+}
+
+const recoveryKey = (runId, index) => `${runId}/${index}`;
+
+function recoveredWork(list) {
+  const units = new Map(list.flatMap(run => (run.units ?? []).map(u => [recoveryKey(run.id, u.index), u])));
+  const recovered = new Set();
+  for (const unit of units.values()) {
+    if (!["landed", "already_supported"].includes(unit.status)) continue;
+    for (let source = unit.task.resumedFrom; source; ) {
+      const key = recoveryKey(source.runId, source.index);
+      if (recovered.has(key)) break;
+      recovered.add(key);
+      source = units.get(key)?.task.resumedFrom;
+    }
+  }
+  return recovered;
+}
+
 function totals(list) {
-  const t = { aic: 0, active: 0, landed: { card: 0, engine: 0 }, blocked: 0, other: 0, cards: 0, runs: list.length };
+  const t = { aic: 0, active: 0, landed: { card: 0, engine: 0 }, handoffs: 0, cards: 0, runs: list.length };
   const byStage = new Map(), byModel = new Map(), admissions = new Set();
   for (const r of list) {
     t.aic += r.aic; t.active += r.activeMs;
     for (const u of r.units ?? []) {
       if (u.status === "landed") t.landed[u.task.taskType] = (t.landed[u.task.taskType] ?? 0) + 1;
-      else if (u.status === "blocked") t.blocked++;
-      else if (u.status !== "stopped") t.other++;
+      else if (u.status === "blocked" && u.task.taskType === "card" && u.result?.blockedCards?.length) t.handoffs++;
       for (const c of cards(u)) if (c.oracleId) admissions.add(c.oracleId);
     }
     for (const g of r.costs ?? []) {
@@ -190,7 +237,7 @@ function throughputTable() {
     A dash means missing evidence, incomplete accounting or no denominator.</p>`;
 }
 
-function overview(list) {
+function overview(list, attentionCount, recoveredCount) {
   const { t, byStage, byModel } = totals(list);
   const tile = (v, label) => `<div class="tile"><b>${v}</b><span>${label}</span></div>`;
   const stageRows = [...byStage].sort((a, b) => b[1].aic - a[1].aic).map(([k, v]) => {
@@ -204,7 +251,7 @@ function overview(list) {
   <div class="tiles">
     ${tile(t.runs, "runs")}${tile(aic(t.aic), "workflow AIC")}${tile(mins(t.active), "workflow active minutes")}
     ${tile(t.cards, "new cards landed")}${tile(t.landed.card ?? 0, "card units landed")}${tile(t.landed.engine ?? 0, "Engine units landed")}
-    ${tile(t.blocked, "units blocked")}${tile(t.other, "units failed / in progress")}
+    ${tile(t.handoffs, "card-to-Engine handoffs")}${tile(attentionCount, "units need attention")}${tile(recoveredCount, "retained units recovered")}
   </div>
   ${throughputTable()}
   <div class="pair">
@@ -385,8 +432,13 @@ function section(id) {
 
 function render() {
   const list = runs.filter(r => showChecks.checked || production(r));
+  const productions = runs.filter(production);
+  const recovered = recoveredWork(productions);
+  const undelivered = productions.flatMap(run => needsAttention(run).map(unit => ({ run, unit })));
+  const attention = undelivered.filter(({ run, unit }) => !recovered.has(recoveryKey(run.id, unit.index)));
+  patch(section("attention"), attentionSection(attention));
   patch(section("history"), historySection());
-  patch(section("overview"), list.length ? overview(runs.filter(production)) + `<h2>Production runs</h2>`
+  patch(section("overview"), list.length ? overview(productions, attention.length, undelivered.length - attention.length) + `<h2>Production runs</h2>`
     : `<div class="empty">No workflow runs found in any council4 worktree.</div>`);
   const container = section("runs");
   const keep = new Set();

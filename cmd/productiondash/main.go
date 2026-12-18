@@ -149,6 +149,10 @@ type task struct {
 	Followup     *followup     `json:"followup,omitempty"`
 	Followups    []followup    `json:"followups,omitempty"`
 	Routing      *routing      `json:"routing,omitempty"`
+	ResumedFrom  *struct {
+		RunID string `json:"runId"`
+		Index int    `json:"index"`
+	} `json:"resumedFrom,omitempty"`
 }
 
 type routing struct {
@@ -174,10 +178,11 @@ type pullRequest struct {
 }
 
 type result struct {
-	Status   string   `json:"status"`
-	Summary  string   `json:"summary"`
-	Evidence []string `json:"evidence"`
-	Gaps     []gap    `json:"gaps"`
+	Status       string        `json:"status"`
+	Summary      string        `json:"summary"`
+	Evidence     []string      `json:"evidence"`
+	Gaps         []gap         `json:"gaps"`
+	BlockedCards []waitingCard `json:"blockedCards,omitempty"`
 }
 
 type landing struct {
@@ -285,38 +290,55 @@ type costGroup struct {
 	ObservedAic float64 `json:"observedAic"`
 }
 
+type attentionUnit struct {
+	Index        int      `json:"index"`
+	TaskID       string   `json:"taskId"`
+	Title        string   `json:"title"`
+	Issue        int      `json:"issue"`
+	Status       string   `json:"status"`
+	Reason       string   `json:"reason"`
+	Findings     []string `json:"findings"`
+	WaitingCards []string `json:"waitingCards"`
+	PR           string   `json:"pr"`
+	Retained     bool     `json:"retained"`
+	Resumable    bool     `json:"resumable"`
+	Aic          *float64 `json:"aic"`
+}
+
 type report struct {
-	RuntimeActiveMs    float64     `json:"runtimeActiveMs"`
-	RuntimeAic         float64     `json:"runtimeAic"`
-	UnallocatedNanoAiu float64     `json:"unallocatedNanoAiu"`
-	Reconciliation     string      `json:"reconciliation"`
-	Groups             []costGroup `json:"groups"`
-	TelemetryError     string      `json:"telemetryError"`
+	RuntimeActiveMs    float64         `json:"runtimeActiveMs"`
+	RuntimeAic         float64         `json:"runtimeAic"`
+	UnallocatedNanoAiu float64         `json:"unallocatedNanoAiu"`
+	Reconciliation     string          `json:"reconciliation"`
+	Groups             []costGroup     `json:"groups"`
+	TelemetryError     string          `json:"telemetryError"`
+	Attention          []attentionUnit `json:"attention"`
 }
 
 // Run is one workflow run as presented by the dashboard.
 type Run struct {
-	ID             string         `json:"id"`
-	Worktree       string         `json:"worktree"`
-	Mode           string         `json:"mode"`
-	Args           map[string]any `json:"args"`
-	PolicyVersion  string         `json:"policyVersion"`
-	Status         string         `json:"status"`
-	StatusDetail   string         `json:"statusDetail"`
-	StartedAt      string         `json:"startedAt"`
-	UpdatedAt      time.Time      `json:"updatedAt"`
-	FinishedAt     string         `json:"finishedAt,omitempty"`
-	Aic            float64        `json:"aic"`
-	AicPerLanded   *float64       `json:"aicPerLanded,omitempty"`
-	ActiveMs       float64        `json:"activeMs"`
-	Reconciliation string         `json:"reconciliation"`
-	UnallocatedAic float64        `json:"unallocatedAic"`
-	TelemetryError string         `json:"telemetryError,omitempty"`
-	Units          []unit         `json:"units"`
-	CurrentUnit    *current       `json:"currentUnit"`
-	Costs          []costGroup    `json:"costs"`
-	Stages         []stage        `json:"stages"`
-	Error          *runError      `json:"error"`
+	ID             string          `json:"id"`
+	Worktree       string          `json:"worktree"`
+	Mode           string          `json:"mode"`
+	Args           map[string]any  `json:"args"`
+	PolicyVersion  string          `json:"policyVersion"`
+	Status         string          `json:"status"`
+	StatusDetail   string          `json:"statusDetail"`
+	StartedAt      string          `json:"startedAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+	FinishedAt     string          `json:"finishedAt,omitempty"`
+	Aic            float64         `json:"aic"`
+	AicPerLanded   *float64        `json:"aicPerLanded,omitempty"`
+	ActiveMs       float64         `json:"activeMs"`
+	Reconciliation string          `json:"reconciliation"`
+	UnallocatedAic float64         `json:"unallocatedAic"`
+	TelemetryError string          `json:"telemetryError,omitempty"`
+	Units          []unit          `json:"units"`
+	Attention      []attentionUnit `json:"attention"`
+	CurrentUnit    *current        `json:"currentUnit"`
+	Costs          []costGroup     `json:"costs"`
+	Stages         []stage         `json:"stages"`
+	Error          *runError       `json:"error"`
 }
 
 // scan collects runs from each worktree's ledger directory, then from the
@@ -376,7 +398,7 @@ func load(dir string, now time.Time) (Run, error) {
 		FinishedAt: s.FinishedAt, Aic: r.RuntimeAic, ActiveMs: r.RuntimeActiveMs,
 		Reconciliation: r.Reconciliation, UnallocatedAic: r.UnallocatedNanoAiu / 1e9,
 		TelemetryError: r.TelemetryError, Units: s.Units, CurrentUnit: s.Current,
-		Costs: r.Groups, Stages: s.Stages, Error: s.Error,
+		Costs: r.Groups, Stages: s.Stages, Error: s.Error, Attention: r.Attention,
 	}
 	if run.ID == "" {
 		run.ID = filepath.Base(dir)

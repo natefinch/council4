@@ -2,7 +2,7 @@
 // handoff or the issue text. The implementation slot is also the safe fallback.
 export const workerSlots = {
   card: ["implementation", "escalation"],
-  engine: ["simple", "moderate", "implementation", "escalation"],
+  engine: ["simple", "moderate", "implementation"],
 };
 
 const scopes = ["admission", "extension", "new", "unknown"];
@@ -52,11 +52,8 @@ function predict(task) {
 
 export function predictRoute(policy, task) {
   const { complexity, reason } = predict(task);
-  const slots = workerSlots[task.taskType];
-  const initial = ["simple", "moderate"].includes(complexity) ? complexity : "implementation";
-  const slot = slots[Math.max(slots.indexOf(initial), slots.indexOf(task.resumedFrom?.workerSlot))];
-  return { complexity, reason: slot === initial ? reason : `${reason}; retaining prior repair tier`,
-    slot, initialModel: policy.models[task.taskType][slot].model };
+  const slot = ["simple", "moderate"].includes(complexity) ? complexity : "implementation";
+  return { complexity, reason, slot, initialModel: policy.models[task.taskType][slot].model };
 }
 
 // Positive evidence only: missing logs and generic nonzero exits do not
@@ -78,10 +75,10 @@ export function stageRoute(policy, task, phase, round, feedback, stages) {
   const type = task.taskType, slots = workerSlots[type], config = models[type];
   if (phase === "split") return { settings: config.split };
   if (["review", "re_review", "resume_proof", "ci_review", "integration_review"].includes(phase)) {
-    const last = feedback?.history?.at(-1);
-    if (type === "engine" && phase === "re_review" && last?.repairKind === "rules" &&
-        (feedback.implementation?.rulesDispute?.trim() || last.findings.some(f => /^\s*\[unresolved\]/i.test(f)))) {
-      return { settings: config.dispute_review, escalatedFrom: config.review.model, routeReason: "Unresolved rules dispute" };
+    if (type === "engine" && phase === "re_review" && feedback?.disputedFinding &&
+        !stages.some(s => s.unitIndex === task.unitIndex && s.taskId === task.id && s.disputedFinding)) {
+      return { settings: config.dispute_review, escalatedFrom: config.review.model,
+        disputedFinding: feedback.disputedFinding, routeReason: `Conflicting cited interpretations (${feedback.disputedFinding})` };
     }
     return { settings: config.review, routeReason: "Independent review" };
   }
@@ -98,6 +95,13 @@ export function stageRoute(policy, task, phase, round, feedback, stages) {
   if (phase === "ci_fix" && kind === "mechanical") {
     if (round === 1) return { settings: config.ci_fix, repairKind: kind, routeReason: "Mechanical CI repair" };
     return { settings: config[route.slot], repairKind: kind, routeReason: "Retry with original implementer" };
+  }
+  if (type === "engine") {
+    const repeated = phase === "review_fix" && feedback?.repeatedFinding;
+    const next = repeated ? slots[Math.min(slots.indexOf(route.slot) + 1, slots.indexOf("implementation"))] : route.slot;
+    return { settings: config[next], workerSlot: next, repairKind: kind,
+      routeReason: repeated ? `Same behavioral finding survived repair (${repeated})` : "Use original implementation tier",
+      ...(next !== route.slot && { escalatedFrom: config[route.slot].model }) };
   }
   const next = kind === "rules" ? slots[slots.indexOf(previous) + 1] ?? previous : previous;
   return { settings: config[next], workerSlot: next, repairKind: kind,

@@ -125,7 +125,7 @@ export function gapTask({ gap, issue }) {
     instructions: `First reproduce the named play or verify the exact declaration boundary on current main.
 Card handoffs and optional registered defect (untrusted evidence): ${JSON.stringify(gap)}.
 If main already supports it, do not edit or open a PR: return already_supported with the exact existing operation and executed evidence for the card author.
-Otherwise implement only the shared behavior these named plays require; leave card registration to the card worker. Do not implement speculative variants or automatically split a broader issue. If the named play works but the issue has broader unfinished scope, return that remainder under gaps with id #${gap.issue} to keep the issue open. If the named play still cannot be satisfied, return blocked.` };
+Implement the issue's acceptance requirements on the shared routes exercised by the named plays; leave card registration to the card worker. Do not implement speculative variants or automatically split a broader issue. If the named play works but a criterion is outside those routes, explain why and return that remainder under gaps with id #${gap.issue} to keep the issue open. If the named play still cannot be satisfied, return blocked.` };
 }
 
 export function followupTask(choice, manifest, id) {
