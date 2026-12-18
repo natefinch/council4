@@ -344,6 +344,9 @@ type Event struct {
 	KickerCount int
 	// ReplicateCounts snapshots the payments of each instance on EventSpellCast.
 	ReplicateCounts []int `json:",omitempty"`
+	// EnterSquadCounts records the paid choices from the spell that became
+	// this permanent. Later entries, including the created tokens, have none.
+	EnterSquadCounts []int `json:",omitempty"`
 
 	// Bargained records whether a spell-cast or entering-permanent spell's
 	// Bargain additional cost was paid as it was cast (CR 702.166b). It is false
@@ -684,6 +687,7 @@ func cloneEvents(events []Event) []Event {
 
 func cloneEvent(event Event) Event {
 	event.ReplicateCounts = cloneSlice(event.ReplicateCounts)
+	event.EnterSquadCounts = cloneSlice(event.EnterSquadCounts)
 	event.CardTypes = append([]types.Card(nil), event.CardTypes...)
 	event.CardSupertypes = append([]types.Super(nil), event.CardSupertypes...)
 	event.CardSubtypes = append([]types.Sub(nil), event.CardSubtypes...)

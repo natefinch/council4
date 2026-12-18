@@ -343,6 +343,7 @@ func cloneStackObject(o *StackObject) *StackObject {
 	clone.SplicedTargetCounts = cloneSliceFunc(o.SplicedTargetCounts, cloneSlice[int])
 	clone.ChosenModes = cloneSlice(o.ChosenModes)
 	clone.ReplicateCounts = cloneSlice(o.ReplicateCounts)
+	clone.SquadCounts = cloneSlice(o.SquadCounts)
 	clone.ManaSpentByColorToCast = cloneComparableMap(o.ManaSpentByColorToCast)
 	clone.RuleEffects = cloneSliceFunc(o.RuleEffects, func(effect RuleEffect) RuleEffect {
 		fixupRuleEffect(&effect)

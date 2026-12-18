@@ -866,6 +866,9 @@ func (v *cardDefValidator) validateKeywordAbility(faceName, path string, ability
 		if keyword.Kind == Replicate {
 			v.add(faceName, path, CardDefIssueInvalidKeywordAbility, "replicate requires a ReplicateKeyword cost")
 		}
+		if keyword.Kind == Squad {
+			v.add(faceName, path, CardDefIssueInvalidKeywordAbility, "squad requires a SquadKeyword cost")
+		}
 	case WardKeyword:
 		v.validateWardKeywordCost(faceName, path, keyword)
 	case CumulativeUpkeepKeyword:
@@ -900,6 +903,14 @@ func (v *cardDefValidator) validateKeywordAbility(faceName, path string, ability
 		for _, symbol := range keyword.Cost {
 			if symbol.Kind != cost.GenericSymbol && symbol.Kind != cost.ColoredSymbol && symbol.Kind != cost.ColorlessSymbol {
 				v.add(faceName, path, CardDefIssueInvalidKeywordAbility, "replicate requires fixed generic, colored or colorless mana")
+				break
+			}
+		}
+	case SquadKeyword:
+		v.validateManaKeywordCost(faceName, path, keyword.Cost)
+		for _, symbol := range keyword.Cost {
+			if symbol.Kind != cost.GenericSymbol && symbol.Kind != cost.ColoredSymbol && symbol.Kind != cost.ColorlessSymbol {
+				v.add(faceName, path, CardDefIssueInvalidKeywordAbility, "squad requires fixed generic, colored or colorless mana")
 				break
 			}
 		}

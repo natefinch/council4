@@ -185,6 +185,7 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 		KickerPaid:                    cast.KickerPaid,
 		KickerCount:                   cast.KickerCount,
 		ReplicateCounts:               slices.Clone(cast.ReplicateCounts),
+		SquadCounts:                   slices.Clone(cast.SquadCounts),
 		GiftPromised:                  cast.GiftPromised,
 		GiftRecipient:                 cast.GiftRecipient,
 		Bargained:                     cast.Bargained,
@@ -322,6 +323,7 @@ func priorityCastRequest(playerID game.PlayerID, spellDef *game.CardDef, sourceZ
 		KickerPaid:      cast.KickerPaid,
 		KickerCount:     cast.KickerCount,
 		ReplicateCounts: cast.ReplicateCounts,
+		SquadCounts:     cast.SquadCounts,
 		Bargained:       cast.Bargained,
 		Offspring:       cast.Offspring,
 		ChosenModes:     cast.ChosenModes,
@@ -982,14 +984,14 @@ func (e *Engine) canCastOverloadedSpellFaceFromZoneWithOptions(g *game.Game, pla
 }
 
 func (e *Engine) canCastSpellFaceFromZoneWithOptions(g *game.Game, playerID game.PlayerID, cardID id.ID, sourceZone zone.Type, face game.FaceIndex, targets []game.Target, xValue int, chosenModes []int, kickerCount int, overloaded bool, giftPromised bool, bargained bool, bestowed bool, offspring bool, announced ...game.PlayPermission) bool {
-	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cardID, sourceZone, face, targets, xValue, chosenModes, kickerCount, overloaded, giftPromised, bargained, bestowed, offspring, nil, announced...)
+	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cardID, sourceZone, face, targets, xValue, chosenModes, kickerCount, overloaded, giftPromised, bargained, bestowed, offspring, nil, nil, announced...)
 }
 
 func (e *Engine) canCastAnnouncedSpell(g *game.Game, playerID game.PlayerID, cast action.CastSpellAction, announced ...game.PlayPermission) bool {
-	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cast.CardID, normalizedCastSourceZone(cast), cast.Face, cast.Targets, cast.XValue, cast.ChosenModes, effectiveKickerCount(cast.KickerPaid, cast.KickerCount), cast.Overloaded, cast.GiftPromised, cast.Bargained, cast.Bestowed, cast.Offspring, cast.ReplicateCounts, announced...)
+	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cast.CardID, normalizedCastSourceZone(cast), cast.Face, cast.Targets, cast.XValue, cast.ChosenModes, effectiveKickerCount(cast.KickerPaid, cast.KickerCount), cast.Overloaded, cast.GiftPromised, cast.Bargained, cast.Bestowed, cast.Offspring, cast.ReplicateCounts, cast.SquadCounts, announced...)
 }
 
-func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID game.PlayerID, cardID id.ID, sourceZone zone.Type, face game.FaceIndex, targets []game.Target, xValue int, chosenModes []int, kickerCount int, overloaded bool, giftPromised bool, bargained bool, bestowed bool, offspring bool, replicateCounts []int, announced ...game.PlayPermission) bool {
+func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID game.PlayerID, cardID id.ID, sourceZone zone.Type, face game.FaceIndex, targets []game.Target, xValue int, chosenModes []int, kickerCount int, overloaded bool, giftPromised bool, bargained bool, bestowed bool, offspring bool, replicateCounts, squadCounts []int, announced ...game.PlayPermission) bool {
 	if !canAct(g, playerID) || playerID != g.Turn.PriorityPlayer {
 		return false
 	}
@@ -1102,6 +1104,7 @@ func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID gam
 		KickerPaid:      kickerPaid,
 		KickerCount:     kickerCount,
 		ReplicateCounts: replicateCounts,
+		SquadCounts:     squadCounts,
 		Bargained:       bargained,
 		Offspring:       offspring,
 		ChosenModes:     chosenModes,

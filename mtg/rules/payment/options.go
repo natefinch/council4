@@ -233,8 +233,16 @@ func spellCostOptionsForRequest(s State, req SpellRequest) []spellCostOption {
 	if !req.FaceDown {
 		options = applyConspireCost(options, req.Card, spendSpell)
 	}
-	if len(req.ReplicateCounts) != 0 {
-		options = applyReplicateCosts(options, req)
+	if len(req.ReplicateCounts) != 0 || len(req.SquadCounts) != 0 {
+		if req.Card == nil || req.FaceDown {
+			return nil
+		}
+		if len(req.ReplicateCounts) != 0 {
+			options = applyRepeatedManaCosts(options, req.Card.ReplicateCosts(), req.ReplicateCounts)
+		}
+		if len(req.SquadCounts) != 0 {
+			options = applyRepeatedManaCosts(options, req.Card.SquadCosts(), req.SquadCounts)
+		}
 	}
 	options = expandHarmonizeOptions(s, req.PlayerID, options)
 	for i := range options {
@@ -253,24 +261,19 @@ func isMayhemAlternative(alternative cost.Alternative) bool {
 	return alternative.Mechanic == cost.AlternativeMechanicMayhem
 }
 
-// Replicate adds mana to every otherwise available cost option, not another
-// alternative. A missing mana cost remains unpayable unless a route provides
-// an alternative, including the explicit zero cost of "without paying."
-func applyReplicateCosts(options []spellCostOption, req SpellRequest) []spellCostOption {
-	if req.Card == nil || req.FaceDown {
-		return nil
-	}
-	costs := req.Card.ReplicateCosts()
-	if len(costs) != len(req.ReplicateCounts) {
+// Repeated mana is an additional cost on each option, not an alternative to
+// the base cost. An absent base remains unpayable; a free cast has a zero base.
+func applyRepeatedManaCosts(options []spellCostOption, costs []cost.Mana, counts []int) []spellCostOption {
+	if len(costs) != len(counts) {
 		return nil
 	}
 	// Both payment of fixed symbols and creation of copies materialize one
 	// entry per unit. Bound pathological proposals separately from sampling.
-	const maxReplicateEntries = 1 << 16
+	const maxRepeatEntries = 1 << 16
 	var extra cost.Mana
 	generic, payments := 0, 0
-	for i, count := range req.ReplicateCounts {
-		if count < 0 || count > maxReplicateEntries-payments || len(costs[i]) == 0 {
+	for i, count := range counts {
+		if count < 0 || count > maxRepeatEntries-payments || len(costs[i]) == 0 {
 			return nil
 		}
 		payments += count
@@ -285,7 +288,7 @@ func applyReplicateCosts(options []spellCostOption, req SpellRequest) []spellCos
 				}
 				generic += symbol.Generic * count
 			case cost.ColoredSymbol, cost.ColorlessSymbol:
-				if count > maxReplicateEntries-len(extra) {
+				if count > maxRepeatEntries-len(extra) {
 					return nil
 				}
 				for range count {

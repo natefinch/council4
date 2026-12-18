@@ -47,6 +47,17 @@ func (e *Engine) chooseCastAnnouncements(g *game.Game, player game.PlayerID, def
 		cast.ReplicateCounts = counts
 		publish()
 	}
+	if costs := def.SquadCosts(); len(costs) != 0 {
+		counts := make([]int, len(costs))
+		copy(counts, cast.SquadCounts)
+		for i, manaCost := range costs {
+			counts[i] = e.chooseAnnouncementNumber(g, player,
+				fmt.Sprintf("Choose how many times to pay squad %d (%s).", i+1, manaCost),
+				0, counts[i], private, agents, log)
+		}
+		cast.SquadCounts = counts
+		publish()
+	}
 	branch := castBranchForCast(cast)
 	if !modesValidForSpellAtBranch(g, player, def, cast.ChosenModes, branch) {
 		modes := modeChoicesForSpellAtBranch(g, player, def, branch)

@@ -165,6 +165,32 @@ func (ability ReplicateKeyword) cloneKeywordAbility() KeywordAbility {
 	return ability
 }
 
+// SquadKeyword declares one instance of Squad, including its linked enter
+// trigger. Place it in a StaticAbility; no separate trigger is needed.
+type SquadKeyword struct {
+	Cost cost.Mana
+}
+
+// SquadCosts returns the fixed mana costs of the Squad instances in declaration order.
+func (f *CardFace) SquadCosts() []cost.Mana {
+	var costs []cost.Mana
+	for _, body := range f.StaticAbilities {
+		for _, keyword := range body.KeywordAbilities {
+			if squad, ok := keyword.(SquadKeyword); ok {
+				costs = append(costs, squad.Cost)
+			}
+		}
+	}
+	return costs
+}
+
+func (SquadKeyword) isKeywordAbility() {}
+func (SquadKeyword) keyword() Keyword  { return Squad }
+func (ability SquadKeyword) cloneKeywordAbility() KeywordAbility {
+	ability.Cost = slices.Clone(ability.Cost)
+	return ability
+}
+
 // KickerKeyword parameterizes Kicker additional costs and bonus instructions.
 type KickerKeyword struct {
 	Cost            cost.Mana

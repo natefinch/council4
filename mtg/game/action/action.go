@@ -68,6 +68,9 @@ type CastSpellAction struct {
 	// ReplicateCounts announces one payment count per declared instance, in
 	// declaration order. An empty slice declines all Replicate costs.
 	ReplicateCounts []int `json:",omitempty"`
+	// SquadCounts announces payments per Squad instance in declaration order.
+	// An empty slice declines all Squad costs.
+	SquadCounts []int `json:",omitempty"`
 	// Bargained records that the spell's Bargain additional cost was paid as it
 	// was cast (CR 702.166b): its controller sacrificed an artifact, enchantment,
 	// or token.
@@ -198,6 +201,7 @@ func AnnounceSpell(cast CastSpellAction) Action {
 	cast.Targets = append([]game.Target(nil), cast.Targets...)
 	cast.ChosenModes = append([]int(nil), cast.ChosenModes...)
 	cast.ReplicateCounts = copyInts(cast.ReplicateCounts)
+	cast.SquadCounts = copyInts(cast.SquadCounts)
 	return Action{Kind: ActionCastSpell, castSpell: cast}
 }
 
@@ -495,6 +499,7 @@ func (a Action) CastSpellPayload() (CastSpellAction, bool) {
 	payload.Targets = copyTargets(payload.Targets)
 	payload.ChosenModes = copyInts(payload.ChosenModes)
 	payload.ReplicateCounts = copyInts(payload.ReplicateCounts)
+	payload.SquadCounts = copyInts(payload.SquadCounts)
 	return payload, true
 }
 
@@ -632,6 +637,14 @@ func (a Action) Validate() error {
 		if len(a.castSpell.ReplicateCounts) != 0 && (a.castSpell.Mutate || a.castSpell.SourceZone == zone.Battlefield) {
 			return errors.New("replicate is not supported on mutate or prepared casts")
 		}
+		for _, count := range a.castSpell.SquadCounts {
+			if count < 0 {
+				return errors.New("cast spell action has negative squad count")
+			}
+		}
+		if len(a.castSpell.SquadCounts) != 0 && (a.castSpell.Mutate || a.castSpell.SourceZone == zone.Battlefield) {
+			return errors.New("squad is not supported on mutate or prepared casts")
+		}
 		if a.castSpell.Mutate && a.castSpell.MutateTargetID == 0 {
 			return errors.New("mutate cast action missing target permanent ID")
 		}
@@ -767,6 +780,7 @@ func castSpellActionEmpty(a CastSpellAction) bool {
 		len(a.ChosenModes) == 0 &&
 		!a.KickerPaid &&
 		len(a.ReplicateCounts) == 0 &&
+		len(a.SquadCounts) == 0 &&
 		!a.Bargained &&
 		!a.Overloaded &&
 		!a.Bestowed &&

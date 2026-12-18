@@ -471,6 +471,13 @@ characteristics and control. It does not target, tap, move or reserve the
 permanent against another cost. This declaration pays the cost; it does not
 expose a resolving “if a [quality] was beheld” predicate.
 
+For Squad (CR 702.157), declare a `game.SquadKeyword{Cost: cost.Mana{…}}`
+in the creature face's `StaticAbilities`. The Engine adds the linked entry
+trigger and creates one simultaneous batch of token copies per paid instance;
+do not declare a separate trigger or use Kicker. An exact `action.AnnounceSpell`
+uses `CastSpellAction.SquadCounts` in declaration order, with an empty slice
+declining all instances.
+
 For costed Mayhem (CR 702.187b), declare `cost.MayhemAlternative(manaCost)`
 in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
