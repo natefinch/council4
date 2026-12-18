@@ -454,6 +454,12 @@ body cannot repair incorrect costs, target selection or revalidation. A general
 operation may already supply a specialized card's behavior, while an existing
 field may not be honored by the particular runtime path.
 
+For “this creature can't be blocked as long as defending player controls an
+artifact,” declare `game.RuleEffectCantBeBlockedWhileDefenderControlsArtifact`
+with `AffectedSource: true` in its `StaticAbility.RuleEffects`. This checks the
+defending player's current artifacts when blockers are declared; it isn't
+landwalk and doesn't undo a block already declared.
+
 Fix a broken shared authoring seam instead of selecting easier cards to hide
 low yield. When fixing an existing Engine operation, inspect every touched
 branch and preserve its other supported behavior, including choices, visibility,
