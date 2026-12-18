@@ -8,6 +8,7 @@ import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtec
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { predictRoute, stageRoute } from "./routing.mjs";
+import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, probeChoice, probeTask } from "./selection.mjs";
 import { canPrepareNext, matchingSelection, previewSelection, selectionFingerprint,
@@ -235,7 +236,7 @@ test("An empty resumed Engine patch requires current evidence for the task and e
     assert.deepEqual(f.calls, ["validate"]);
   }
   const fresh = fixture({ snapshot: async () => ({ digest: "clean", files: [] }) });
-  await assert.rejects(executeUnit(fresh), /No deliverable changes/);
+  assert.equal((await executeUnit(fresh)).status, "evidence_missing");
 });
 
 test("Resumed proof requires executed named scenarios, not a green package or a partial mapping", async () => {
@@ -671,34 +672,111 @@ test("Only proven, low-risk handoffs lower the Engine tier; siblings share the h
   assert.equal(predictRoute(policy, { taskType: "engine", defect: { issue: 31 } }).initialModel, "gpt-6.2-sol");
 });
 
-test("Behavioral repairs escalate in place across validation and review without adding a retry", async () => {
-  const task = { taskType: "engine", id: "gap-1", unitIndex: 1, waitingCards: [{ evidence: "TestGrant passed",
-    facts: { scope: "admission", mechanisms: ["grant"], changes: [], passingRuntimeTest: "TestGrant" } }] };
+function trackedReviewFixture(review, overrides = {}) {
+  const task = { taskType: "engine", id: "gap-3740", issue: 3740, unitIndex: 10, title: "Surveil together",
+    waitingCards: [{ name: "Starbreach Whale", reason: "order retained cards", facts: {
+      scope: "extension", mechanisms: ["surveil"], changes: ["hidden_information"], passingRuntimeTest: "",
+    } }], ...overrides.task };
+  task.acceptance = engineAcceptance(task, "## Done when\nKeep the chosen order, including replacement shuffles.\n\n## Evidence\nNot a requirement.");
   task.routing = predictRoute(policy, task);
-  const stages = [{ taskType: "engine", taskId: task.id, unitIndex: 0, workerSlot: "escalation" }];
-  const calls = [];
+  const stages = [], calls = [];
+  let digest = 0;
   const dispatch = (phase, round, feedback) => {
-    const { settings, ...route } = stageRoute(policy, task, phase, round, feedback, stages);
-    stages.push({ taskType: "engine", taskId: task.id, unitIndex: task.unitIndex, phase, ...route });
-    calls.push([phase, settings.model]);
+    const route = stageRoute(policy, task, phase, round, feedback, stages);
+    stages.push({ taskId: task.id, unitIndex: task.unitIndex, phase, ...route });
+    calls.push([phase, route.settings.model]);
   };
   const f = fixture({ task,
-    validate: async key => key === "initial-0" ? { ok: false, error: "--- FAIL: TestGrant (0.01s)" } : { ok: true },
-    stage: async (...args) => { dispatch(...args); return complete; },
-    review: async (round, implementation, snapshot, history) => {
-      dispatch(round ? "re_review" : "review", round, { implementation, history });
-      return round === 2 ? { verdict: "approve", findings: [], repairKind: "none" }
-        : { verdict: "changes_needed", findings: [round ? "[unresolved] color" : "color"], repairKind: "rules" };
+    snapshot: async () => ({ digest, files: ["mtg/rules/library_choices.go"] }),
+    stage: async (phase, round, feedback) => {
+      dispatch(phase, round, feedback);
+      if (!overrides.noEdits) digest++;
+      return { ...complete, ...overrides.repair?.(phase, round) };
     },
+    review: async (round, _implementation, _snapshot, _history, findingState) => {
+      dispatch(round ? "re_review" : "review", round, findingState);
+      const { findings = [], findingRefs = findings.map(() => ""), fixed = [], ...extra } = review(round, findingState);
+      return {
+        verdict: findings.length ? "changes_needed" : "approve", repairKind: findings.length ? "rules" : "none",
+        findings, findingRefs, findingKinds: findings.map(() => "rules"),
+        resolvedFindings: fixed.map(id => ({ id, status: "fixed", evidence: "Independent probe now passes" })),
+        coverage: task.acceptance.map(requirement => ({
+          requirement: requirement.id, status: "verified", behavior: requirement.behavior, evidence: "Executed TestSurveil",
+        })), ...extra,
+      };
+    },
+    observedAic: overrides.observedAic,
   });
-  assert.equal((await executeUnit(f)).status, "accepted");
-  assert.deepEqual(calls, [
-    ["implementation", "gpt-6-luna"], ["validation_fix", "gpt-6.1-terra"], ["review", "gpt-6.1-terra"],
-    ["review_fix", "gpt-6.2-sol"], ["re_review", "gpt-6.1-terra"], ["review_fix", "gpt-6.3-astra"],
-    ["re_review", "gpt-6.3-astra"],
+  return { f, calls };
+}
+
+test("Unit 10: fixing distinct findings earns another round without escalating to Astra", async () => {
+  const findings = ["private choice log", "[new] event ordering", "[new] replacement shuffle"];
+  const { f, calls } = trackedReviewFixture((round, state) => ({
+    findings: findings[round] ? [findings[round]] : [], fixed: state.active,
+  }));
+  assert.ok(f.task.acceptance.some(r => r.behavior.includes("replacement shuffles")));
+  const result = await executeUnit(f);
+  assert.equal(result.status, "accepted");
+  assert.deepEqual(result.reviewProgress.map(r => [r.newFindings, r.fixedFindings]), [
+    [["F1.1"], []], [["F2.1"], ["F1.1"]], [["F3.1"], ["F2.1"]], [[], ["F3.1"]],
   ]);
-  assert.deepEqual(stages.filter(s => s.escalatedFrom).map(s => s.escalatedFrom),
-    ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.1-terra"]);
+  assert.deepEqual(calls, [
+    ["implementation", "gpt-6.2-sol"], ["review", "gpt-6.1-terra"],
+    ...Array.from({ length: 3 }, () => [["review_fix", "gpt-6.2-sol"], ["re_review", "gpt-6.1-terra"]]).flat(),
+  ]);
+});
+
+test("Same finding gets one higher-tier retry, but no Astra or third attempt", async () => {
+  const { f, calls } = trackedReviewFixture(round => ({
+    findings: [round ? "[unresolved] color in a different fixture" : "wrong color"],
+    findingRefs: [round ? "F1.1" : ""],
+  }), { task: { waitingCards: [{ name: "Card", reason: "color",
+    facts: { scope: "extension", mechanisms: ["color"], changes: [], passingRuntimeTest: "" } }] } });
+  const result = await executeUnit(f);
+  assert.equal(result.status, "review_rejected");
+  assert.match(result.reason, /still blocks after two repair attempts/);
+  assert.deepEqual(calls.filter(([phase]) => phase !== "review" && phase !== "re_review"), [
+    ["implementation", "gpt-6.1-terra"], ["review_fix", "gpt-6.1-terra"], ["review_fix", "gpt-6.2-sol"],
+  ]);
+});
+
+test("Only a matching cited rules dispute routes adjudication to Astra", async () => {
+  const { f, calls } = trackedReviewFixture((round, state) => round ? { fixed: state.active } : {
+    findings: ["shuffle ordering"], rulesPosition: { findingIndex: 0, source: "CR 701.24g", interpretation: "Simultaneous" },
+  }, { repair: (phase) => phase === "review_fix" ? {
+    rulesDispute: { id: "F1.1", source: "CR 608.2c", interpretation: "Sequential" },
+  } : {} });
+  assert.equal((await executeUnit(f)).status, "accepted");
+  assert.deepEqual(calls.at(-1), ["re_review", "gpt-6.3-astra"]);
+});
+
+test("Tracked review fails closed on insufficient coverage or a silently dropped finding", async () => {
+  const outcomes = [
+    trackedReviewFixture(() => ({ coverage: [] })),
+    trackedReviewFixture(round => round ? {} : { findings: ["wrong controller"] }),
+    trackedReviewFixture(() => ({ findings: ["wrong controller"] }), { noEdits: true }),
+  ];
+  for (const [index, { f }] of outcomes.entries()) {
+    f.publish = async () => assert.fail("unaccepted work reached publication");
+    const result = await executeUnit(f);
+    assert.equal(result.status, index === 2 ? "review_rejected" : "review_incomplete");
+    assert.match(result.reason, /coverage|account for every prior finding|made no changes/);
+  }
+});
+
+test("Engine work stops before another paid call at the credit or progress cap", async () => {
+  const budget = trackedReviewFixture(() => ({ findings: ["wrong controller"] }),
+    { observedAic: () => budget.calls.length === 2 ? policy.engineReviewAicCeiling : 0 });
+  assert.equal((await executeUnit(budget.f)).status, "budget_exhausted");
+  assert.deepEqual(budget.calls.map(([phase]) => phase), ["implementation", "review"]);
+  const progress = trackedReviewFixture((round, state) => ({
+    findings: [`[new] distinct defect ${round}`], fixed: state.active,
+  }));
+  const stopped = await executeUnit(progress.f);
+  assert.equal(stopped.status, "review_rejected");
+  assert.match(stopped.reason, /repair limit/);
+  assert.equal(progress.calls.filter(([phase]) => phase === "review_fix").length, 4);
 });
 
 test("Mechanical and unclear diagnostics do not buy an escalation; CI and card repairs have distinct caps", () => {
@@ -710,9 +788,9 @@ test("Mechanical and unclear diagnostics do not buy an escalation; CI and card r
   assert.equal(route("ci_fix", { logs: [compile] }).settings.model, "gpt-6-luna");
   assert.equal(route("ci_fix", { logs: [compile] }, 2).settings.model, "gpt-6.2-sol");
   assert.equal(route("ci_fix", { logs: ["Job log unavailable"] }).settings.model, "gpt-6.2-sol");
-  assert.equal(route("ci_fix", { logs: [compile, "--- FAIL: TestTrigger"] }).settings.model, "gpt-6.3-astra");
+  assert.equal(route("ci_fix", { logs: [compile, "--- FAIL: TestTrigger"] }).settings.model, "gpt-6.2-sol");
   assert.equal(route("re_review", { history: [{ repairKind: "rules", findings: ["timing"] }],
-    implementation: { rulesDispute: "CR 603.6 contradicts this finding" } }).settings.model, "gpt-6.3-astra");
+    implementation: { rulesDispute: "CR 603.6 contradicts this finding" } }).settings.model, "gpt-6.1-terra");
   const card = { taskType: "card", id: "one", unitIndex: 2 };
   const failure = { error: "--- FAIL: TestOwnText" };
   const first = stageRoute(policy, card, "validation_fix", 1, failure, []);
@@ -1089,8 +1167,8 @@ test("Validation-failed units can be loaded without a verdict and retain all ear
   assert.deepEqual(checkpoint.result, complete);
   assert.deepEqual(checkpoint.history, []);
   assert.deepEqual(checkpoint.conflicts, []);
-  assert.deepEqual(checkpoint.task.resumedFrom, { runId, index: 0, status: "validation_failed", retainedBase: f.base, workerSlot: "escalation" });
-  assert.equal(stageRoute(policy, checkpoint.task, "integration_fix", 0, null, []).settings.model, "gpt-6.3-astra");
+  assert.deepEqual(checkpoint.task.resumedFrom, { runId, index: 0, status: "validation_failed", retainedBase: f.base });
+  assert.equal(stageRoute(policy, checkpoint.task, "integration_fix", 0, null, []).settings.model, "gpt-6.2-sol");
   assert.deepEqual((await changes(target.path)).files, ["card.txt", "new_test.go"]);
   assert.equal(await readFile(path.join(target.path, "new_test.go"), "utf8"), "package rules\n");
   assert.deepEqual(await changes(retained), before);
@@ -1813,22 +1891,31 @@ test("Reports show every review round, falling back to a legacy final verdict", 
   ];
   const units = [
     { index: 0, task: { taskType: "engine", id: "gap-1" }, status: "landed" },
-    { index: 1, task: { taskType: "engine", id: "gap-2" }, status: "review_rejected",
+    { index: 1, task: { taskType: "engine", id: "gap-2", issue: 2, waitingCards: [{ name: "Starbreach Whale" }] },
+      status: "review_rejected", reason: "Repair round limit reached", worktree: "/retained", result: complete,
       verdict: { verdict: "changes_needed", findings: ["legacy finding"] } },
     { index: 2, task: { taskType: "card", id: "batch" }, status: "blocked" },
+    { index: 3, task: { taskType: "card", id: "handoff" }, status: "blocked",
+      result: { status: "blocked", blockedCards: [{ gap: 2 }] } },
   ];
   assert.deepEqual(reviewHistory(units[0], stages).map(r => [r.phase, r.round, r.verdict]),
     [["review", 0, "changes_needed"], ["re_review", 1, "approve"]]);
   assert.deepEqual(reviewHistory(units[1], stages), [{ phase: "final review", round: null, verdict: "changes_needed", findings: ["legacy finding"] }]);
   assert.deepEqual(reviewHistory(units[2], stages), []);
   writeReport(directory, { runId: "r", policyVersion: "1.10.0", runtimeStatus: "running", outcome: "partial",
-    finishedAt: "2026-10-28T13:52:00Z", runtimeAic: 0,
-    reconciliation: "matched", unallocatedNanoAiu: 0, groups: [], stages, units, note: "" });
+    finishedAt: "2026-10-28T13:52:00Z", runtimeAic: 36,
+    reconciliation: "matched", unallocatedNanoAiu: 0,
+    groups: [{ unitIndex: 2, taskType: "card", observedAic: 1 }, { unitIndex: 1, taskType: "engine", observedAic: 30 }],
+    stages, units, note: "" });
   const markdown = await readFile(path.join(directory, "report.md"), "utf8");
   assert.match(markdown, /status: \*\*partial\*\* · finished: 2026-10-28T13:52:00Z/);
   assert.match(markdown, /- engine \/ gap-1: \*\*landed\*\*\n  - review 0: \*\*changes_needed\*\*\n    - wrong \\\| controller\n  - re_review 1: \*\*approve\*\*\n/);
   assert.match(markdown, /- engine \/ gap-2: \*\*review_rejected\*\*\n  - final review: \*\*changes_needed\*\*\n    - legacy finding\n/);
-  assert.match(markdown, /- card \/ batch: \*\*blocked\*\*\n\n/);
+  assert.match(markdown, /- card \/ batch: \*\*blocked\*\*\n/);
+  assert.match(markdown, /Needs attention \(2\)[\s\S]*Unit 1 — review_rejected[\s\S]*30\.00 AIC[\s\S]*Waiting: Starbreach Whale[\s\S]*Resume:[\s\S]*Unit 2 — blocked/);
+  const report = JSON.parse(await readFile(path.join(directory, "report.json"), "utf8"));
+  assert.deepEqual(report.attention.map(unit => unit.index), [1, 2]);
+  assert.equal(report.reviewMetrics.attentionAic, 31);
 });
 
 test("Configuration identity rejects changed workflow resume before execution", async () => {

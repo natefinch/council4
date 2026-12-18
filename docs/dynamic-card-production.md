@@ -187,7 +187,8 @@ The dashboard reports Commander admissions per active hour and AIC per admission
 
 The run report shows observed Engine AIC per distinct linked card admitted or repaired **in the same run**. It reports `n/a` when there is no such card or accounting is incomplete. Cross-run follow-ups retain the originating Engine worktree and revision, but do not claim its spend in the later run.
 
-To continue a review-rejected or validation-failed Engine unit instead of
+To continue an Engine unit after a rejected/incomplete review, failed validation
+or exhausted budget instead of
 starting over, start a new production run with `resumeUnits`:
 
 ```json
@@ -199,7 +200,7 @@ starting over, start a new production run with `resumeUnits`:
 ```
 
 Review-rejected recovery was added in policy 1.11.0; validation-failed recovery
-is supported since 1.22.0. Both require a complete implementation result with
+is supported since 1.22.0 and budget-exhausted recovery since 1.37.0. All require a complete implementation result with
 evidence; review-rejected units also require their final findings. The earlier
 run may be in any top-level worktree of the repository, so a new session can
 resume another session's units (policy 1.13.0).
@@ -219,7 +220,8 @@ task's acceptance behavior and every retained finding to named behavioral
 tests on that main revision. The coordinator reruns those tests uncached.
 Only a complete set of observed passes on unchanged main earns `already_supported`;
 missing, skipped or failing scenarios leave the unit `blocked`. Neither outcome
-opens a PR or closes an issue. An empty fresh submission is still an error.
+opens a PR or closes an issue. An empty fresh submission is reported without
+landing, and the run can continue.
 Card units cannot be resumed because their queue claim would need to be
 re-established. `maxTasks` must cover every resumed unit; any remaining units
 select work normally. This explicit recovery does not resume or modify the
@@ -389,15 +391,19 @@ exercised by the card. `passingRuntimeTest` names the executed probe in
 `evidence`, or is empty without proof. This is routing evidence, never admission.
 The Engine worker must still reproduce the problem on current main.
 
-Within the existing repair limits, a failing behavioral test or a blocking
-`rules` finding moves the **same draft** up one step: Luna → Terra for cards,
-Luna → Terra → Sol → Astra for Engine work. Build, formatting and inconclusive
-local failures keep the current tier. Mechanical CI repairs use Luna, returning
-to the original implementer if another mechanical CI round is configured.
-Infrastructure reruns do not call a fixer. An independent Terra agent reviews
-Engine work, even when the author used Terra; a disputed or still unresolved
-rules finding routes the next independent re-review to Astra. No extra review
-or retry is added. Retained Engine work keeps any higher repair tier.
+For Engine work, the first repair and repairs of new findings use the original
+complexity-based tier. A behavioral finding that survives an attempted review
+repair can move up one tier, never above Sol. A failing test by itself does not
+raise the Engine tier. An independent Terra agent reviews and re-reviews.
+Only conflicting, cited interpretations of the same rules finding can route
+one re-review to Astra; still-unresolved findings alone do not. This replaces
+the ordinary re-review, rather than adding a second call. Resumed work uses the
+normal complexity tier, not the most expensive tier from its prior run.
+
+Card behavioral repairs still move Luna → Terra within their existing budget.
+Mechanical CI repairs use Luna, returning to the original implementer if
+another mechanical CI round is configured. Infrastructure reruns do not call
+a fixer.
 
 Failed tests trigger bounded `validation_fix` work. Since policy 1.28.1 a fixer
 that reports `blocked` does not end the unit by itself: validation reruns, and
@@ -405,27 +411,28 @@ if it passes the unit continues as complete (a fixer can repair the failure yet
 misattribute what remains). A lost `gh pr merge` response counts as merged only
 when GitHub shows that exact head merged. Since policy 1.29.1 an integration or
 CI review that does not approve fails only its unit (`landing_rejected`); the PR
-stays open with the findings and the run continues. Review findings trigger
-bounded `review_fix`, validation, and re-review: one round for card work and two
-for Engine work (`reviewFixRounds` in the policy). Exhausting those rounds retains
-the unsuccessful result and its cost; it never turns rejection into admission.
-Null/invalid agent responses and reviewer edits to the submission fail closed.
+stays open with the findings and the run continues. Null/invalid agent
+responses and reviewer edits to the submission fail closed.
 
-Since policy 1.10.0, each fixer and re-reviewer receives the earlier rounds'
-findings and the author's responses. A fixer repairs the underlying rule behind
-each finding, not only its reproduced case. A re-reviewer first verifies the
-earlier findings and checks the repairs for regressions, labelling each finding
-`[unresolved]`, `[regression]` or `[new]`. A reviewer who disagrees with behavior
-an earlier reviewer required must cite the primary source. Gaps reported earlier
-in a unit carry forward unless a repair lists them in `resolvedGaps`.
+The Engine author and independent reviewer share a pinned checklist built from
+the selected issue's acceptance text, demonstrated card behavior and affected
+rules risks. Review completes the whole checklist before returning findings.
+It gives concrete evidence per behavior, and accounts for earlier findings
+using stable IDs, including reopened regressions. Unverified acceptance and
+silently dropped findings cannot approve. Gaps carry forward unless a repair
+lists them in `resolvedGaps`.
 
-For legacy Engine units without a named card handoff, the last allowed re-review of an Engine unit with an issue
-is told it is final. Only `[unresolved]` earlier findings and `[regression]`s
-(base behavior that breaks, or a crash, panic or hidden-information leak the
-change introduces) reject it. If every remaining finding is `[new]`, the unit
-lands and the findings become a remainder gap on its issue, so the issue stays
-open for the next unit instead of discarding the reviewed work. Card units and
-units without an issue still reject when their rounds are exhausted.
+Engine units have two normal repair rounds. They can earn up to two more
+when the latest review verifies a fix and every remaining blocker is distinct
+and new, not a regression. The coordinator stops sooner if the same finding
+survives two attempts or a repair changes nothing without providing conflicting
+rules evidence. A 400 observed-AIC ceiling stops the Engine validation/review
+cycle before another paid call; it is checked between calls and cannot prevent
+an in-flight call from taking the unit over the ceiling. Card units still get
+one review repair. Stopped drafts and evidence are retained; nothing is
+admitted without satisfying the delivery gates. The existing remainder rule
+for Engine units without a card handoff or registered defect still applies
+only when all remaining findings are new and the acceptance checklist passes.
 
 ## See time, AIC and model
 
@@ -445,6 +452,15 @@ and the landing reported no remainder on the parent.
 | `usage.jsonl` | Sanitized authoritative usage receipts keyed by source-session/sequence and agent ID; no prompts or model reasoning |
 | `report.json` | Per-task-type/task/stage/model AIC and agent time, outcomes, native totals and reconciliation |
 | `report.md` | Readable task/stage/model table, landed/blocked outcomes and each unit's review findings, suitable for the app's editor panel |
+
+Unexpected undelivered units are logged as they stop and summarized at the end
+of the run. The report and dashboard put **Needs attention** above the detailed
+results, sorted by attributable AIC, with the stop reason, remaining findings
+and recovery information. Demonstrated card-to-Engine handoffs are counted
+separately. The report tracks unsuccessful spend, first-review approvals and
+findings, verified repair results by model and attempt, Astra spend and
+delivery, and resume outcomes. The dashboard removes verified recoveries from
+the active attention list; an unrecovered draft is not assumed abandoned.
 | `costs.csv` | Copyable task/stage/model credit and active-time rows |
 | `validation-*.json` | Actual deterministic check results |
 
@@ -527,8 +543,8 @@ Edit [`policy.json`](../.github/extensions/council4-production/policy.json):
 - Every agent has explicit `model`, `reasoningEffort` and `contextTier`
   settings; nothing inherits the starting session's choices, and the policy is
   rejected if any is missing.
-- Selection uses `gpt-6-luna`. Tune the card and Engine implementation,
-  escalation, review and mechanical CI slots under `models`. Engine `simple`
+- Selection uses `gpt-6-luna`. Tune the implementation, card escalation,
+  review, dispute adjudication and mechanical CI slots under `models`. Engine `simple`
   and `moderate` are the lower tiers; `implementation` is the complex and
   unknown fallback. See [adaptive model routing](#adaptive-model-routing).
 - Risk-based versus always-on card review, bounded local/review/CI repair rounds, and affected

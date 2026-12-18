@@ -1,5 +1,5 @@
 {
-  "version": "1.36.1",
+  "version": "1.37.0",
   "models": {
     "selection": {
       "model": "gpt-6-luna",
@@ -49,11 +49,6 @@
         "reasoningEffort": "high",
         "contextTier": "default"
       },
-      "escalation": {
-        "model": "gpt-6.3-astra",
-        "reasoningEffort": "high",
-        "contextTier": "default"
-      },
       "dispute_review": {
         "model": "gpt-6.3-astra",
         "reasoningEffort": "high",
@@ -86,6 +81,8 @@
     "card": 1,
     "engine": 2
   },
+  "engineProgressRounds": 2,
+  "engineReviewAicCeiling": 400,
   "validationFixRounds": 1,
   "ciFixRounds": 1,
   "ciInfrastructureReruns": 2,
