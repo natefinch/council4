@@ -321,6 +321,7 @@ func NewStackObjectCopy(o *StackObject, newID id.ID) *StackObject {
 	clone.Copy = true
 	clone.CastCopy = false
 	clone.Casting = false
+	clone.Escaped = false
 	clone.CopyOwner = opt.Val(o.Controller)
 	clone.AbilityOwner = opt.V[PlayerID]{}
 	clone.Caster = opt.V[PlayerID]{}

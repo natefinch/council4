@@ -27,6 +27,7 @@ type enterBattlefieldContext struct {
 	kickCount            int
 	kickerPaid           bool
 	bargained            bool
+	escaped              bool
 	wasCast              bool
 	castController       game.PlayerID
 	hasCastController    bool
@@ -657,6 +658,7 @@ func applyEnterBattlefieldReplacementEffects(ctx enterBattlefieldContext, g *gam
 		EnterHasSpellAnnouncement: ctx.wasCast || ctx.hasSpellAnnouncement,
 		EnterXValue:               ctx.xValue,
 		EnterWasCast:              ctx.wasCast,
+		EnterEscaped:              ctx.escaped,
 		EnterCastController:       ctx.castController,
 		EnterHasCastController:    ctx.hasCastController,
 		EnterCastFromZone:         ctx.castFromZone,

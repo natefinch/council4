@@ -724,7 +724,7 @@ func commitTokenEntries(g *game.Game, entries []preparedTokenEntry, simultaneous
 			KickerPaid: entry.options.KickerPaid, Bargained: entry.options.Bargained, OffspringPaid: entry.options.OffspringPaid,
 			EnterSquadCounts: entry.options.SquadCounts,
 			EnterEvoked:      entry.options.Evoked, EnterDashed: entry.options.Dashed, EnterSneaked: entry.options.Sneaked,
-			EnterBlitzed: permanent.Blitzed,
+			EnterBlitzed: permanent.Blitzed, EnterEscaped: entry.options.Escaped,
 			EnterWasCast: entry.options.WasCast, EnterHasSpellAnnouncement: permanent.HasSpellAnnouncement,
 			EnterXValue: permanent.CastXValue, EnterCastController: entry.options.CastController,
 			EnterHasCastController: entry.options.HasCastController, EnterCastFromZone: entry.options.CastFromZone,

@@ -145,6 +145,7 @@ func (e *Engine) resolutionSpell(g *game.Game, source *game.Player, card *game.C
 			object.Casting = false
 			object.Blitzed = blitzAlternativeChosen(def, result.AlternativeIndex)
 			object.Warped = warpAlternativeChosen(def, result.AlternativeIndex)
+			object.Escaped = result.CastPermission == payment.SpellCastPermissionEscape
 			object.BuybackPaid = result.BuybackPaid
 			object.ConspirePaid = result.ConspirePaid
 			object.HarmonizeCreature = result.HarmonizeCreature

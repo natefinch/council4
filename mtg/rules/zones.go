@@ -72,6 +72,7 @@ type permanentCreationOptions struct {
 	// did not enter from a bestowed cast.
 	Bestowed             bool
 	WasCast              bool
+	Escaped              bool
 	HasSpellAnnouncement bool
 	CastController       game.PlayerID
 	HasCastController    bool
@@ -136,6 +137,7 @@ func (options permanentCreationOptions) entryContext(e *Engine, agents [game.Num
 		engine: e, agents: agents, log: log,
 		xValue: options.XValue, hasSpellAnnouncement: options.WasCast || options.HasSpellAnnouncement,
 		kickCount: options.KickCount, kickerPaid: options.KickerPaid, bargained: options.Bargained,
+		escaped: options.Escaped,
 		wasCast: options.WasCast, castController: options.CastController, hasCastController: options.HasCastController,
 		castFromZone: options.CastFromZone, colorsOfManaSpent: options.ColorsOfManaSpentToCast,
 		manaSpentByColor: options.ManaSpentByColorToCast, manaSpentToCast: options.ManaSpentToCast,
@@ -242,6 +244,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 		EnterBlitzed:              permanent.Blitzed,
 		EnterSneaked:              options.Sneaked,
 		EnterWasCast:              options.WasCast,
+		EnterEscaped:              options.Escaped,
 		EnterHasSpellAnnouncement: permanent.HasSpellAnnouncement,
 		EnterCastController:       options.CastController,
 		EnterHasCastController:    options.HasCastController,
@@ -391,6 +394,7 @@ func simultaneousCardPermanentEntryEvent(entry *preparedCardPermanentEntry) game
 		EnterBlitzed:              permanent.Blitzed,
 		EnterSneaked:              entry.options.Sneaked,
 		EnterWasCast:              entry.options.WasCast,
+		EnterEscaped:              entry.options.Escaped,
 		EnterHasSpellAnnouncement: permanent.HasSpellAnnouncement,
 		EnterCastController:       entry.options.CastController,
 		EnterHasCastController:    entry.options.HasCastController,

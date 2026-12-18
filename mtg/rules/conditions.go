@@ -374,6 +374,9 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 	if cond.EventPermanentWasOffspring {
 		matches = matches && ctx.event != nil && ctx.event.OffspringPaid
 	}
+	if cond.EventPermanentWasEscaped {
+		matches = matches && ctx.event != nil && ctx.event.EnterEscaped
+	}
 	if cond.EventPermanentWasCastFromControllerHand {
 		matches = matches &&
 			ctx.event != nil &&

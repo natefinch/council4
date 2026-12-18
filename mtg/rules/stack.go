@@ -888,6 +888,7 @@ func permanentSpellEntryOptions(obj *game.StackObject) permanentCreationOptions 
 	}
 	if stackObjectCarriesCastFacts(obj) {
 		options.WasCast, options.HasCastController = true, true
+		options.Escaped = obj.Escaped
 		options.CastController, options.CastFromZone = stackSpellCaster(obj), obj.SourceZone
 		options.ColorsOfManaSpentToCast = obj.ColorsOfManaSpentToCast
 		options.ManaSpentByColorToCast = obj.ManaSpentByColorToCast

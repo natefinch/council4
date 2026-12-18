@@ -274,6 +274,7 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 			obj.BuybackPaid = paymentResult.BuybackPaid
 			obj.ConspirePaid = paymentResult.ConspirePaid
 			obj.Flashback = paymentResult.CastPermission == payment.SpellCastPermissionFlashback
+			obj.Escaped = paymentResult.CastPermission == payment.SpellCastPermissionEscape
 			obj.HarmonizeCreature = paymentResult.HarmonizeCreature
 			obj.CastPermissionEntryCounters = castRoutes[route].castPermissionEntryCounters(paymentResult.CastPermission)
 			obj.AdditionalCostsPaid = paymentResult.AdditionalCostsPaid

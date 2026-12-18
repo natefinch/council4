@@ -305,6 +305,10 @@ type StackObject struct {
 	// flashback; it is exiled if it would leave the stack (CR 702.34).
 	Flashback bool
 
+	// Escaped records an actual cast using an Escape ability (CR 702.138b),
+	// not another graveyard cast or an uncast copy of an escaped spell.
+	Escaped bool
+
 	// HarmonizeCreature records the announced Harmonize choice (CR 702.180).
 	// Present with a zero ID means Harmonize without tapping a creature.
 	// Presence also marks the replacement that exiles the card on leaving the stack.
