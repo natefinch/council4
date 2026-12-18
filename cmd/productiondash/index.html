@@ -269,6 +269,15 @@ function reviewBlock(r, u) {
   </details>`;
 }
 
+function routingBlock(r, u) {
+  const route = u.task.routing;
+  if (!route) return "";
+  const steps = (r.stages ?? []).filter(s => s.unitIndex === u.index && s.escalatedFrom);
+  return `<div><b>${esc(route.complexity)}</b> · ${esc(route.initialModel)}</div>
+    <div class="dim">${esc(route.reason)}</div>` +
+    steps.map(s => `<div>${esc(s.phase)} ${esc(s.round)}: ${esc(s.escalatedFrom)} → ${esc(s.requestedModel)} · ${esc(s.routeReason)}</div>`).join("");
+}
+
 function unitRows(r) {
   return (r.units ?? []).map(u => {
     const res = u.result ?? {};
@@ -284,8 +293,9 @@ function unitRows(r) {
     const text = res.summary || u.reason || (u.task.taskType === "none" ? u.task.instructions : "");
     return `<tr>
       <td class="num">${u.index ?? ""}</td><td>${type(u.task.taskType)}</td>
-      <td><span class="id">${esc(u.task.id)}</span><br><span class="dim">${esc(u.task.title)}</span></td>
+      <td><span class="id">${esc(u.task.id)}</span><br><span class="dim">${esc(u.task.title)}</span>${routingBlock(r, u)}</td>
       <td>${badge(u.status)}${u.landing?.ciFixes ? `<div class="dim">${u.landing.ciFixes} CI fix</div>` : ""}</td>
+      <td class="num">${u.aic == null ? "–" : aic(u.aic)}</td>
       <td>${pr}${u.landing?.commit ? `<div class="id dim">${esc(u.landing.commit.slice(0, 9))}</div>` : ""}</td>
       <td>${newCards || "<span class=dim>–</span>"}${returns}</td>
       <td><div class="summary">${esc(text)}</div>${gaps}${reviewBlock(r, u)}</td></tr>`;
@@ -307,7 +317,7 @@ function stageRows(r) {
     const took = open ? (live ? elapsed(s.startedAt) : "–") : span(s.startedAt, s.completedAt);
     const state = s.verdict ? badge(s.verdict) : s.outcome ? badge(s.outcome) : open ? badge(live ? "running" : "unfinished") : "";
     return `<tr><td>${type(s.taskType)}</td><td class="id">${esc(s.label)}</td>
-    <td>${esc(s.requestedModel || (s.agent === false ? "(no agent)" : ""))}${s.reasoningEffort ? ` <span class=dim>${esc(s.reasoningEffort)}</span>` : ""}</td>
+    <td>${esc(s.requestedModel || (s.agent === false ? "(no agent)" : ""))}${s.reasoningEffort ? ` <span class=dim>${esc(s.reasoningEffort)}</span>` : ""}${s.routeReason ? `<div class="dim">${esc(s.routeReason)}</div>` : ""}</td>
     <td>${when(s.startedAt)}</td><td class="num">${took}</td><td>${state}</td></tr>`;
   }).join("");
 }
@@ -340,14 +350,15 @@ function runSection(r) {
         <span>updated <b>${when(r.updatedAt)}</b> <span class="ago dim" data-ts="${esc(r.updatedAt)}"></span></span>${r.finishedAt ? `<span>finished <b>${when(r.finishedAt)}</b></span>` : ""}
         <span>worktree <b>${esc(base(r.worktree))}</b></span><span>${args}</span>
         <span>workflow active <b>${mins(r.activeMs)}</b> min</span>
+        <span title="Total run credits including failed work, divided by landed units">AIC / landed unit <b>${r.aicPerLanded == null ? "–" : aic(r.aicPerLanded)}</b></span>
         <span>accounting <b>${esc(r.reconciliation || "–")}</b>${r.unallocatedAic ? `, ${aic(r.unallocatedAic)} unallocated` : ""}</span>
       </div>
       ${r.error ? `<div class="error">${esc(r.error.message)}</div>` : ""}
       ${r.telemetryError ? `<div class="error">Telemetry: ${esc(r.telemetryError)}</div>` : ""}
       ${current}
       <h3>Units</h3>
-      <table><thead><tr><th class="num">#</th><th>Type</th><th>Task</th><th>Status</th><th>PR</th><th>New cards</th><th>Result</th></tr></thead>
-        <tbody>${unitRows(r) || `<tr><td colspan=7 class=dim>No completed units yet</td></tr>`}</tbody></table>
+      <table><thead><tr><th class="num">#</th><th>Type</th><th>Task / routing</th><th>Status</th><th class="num">AIC</th><th>PR</th><th>New cards</th><th>Result</th></tr></thead>
+        <tbody>${unitRows(r) || `<tr><td colspan=8 class=dim>No completed units yet</td></tr>`}</tbody></table>
       <h3>Cost by stage</h3>
       <table><thead><tr><th class="num">Unit</th><th>Type</th><th>Task</th><th>Stage</th><th>Model</th><th class="num">Agents</th><th class="num">Active min</th><th class="num">AIC</th></tr></thead>
         <tbody>${costs.body || `<tr><td colspan=8 class=dim>No agent costs</td></tr>`}</tbody>

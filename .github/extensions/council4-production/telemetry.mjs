@@ -78,11 +78,12 @@ export function summarize(detail, stages, receipts) {
     if (receipt.nanoAiu === null) missingBillingReceipts++;
     else observedNanoAiu += receipt.nanoAiu;
     if (!stage) continue;
-    const key = JSON.stringify([stage.taskType, stage.taskId, stage.unitIndex ?? null, stage.phase, receipt.model ?? agent.resolvedModel ?? null]);
+    const model = receipt.model ?? agent.model?.resolved ?? agent.resolvedModel ?? null;
+    const key = JSON.stringify([stage.taskType, stage.taskId, stage.unitIndex ?? null, stage.phase, model]);
     const group = assigned.get(key) ?? {
       taskType: stage.taskType, taskId: stage.taskId, phase: stage.phase,
       unitIndex: stage.unitIndex ?? null,
-      model: receipt.model ?? agent.resolvedModel ?? null,
+      model,
       observedNanoAiu: 0, calls: 0, missingBillingReceipts: 0,
     };
     group.calls++;
@@ -92,7 +93,8 @@ export function summarize(detail, stages, receipts) {
   }
   const agents = detail.agents.map(agent => ({
     agentId: agent.agentId, label: agent.label, status: agent.status,
-    requestedModel: agent.requestedModel ?? null, resolvedModel: agent.resolvedModel ?? null,
+    requestedModel: agent.model?.requested ?? agent.requestedModel ?? null,
+    resolvedModel: agent.model?.resolved ?? agent.resolvedModel ?? null,
     activeMs: agent.activeMs, startedAt: agent.startedAt ?? null, completedAt: agent.completedAt ?? null,
     attribution: byLabel.get(agent.label) ?? null,
   }));
@@ -184,6 +186,11 @@ export function writeReport(directory, report) {
     "",
     ...(report.units ?? []).flatMap(unit => [
       `- ${cell(unit.task?.taskType)} / ${cell(unit.task?.id)}: **${cell(unit.status)}**${unit.landing?.commit ? ` (\`${unit.landing.commit}\` on origin/main)` : ""}`,
+      ...(unit.task?.routing ? [
+        `  - ${cell(unit.task.routing.complexity)} → ${cell(unit.task.routing.initialModel)}: ${cell(unit.task.routing.reason)}`,
+        ...report.stages.filter(s => s.unitIndex === unit.index && s.escalatedFrom)
+          .map(s => `  - ${cell(s.phase)} ${s.round}: ${cell(s.escalatedFrom)} → ${cell(s.requestedModel)} (${cell(s.routeReason)})`),
+      ] : []),
       ...reviewHistory(unit, report.stages).flatMap(review => [
         `  - ${cell(review.phase)}${review.round == null ? "" : ` ${review.round}`}: **${cell(review.verdict)}**`,
         ...review.findings.map(finding => `    - ${cell(finding)}`),

@@ -261,7 +261,7 @@ doesn't touch. The dashboard shows filed follow-ups and pre-existing defects per
 review round. Resumed units are re-reviewed under the current bar before any
 fix, with the full fix budget. If current main changed the same code as retained work, the
 conflicted files are left with conflict markers and the unit's fixer
-(`integration_fix`, using the `review_fix` model) integrates them first, keeping
+(`integration_fix`, retaining the implementation tier) integrates them first, keeping
 main's landed behavior. Remaining markers or a blocked integration mark that
 unit `integration_failed`; the run continues.
 
@@ -349,8 +349,7 @@ from its earlier failed attempt. Policy versions before 1.2.0 did not record
 this dimension and can combine repeated task/stage rows; their native totals
 remain valid, but the missing unit attribution is not retroactively invented.
 
-`validation_fix` is distinct from `review_fix` and `ci_fix`. CI fixes have their
-own task-type model choice; CI and local-test elapsed time are deterministic
+`validation_fix` is distinct from `review_fix` and `ci_fix`. CI and local-test elapsed time are deterministic
 stages, not falsely attributed as model active time or AIC. A new
 independent reviewer is used for re-review; repeated identical workflow calls
 are memoized by the runtime rather than spawning accidental duplicates.
@@ -362,6 +361,37 @@ tested once with the operation. `risk` reviews units the selection or
 implementation flags, and `always` reviews every card unit.
 The workflow does not treat model approval, strings in Verification, or passing
 constructor assertions as sufficient proof of correctness.
+
+### Adaptive model routing
+
+Policy 1.36.0 uses the existing card worker's `blockedCards[].facts`, not
+another classifier call. The coordinator still requires a demonstrated blocker
+and exact claim before scheduling any Engine work. It combines **all** current
+handoffs for an issue; the worker never chooses the model.
+
+| Evidence | Initial implementation |
+| --- | --- |
+| Routine card authoring | Luna |
+| Simple: admission only, with a named passing runtime test cited in every handoff | Luna |
+| Moderate: extend one established mechanism without changing shared semantics | Terra |
+| Complex: new or interacting mechanisms, or changes to timing, identity, payment, replacement, hidden information or persistent state | Sol |
+| Unknown: missing or ambiguous facts, old handoffs or a registered defect | Sol |
+
+`scope` is `admission`, `extension`, `new` or `unknown`. `mechanisms` names
+what needs changing; `changes` lists affected semantics, not mechanics merely
+exercised by the card. `passingRuntimeTest` names the executed probe in
+`evidence`, or is empty without proof. This is routing evidence, never admission.
+The Engine worker must still reproduce the problem on current main.
+
+Within the existing repair limits, a failing behavioral test or a blocking
+`rules` finding moves the **same draft** up one step: Luna → Terra for cards,
+Luna → Terra → Sol → Astra for Engine work. Build, formatting and inconclusive
+local failures keep the current tier. Mechanical CI repairs use Luna, returning
+to the original implementer if another mechanical CI round is configured.
+Infrastructure reruns do not call a fixer. An independent Terra agent reviews
+Engine work, even when the author used Terra; a disputed or still unresolved
+rules finding routes the next independent re-review to Astra. No extra review
+or retry is added. Retained Engine work keeps any higher repair tier.
 
 Failed tests trigger bounded `validation_fix` work. Since policy 1.28.1 a fixer
 that reports `blocked` does not end the unit by itself: validation reruns, and
@@ -413,8 +443,7 @@ and the landing reported no remainder on the parent.
 | `validation-*.json` | Actual deterministic check results |
 
 **Run AIC** is the native workflow-wide bill, including its subagent subtree.
-The native agent-summary API supplies model and timing but no per-agent AIC.
-The extension therefore joins actual `assistant.usage` receipts to workflow
+For stage-level accounting the extension joins actual usage receipts to workflow
 agent IDs and durable task labels. It counts each accounting receipt once,
 even after replay, and attributes unexpected descendants to their direct stage.
 Agents are instructed not to spawn descendants.
@@ -442,7 +471,12 @@ go run ./cmd/productiondash
 
 It reads each run's `state.json` and `report.json`, refreshes every 5 seconds,
 and shows totals by task type, stage and model plus each run's units, PRs,
-cards, gaps, review findings, costs and stage timeline. Runs before policy 1.10.0
+cards, gaps, review findings, costs and stage timeline. The Units table shows
+the predicted complexity, reason, initial model and escalation history.
+Unit AIC sums all charges indexed to that unit, including selection, repairs
+and reviews. AIC / landed unit divides total run spend (including failures)
+by landed units, not cards. Unreconciled or unassignable costs show a dash.
+Earlier runs have no inferred model routes. Runs before policy 1.10.0
 saved only a rejected unit's final review verdict. Runs record a final outcome since
 these changes; older runs, or runs whose workflow process died, show
 `unknown` once their ledger stops updating.
@@ -487,13 +521,10 @@ Edit [`policy.json`](../.github/extensions/council4-production/policy.json):
 - Every agent has explicit `model`, `reasoningEffort` and `contextTier`
   settings; nothing inherits the starting session's choices, and the policy is
   rejected if any is missing.
-- Card implementation and fixes: `gpt-6-luna`. Engine implementation and fixes:
-  `gpt-6.2-sol`. All reviews: `gpt-6.1-terra`, a different model from each
-  author (policy 1.9.0 trial; earlier runs reviewed with `gpt-6.1-sol`).
-  Selection: `gpt-6-luna` (policy 1.12.0 cost trial; earlier runs used
-  `gpt-6.1-sol`). All at `high` effort and the `default` context tier.
-- Separate choices for each task type's implementation, review, review fixes,
-  validation fixes and CI fixes.
+- Selection uses `gpt-6-luna`. Tune the card and Engine implementation,
+  escalation, review and mechanical CI slots under `models`. Engine `simple`
+  and `moderate` are the lower tiers; `implementation` is the complex and
+  unknown fallback. See [adaptive model routing](#adaptive-model-routing).
 - Risk-based versus always-on card review, bounded local/review/CI repair rounds, and affected
   package validation.
 
