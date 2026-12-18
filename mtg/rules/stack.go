@@ -878,6 +878,7 @@ func permanentSpellEntryOptions(obj *game.StackObject) permanentCreationOptions 
 		spellID:              obj.ID,
 		HasSpellAnnouncement: true, XValue: obj.XValue,
 		KickerPaid: obj.KickerPaid, KickCount: obj.KickerCount, Bargained: obj.Bargained,
+		SquadCounts:   obj.SquadCounts,
 		OffspringPaid: obj.OffspringPaid, Evoked: obj.Evoked, Dashed: obj.Dashed,
 		Blitzed:  obj.Blitzed,
 		Bestowed: obj.Bestowed, EntersTransformed: obj.Converted,

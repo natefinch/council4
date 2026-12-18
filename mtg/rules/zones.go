@@ -39,6 +39,7 @@ type permanentCreationOptions struct {
 	ForceTapped      bool
 	KickerPaid       bool
 	KickCount        int
+	SquadCounts      []int
 	// Bargained makes the entering permanent record that its spell was bargained
 	// as it was cast (CR 702.166b), feeding the "if it was bargained" enter
 	// trigger's intervening-if. It is false for every permanent that did not
@@ -158,6 +159,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 		card.Def.IsTransformingDoubleFaced() && card.Def.Back.Exists {
 		face = game.FaceBack
 		enteringTransformed = true
+		options.SquadCounts = nil // The entering face has different linked abilities.
 	} else if face == game.FaceBack && card != nil && card.Def != nil &&
 		card.Def.IsTransformingDoubleFaced() && card.Def.Back.Exists {
 		// A spell cast transformed resolves with its back face up (CR 712.11a).
@@ -234,6 +236,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 		KickerPaid:                options.KickerPaid,
 		Bargained:                 options.Bargained,
 		OffspringPaid:             options.OffspringPaid,
+		EnterSquadCounts:          options.SquadCounts,
 		EnterEvoked:               options.Evoked,
 		EnterDashed:               options.Dashed,
 		EnterBlitzed:              permanent.Blitzed,
@@ -382,6 +385,7 @@ func simultaneousCardPermanentEntryEvent(entry *preparedCardPermanentEntry) game
 		KickerPaid:                entry.options.KickerPaid,
 		Bargained:                 entry.options.Bargained,
 		OffspringPaid:             entry.options.OffspringPaid,
+		EnterSquadCounts:          entry.options.SquadCounts,
 		EnterEvoked:               entry.options.Evoked,
 		EnterDashed:               entry.options.Dashed,
 		EnterBlitzed:              permanent.Blitzed,

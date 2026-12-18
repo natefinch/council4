@@ -348,6 +348,8 @@ const (
 	Replicate
 	// Assist lets another player pay part of the spell's generic cost (CR 702.132).
 	Assist
+	// Squad links a repeatable additional casting cost to an enter trigger (CR 702.157).
+	Squad
 	// KeywordCount is one greater than the largest real keyword value. It sizes
 	// compact keyword sets; it is not itself a keyword.
 	KeywordCount

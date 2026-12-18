@@ -102,6 +102,71 @@ func TestReplicateAnnouncementsReplayThroughJSON(t *testing.T) {
 	}
 }
 
+type squadReplayPolicy struct{}
+
+func (squadReplayPolicy) ChooseAction(obs rules.PlayerObservation, candidates []action.Action) action.Action {
+	for _, candidate := range candidates {
+		if cast, ok := candidate.CastSpellPayload(); ok {
+			// Mixed payments aren't represented by one sampled action.
+			cast.SquadCounts = []int{2, 1}
+			return action.AnnounceSpell(cast)
+		}
+	}
+	return (agent.Agent{Strategy: agent.GenericStrategy{}}).ChooseAction(obs, candidates)
+}
+
+func TestSquadAnnouncementsReplayThroughJSON(t *testing.T) {
+	def := &game.CardDef{CardFace: game.CardFace{
+		Name: "Squad replay fixture", Types: []types.Card{types.Creature}, ManaCost: opt.Val(cost.Mana{cost.O(0)}),
+		Power: opt.Val(game.PT{Value: 2}), Toughness: opt.Val(game.PT{Value: 2}),
+		StaticAbilities: []game.StaticAbility{{
+			KeywordAbilities: []game.KeywordAbility{
+				game.SquadKeyword{Cost: cost.Mana{cost.O(0)}},
+				game.SquadKeyword{Cost: cost.Mana{cost.O(0)}},
+			},
+		}},
+	}}
+	cfg := Config{Seed: 4230, Games: 1, TurnLimit: 1, NewAgents: func(uint64) [game.NumPlayers]rules.PlayerAgent {
+		return [game.NumPlayers]rules.PlayerAgent{squadReplayPolicy{}, squadReplayPolicy{}, squadReplayPolicy{}, squadReplayPolicy{}}
+	}}
+	for i := range cfg.Configs {
+		for range 8 {
+			cfg.Configs[i].Deck = append(cfg.Configs[i].Deck, def)
+		}
+	}
+	result, record := RecordGame(cfg, 0)
+	found := false
+	for _, seat := range record.Seats {
+		for _, proposal := range seat.Announcements {
+			found = found || proposal.Cast != nil && slices.Equal(proposal.Cast.SquadCounts, []int{2, 1})
+		}
+	}
+	casts, created := 0, 0
+	for _, event := range result.Events {
+		switch event.Kind {
+		case game.EventSpellCast:
+			casts++
+		case game.EventTokenCreated:
+			created++
+		}
+	}
+	if !found || casts == 0 || created != casts*3 || result.Execution.InvalidActions != 0 || result.Execution.InvalidChoices != 0 {
+		t.Fatalf("unexpected Squad playback input: %d casts, %d tokens, mixed announcement recorded=%v, %d invalid actions and %d invalid choices",
+			casts, created, found, result.Execution.InvalidActions, result.Execution.InvalidChoices)
+	}
+	data, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored ReplayRecord
+	if err := json.Unmarshal(data, &restored); err != nil {
+		t.Fatal(err)
+	}
+	if replayed := Replay(cfg.Configs, restored); !reflect.DeepEqual(result, replayed) {
+		t.Fatal("Squad announcements diverged in actual JSON replay")
+	}
+}
+
 func (numericReplayPolicy) ChooseChoice(obs rules.PlayerObservation, request game.ChoiceRequest) []int {
 	if request.Kind == game.ChoiceNumber {
 		return []int{21}
