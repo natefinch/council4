@@ -59,7 +59,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, SeaLegs, ClutchOfUndeath, GiftOfFangs)
 	entries = append(entries, DragonFangs, DragonScales, DragonWings, DragonShadow, DragonBreath)
 	entries = append(entries, PartyDude, SengirAutocrat, WhiteGloveGourmand)
-	entries = append(entries, TouchOfTheVoid, RebelSalvo, KonstrariImproviserSoulTether,
+	entries = append(entries, FangedFlames, TouchOfTheVoid, RebelSalvo, KonstrariImproviserSoulTether,
 		StingerquillVoxmancerViciousVerse, WoodworkProdigySoulTether,
 		MilitantInquisitor, ManifestDread, DevilsPlay, OxiddaFinisher)
 	entries = append(entries, BurrentonBombardier, BreakTies, FowlStrike, SwellOfCourage, HuntingTriad,
