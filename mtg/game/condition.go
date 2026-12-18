@@ -214,6 +214,10 @@ type Condition struct {
 	// permanent, and is false when no such event is in context.
 	EventPermanentWasOffspring bool
 
+	// EventPermanentWasEscaped requires the entering permanent's spell to have
+	// been cast using Escape (CR 702.138b–c).
+	EventPermanentWasEscaped bool
+
 	// EventPermanentWasCastFromControllerHand is satisfied when the entering
 	// permanent was cast by the condition controller from that player's hand
 	// ("enters with a divinity counter on it if you cast it from your hand" —
@@ -487,6 +491,7 @@ func (c *Condition) Empty() bool {
 		!c.EventPermanentWasKicked &&
 		!c.EventPermanentWasBargained &&
 		!c.EventPermanentWasOffspring &&
+		!c.EventPermanentWasEscaped &&
 		!c.EventPermanentWasCastFromControllerHand &&
 		c.ControllerGraveyardCardOfTypeCountAtLeast == 0 &&
 		c.ControllerGraveyardInstantOrSorceryCountAtLeast == 0 &&

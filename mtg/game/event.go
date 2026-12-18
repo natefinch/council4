@@ -382,6 +382,9 @@ type Event struct {
 	// EnterWasCast records whether a permanent entered from resolving a cast
 	// spell: a non-copy spell or a copy that was itself cast (CR 707.12).
 	EnterWasCast bool
+	// EnterEscaped is true if the spell that became the entering permanent
+	// was cast using an Escape ability (CR 702.138b–c).
+	EnterEscaped bool
 	// EnterHasSpellAnnouncement includes copied spell decisions without implying
 	// an actual cast or any mana spent.
 	EnterHasSpellAnnouncement bool

@@ -14,6 +14,11 @@ selected; an unpaid entry-to-zone replacement prevents battlefield publication.
 Entry choices run before publication of the permanent or its
 simultaneous cohort, and entering tapped/untapped is not a tap/untap event.
 
+For “This creature escapes with …”, declare the Escape alternative cost and
+use `game.EntersWithCountersIfReplacement` with
+`&game.Condition{EventPermanentWasEscaped: true}`. The condition tracks the
+Escape route actually used, not just a graveyard cast.
+
 Mana abilities must use supported inspectable declarations and instruction
 sequences, not `Mode.Program`. Installing a program does not establish mana-ability
 classification; program-backed mana bodies are rejected at checked admission.
