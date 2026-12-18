@@ -40,6 +40,7 @@ func (c *programContext) describeFoundCard(card *game.CardInstance) cardprogram.
 		Info:     cardChoiceInfo(c.game, card.ID).Val,
 		Owner:    card.Owner,
 	}
+	handle.Info.ManaValue = offStackCardManaValue(card)
 	if power, ok := cardPower(c.game, card); ok {
 		handle.Power = opt.Val(power)
 	}
