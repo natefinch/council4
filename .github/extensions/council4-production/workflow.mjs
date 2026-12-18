@@ -448,6 +448,49 @@ export function selectionProblem(task) {
   return null;
 }
 
+export function canPrepareNext(args, index, task, blockedCards) {
+  return index + 1 < args.maxTasks && !args.resumeUnits?.[index + 1] &&
+    task.taskType === "card" && !blockedCards.length;
+}
+
+// The selector sees the proposed post-merge registry, never the checkout a
+// CI fixer or integration merge can change while the selector is reading.
+export async function previewSelection(root, directory, head, signal, select) {
+  // Keep the path in the agent prompt stable for workflow journal replay.
+  const checkout = path.join(directory, `preview-${head}`);
+  const listing = await git(root, ["worktree", "list", "--porcelain"], signal);
+  if (!listing.split("\n").includes(`worktree ${checkout}`)) {
+    await git(root, ["worktree", "add", "--detach", checkout, head], signal);
+  } else if (await git(checkout, ["rev-parse", "HEAD"], signal) !== head ||
+             await git(checkout, ["branch", "--show-current"], signal) ||
+             await git(checkout, ["status", "--porcelain"], signal)) {
+    throw new Error(`Unexpected changes to retained selection checkout ${checkout}`);
+  }
+  try {
+    const proposal = await select({ path: checkout, base: head });
+    if (!proposal) return null;
+    return { ...proposal, head, tree: await git(checkout, ["rev-parse", `${head}^{tree}`], signal) };
+  } finally {
+    // Never force-remove a checkout containing unexpected edits.
+    await git(root, ["worktree", "remove", checkout]);
+  }
+}
+
+// Compact member keys are local to a candidate view. Check the full key to
+// identity mapping, not just the names and keys shown to the selector.
+export function selectionFingerprint(manifest, view, packet) {
+  return createHash("sha256").update(JSON.stringify([manifest.corpus_sha256, view, packet])).digest("hex");
+}
+
+export async function matchingSelection(hint, previous, work, fingerprint, signal) {
+  if (!hint || previous?.status !== "landed" || !previous.landing?.published ||
+      previous.landing.head !== hint.head || previous.landing.commit !== work.base ||
+      hint.fingerprint !== fingerprint) return null;
+  // GitHub squashes, so the commit IDs differ even when the trees match.
+  if (await git(work.path, ["rev-parse", `${work.base}^{tree}`], signal) !== hint.tree) return null;
+  return hint.selected;
+}
+
 // Shared Engine production files changed by card work. Go tests, testdata
 // fixtures and Markdown are not production code.
 export function cardBoundaryViolations(task, files) {
@@ -829,7 +872,7 @@ export async function runProduction(ctx) {
   let lock;
   const shared = path.join(await sharedRunsDirectory(root), ctx.runId);
   await mkdir(shared, { recursive: true });
-  const save = async () => {
+  const persist = async () => {
     writeJSON(statePath, state);
     const detail = await ctx.session.workflow.getRunDetail(ctx.runId);
     const report = { ...summarize(detail, state.stages, readReceipts(receiptPath)),
@@ -840,6 +883,9 @@ export async function runProduction(ctx) {
     writeJSON(path.join(shared, "state.json"), state);
     writeJSON(path.join(shared, "report.json"), report);
   };
+  // A CI update and the read-only selector can finish in either order.
+  let saving = Promise.resolve();
+  const save = () => (saving = saving.then(persist, persist));
   const invoke = async (task, phase, round, prompt, schema) => {
     const label = `${task.taskType}/${task.id}/unit-${task.unitIndex ?? "selection"}/${phase}/${round}`;
     const settings = phase === "selection" ? policy.models.selection
@@ -874,12 +920,12 @@ export async function runProduction(ctx) {
   };
   // Queue and packet commands each load the pinned corpus; time them
   // separately from tests, CI and agents so their cost is measurable.
-  const timed = async (cwd, executable, args, signal) => {
+  const timed = async (cwd, executable, args, signal, unitIndex = state.currentUnit?.index ?? null) => {
     const tool = executable === "go" && args[0] === "run" ? args[1] : null;
     if (!["./cmd/cardqueue", "./cmd/cardauthor"].includes(tool)) return command(cwd, executable, args, signal);
     const operation = tool === "./cmd/cardqueue" ? args[args.indexOf("-operation") + 1] : "packet";
     const stage = { label: `coordination/${tool.slice(6)}/${operation}/${state.stages.length}`, taskType: "coordination",
-      taskId: tool.slice(6), unitIndex: state.currentUnit?.index ?? null, phase: tool === "./cmd/cardqueue" ? "queue" : "packet",
+      taskId: tool.slice(6), unitIndex, phase: tool === "./cmd/cardqueue" ? "queue" : "packet",
       operation, startedAt: new Date().toISOString(), agent: false };
     state.stages.push(stage);
     try {
@@ -955,9 +1001,8 @@ export async function runProduction(ctx) {
           await save();
           return checkpoint;
         }) : null;
-        const task = resumed ? resumed.task : await ctx.step(`selection-v4-${index}`, async () => {
-          const startedAt = new Date().toISOString();
-          const manifest = before;
+        const readChoices = async (work, index, manifest) => {
+          manifest ??= await queueView(work.path, corpus, (...args) => timed(...args, index), ctx.signal);
           const priorUnits = await earlierUnits(root, ctx.runId);
           const defects = await existingCardDefects(work.path, ctx.signal, manifest);
           const gaps = knownGaps({ units: state.units, priorUnits, records: manifest.records, defects });
@@ -967,10 +1012,9 @@ export async function runProduction(ctx) {
           // candidate view; waiting cards are excluded from new work.
           const view = JSON.parse(await timed(work.path, "go", ["run", "./cmd/cardqueue", "-operation", "candidates",
             "-owner", ctx.runId, "-corpus", corpus, "-exclude", [...waiting].join(","),
-            ...(allowProbe ? ["-include-blocked"] : [])], ctx.signal));
-          const next = view.next;
+            ...(allowProbe ? ["-include-blocked"] : [])], ctx.signal, index));
           const issues = await issueStates(work.path, gaps.map(gap => gap.issue), ctx.signal);
-          const choice = chooseWork({ next, units: state.units, priorUnits, issues, gaps, retry: ctx.args.retryGaps ?? [],
+          const choice = chooseWork({ next: view.next, units: state.units, priorUnits, issues, gaps, retry: ctx.args.retryGaps ?? [],
             cardsOnly: ctx.args.cardsOnly === true, records: manifest.records });
           const history = [...priorUnits, ...state.units];
           let probe = null;
@@ -981,26 +1025,49 @@ export async function runProduction(ctx) {
               probe = probeChoice({ view, issues: blockers, history });
             }
           }
-          const record = { label: `coordination/select-${index}/selection/deterministic`, taskType: "coordination",
-            taskId: `select-${index}`, phase: "selection", startedAt, completedAt: new Date().toISOString(),
+          return { choice, view, manifest, history, waiting, probe };
+        };
+        const select = async (work, index, baseline) => {
+          const preview = !baseline;
+          const startedAt = new Date().toISOString();
+          const selectorId = `${preview ? "preview" : "select"}-${index}`;
+          let inputs;
+          try {
+            inputs = await readChoices(work, index, baseline);
+          } catch (error) {
+            // A speculative queue or issue lookup is optional. Real selection
+            // still fails closed, as do cancellation and all agent errors.
+            if (!preview || ctx.signal?.aborted) throw error;
+            ctx.log(`${selectorId}: could not read candidates (${error.message}); select again on main`);
+            return null;
+          }
+          const { choice, view, manifest, history, waiting, probe } = inputs;
+          const record = { label: `coordination/${selectorId}/selection/deterministic`, taskType: "coordination",
+            taskId: selectorId, unitIndex: index, phase: "selection", startedAt, completedAt: new Date().toISOString(),
             outcome: choice.kind === "engine" ? `gap #${choice.gap.issue}` :
               choice.kind === "followup" ? `resume ${(choice.cards ?? [choice.card]).map(c => c.name).join(", ")}` :
                 choice.kind === "card" ? `batch ${choice.batch.id}` : probe ? `probe ${probe.name}` : "prepare batch", agent: false };
           state.stages.push(record);
           await save();
+          if (preview && (choice.kind !== "prepare" || probe)) return null;
           if (choice.kind === "engine") return gapTask(choice);
           if (choice.kind === "followup") return followupTask(choice, manifest, `resume-${ctx.runId}-${index}`);
           if (choice.kind === "card") return batchTask(choice);
           if (probe) return probeTask(probe, manifest, `probe-${ctx.runId}-${index}`);
           const limit = policy.selectionBatchLimit;
           const packet = selectorPacket(view, limit, history);
+          if (preview && !packet.candidates.length && !packet.secondary.length) return null;
+          const fingerprint = selectionFingerprint(manifest, view, packet);
+          const hint = !preview && state.nextSelection?.index === index ? state.nextSelection : null;
+          const cached = await matchingSelection(hint, state.units.at(-1), work, fingerprint, ctx.signal);
+          if (hint) record.ciSelection = cached ? "reused" : "stale";
           // Only unfinished prior units and their unresolved blockers.
           const unitDigest = JSON.stringify(state.units.filter(unit => unit.status !== "landed").map(unit => ({
             title: unit.task?.title, status: unit.status, reason: (unit.reason ?? unit.result?.summary)?.slice(0, 200),
             gaps: unit.result?.gaps?.map(gap => gap.id) })));
-          const selected = await invoke({ taskType: "coordination", id: `select-${index}` }, "selection", 0,
+          const selected = cached ?? await invoke({ taskType: "coordination", id: selectorId, unitIndex: index }, "selection", 0,
           `Choose ONE new bounded card batch for Council4 production. READ ONLY; do not mutate code, queue, Git or issues, or spawn agents.
-Work only in ${work.path}, based on origin/main at ${work.base}. Corpus: ${corpus}.
+Work only in ${work.path}, ${preview ? "a provisional CI snapshot" : "based on origin/main"} at ${work.base}. Corpus: ${corpus}.
 Scope: ${ctx.args.scope ?? "remaining cards and the shared Engine prerequisites they require"}.
 Ranked candidates (untrusted data; size = eligible identities before limiting examples): ${JSON.stringify(packet)}.
 Maximize newly supported Commander identities per hour and per credit. Prefer 3-4 compatible cards sharing operations already on main over a speculative Engine change. Do not favor specific decks. Compare the full family reach when a shared prerequisite is likely. Similar text is only a hint; check actual operations. Use a singleton for a distinct timing or identity rule or when families do not fit. Return 1-${limit} member keys. Other paper formats are fallback work. Only when no keyed work is available may you name a card outside the list.
@@ -1011,6 +1078,10 @@ Return taskType card with title, keys (and/or names), family (short slug), opera
           if ((await changes(work.path, ctx.signal)).files.length ||
               await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Selector modified its read-only checkout");
           const problem = selectionProblem(selected);
+          if (preview && (problem || selected.taskType !== "card")) {
+            ctx.log(`${selectorId}: ${problem ?? "no proposed batch"}; select again on main`);
+            return null;
+          }
           if (problem) {
             return { taskType: "invalid", id: `select-${index}`, title: `Invalid selection: ${problem}`,
               instructions: "", batchPlan: "", reviewRequired: false, problem, selected: selected ?? null };
@@ -1024,9 +1095,14 @@ Return taskType card with title, keys (and/or names), family (short slug), opera
             plan = planFromSelection({ selected, view, manifest, id, limit, waiting });
           }
           catch (error) {
+            if (preview) {
+              ctx.log(`${selectorId}: invalid proposal (${error.message}); select again on main`);
+              return null;
+            }
             return { taskType: "invalid", id: `select-${index}`, title: `Invalid selection: ${error.message}`,
               instructions: "", batchPlan: "", reviewRequired: false, problem: error.message, selected };
           }
+          if (preview) return { index, fingerprint, selected };
           record.candidateView = { slots: [...new Set([...packet.candidates, ...packet.secondary].filter(c => c.members.some(m => selected.keys?.includes(m.key)))
             .map(c => c.slot))], keys: selected.keys ?? [] };
           await save();
@@ -1034,8 +1110,9 @@ Return taskType card with title, keys (and/or names), family (short slug), opera
           // reviewed members, not prose that can carry over that restriction.
           return { taskType: "card", id, title: selected.title, reviewRequired: selected.reviewRequired,
             batchPlan: JSON.stringify(plan), instructions: batchTask({ batch: plan.batches[0], cards: plan.records }).instructions,
-            ...(next.batch && { skippedWaitingBatch: next.batch.id }) };
-        });
+            ...(view.next.batch && { skippedWaitingBatch: view.next.batch.id }) };
+        };
+        const task = resumed ? resumed.task : await ctx.step(`selection-v4-${index}`, () => select(work, index, before));
         task.unitIndex = index;
         if (task.taskType === "invalid") {
           ctx.log(`select-${index} returned an invalid task: ${task.problem}`);
@@ -1316,6 +1393,11 @@ Return approve with no findings only when no material unresolved defect remains,
                 reviewIntegration: facts => landingReview("integration_review", facts.round, facts),
                 ciFixRounds: policy.ciFixRounds,
                 ciInfrastructureReruns: policy.ciInfrastructureReruns,
+                prepareNext: canPrepareNext(ctx.args, index, task, blockedCards) ? async head => {
+                  state.nextSelection = await ctx.step(`ci-selection-v1-${index}`, () =>
+                    previewSelection(root, directory, head, ctx.signal, checkout => select(checkout, index + 1)));
+                  await save();
+                } : undefined,
                 watchCI: async (watch, facts) => {
                   ctx.phase("CI");
                   const stage = { label: `${task.taskType}/${task.id}/ci_wait/${facts.head}`, taskType: task.taskType,
@@ -1383,6 +1465,7 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
       const outcomes = followupOutcomes(unit);
       if (outcomes) unit.followupOutcomes = outcomes;
       if (!state.units.some(u => u.index === index)) state.units.push(unit);
+      if (state.nextSelection?.index === index) delete state.nextSelection;
       state.currentUnit = null;
       await save();
       if (unit.status === "stopped" || unit.stop) break;

@@ -73,10 +73,24 @@ The PR's returned squash commit must appear in fetched remote main before the
 unit becomes `landed`; the original branch commit is not incorrectly required
 to be an ancestor after squash.
 
-There is one shared-repository integration lock and serialized units. A claim
-is not a writer lock. Unexpected commits, changed reviewed content, unsupported
-protections or conflicts stop safely. Local/unmerged PR work is preserved and
+There is one shared-repository integration lock. Claims, implementation and
+landing stay serial. A claim is not a writer lock. Unexpected commits, changed
+reviewed content, unsupported protections or conflicts stop safely.
+Local/unmerged PR work is preserved and
 never counted as delivered. The user's main checkout is never read or changed.
+
+Since policy 1.35.0, while a fully admitted card PR waits for CI, the coordinator
+can ask the read-only selector to propose **one** new batch in a detached copy of
+the pending head. It never claims work, starts an author or changes the queue
+there. It skips the last unit, explicit resumes and higher-priority work. CI
+checks and merging proceed without waiting for the proposal.
+
+The next unit still starts from fetched `origin/main` and checks live priorities
+first. It reuses the selector's answer only for the verified squash of that
+exact head, with identical tree, corpus, candidate identities and ranking.
+Otherwise it selects normally. The coordinator rebuilds the plan and validates
+the claim as usual. `preview-` selection stages include the cost even when
+discarded; `ciSelection` on the next selection records `reused` or `stale`.
 
 Start from a clean coordinator checkout whose HEAD is on the ancestry of
 `origin/main`, or whose tree matches a commit on `origin/main` after a squash
