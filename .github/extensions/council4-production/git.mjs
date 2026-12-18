@@ -192,12 +192,28 @@ export async function unresolvedConflicts(cwd, files, signal) {
 }
 
 export async function land(root, work, task, expected, sessionId, signal, options = {}) {
-  return landPullRequest({
-    root, work, task, expected, sessionId, signal, git, changes, stageReviewedTree,
-    protection: mainProtection,
-    api: pullRequestAPI(command, signal),
-    ...options,
-  });
+  const { prepareNext, watchCI = watch => watch(), ...services } = options;
+  let preparation, outcome, receipt;
+  try {
+    receipt = await landPullRequest({
+      root, work, task, expected, sessionId, signal, git, changes, stageReviewedTree,
+      protection: mainProtection,
+      api: pullRequestAPI(command, signal),
+      ...services,
+      watchCI(watch, facts) {
+        // Start at most once, even if checks are rerun. Never delay the
+        // final GitHub gate or merge waiting for the next selection.
+        if (prepareNext) preparation ??= Promise.allSettled([prepareNext(facts.head)]);
+        return watchCI(watch, facts);
+      },
+    });
+  } finally {
+    // No background worker can outlive a pause, failed landing or writer lock.
+    if (preparation) [outcome] = await preparation;
+  }
+  // Preserve the original landing error if both operations failed.
+  if (outcome?.status === "rejected") throw outcome.reason;
+  return receipt;
 }
 
 export async function collectReports(root) {

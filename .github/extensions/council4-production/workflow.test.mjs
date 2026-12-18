@@ -9,7 +9,8 @@ import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-req
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, probeChoice, probeTask } from "./selection.mjs";
-import { scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
+import { canPrepareNext, matchingSelection, previewSelection, selectionFingerprint,
+  scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
 import { observeUsage, readReceipts, summarize, writeReport, reviewHistory } from "./telemetry.mjs";
@@ -1600,6 +1601,71 @@ test("Pending PR resume reuses its checkpoint without duplicate PR or validation
   assert.equal(resumed.published, true);
   assert.equal(services.calls.created, 1);
   assert.equal(services.calls.validation, 1);
+});
+
+test("CI overlaps one isolated selector without making the merge wait for it", async t => {
+  const f = await repositoryFixture(t);
+  const services = landingServices(f);
+  const started = Promise.withResolvers(), merged = Promise.withResolvers();
+  const packet = selectorPacket(candidateView, 4);
+  const fingerprint = selectionFingerprint(candidateQueue, candidateView, packet);
+  const selected = { taskType: "card", title: "Alpha", keys: ["m1"], operations: ["backup"] };
+  let hint, previewPath, calls = 0, watches = 0;
+  services.prepareNext = async head => {
+    calls++;
+    hint = await previewSelection(f.repo, path.dirname(f.work.path), head, undefined, async checkout => {
+      previewPath = checkout.path;
+      started.resolve();
+      assert.notEqual(checkout.path, f.work.path);
+      assert.equal(await git(checkout.path, ["rev-parse", "HEAD"]), head);
+      assert.equal(await git(checkout.path, ["branch", "--show-current"]), "");
+      assert.equal(await readFile(path.join(checkout.path, "card.txt"), "utf8"), "implemented\n");
+      await merged.promise;
+      return { fingerprint, selected };
+    });
+  };
+  services.api.checks = async (_cwd, head) => {
+    const checks = successfulChecks(head);
+    if (watches < 2) checks.runs[1].status = "in_progress";
+    return checks;
+  };
+  services.api.watch = async () => {
+    await started.promise;
+    assert.equal(services.calls.merged, 0);
+    watches++;
+    return { status: "ready" };
+  };
+  const merge = services.api.merge;
+  services.api.merge = async (...args) => {
+    const pr = await merge(...args);
+    merged.resolve();
+    return pr;
+  };
+  const landing = await land(f.repo, f.work, { title: "card" }, f.expected, "session", undefined, services);
+  assert.equal(watches, 2);
+  assert.equal(calls, 1);
+  assert.equal(services.calls.merged, 1);
+  assert.ok(!(await git(f.repo, ["worktree", "list", "--porcelain"])).includes(previewPath));
+  const previous = { status: "landed", landing };
+  const work = { path: f.repo, base: landing.commit };
+  assert.deepEqual(await matchingSelection(hint, previous, work, fingerprint), selected);
+  const shifted = structuredClone(candidateView);
+  shifted.candidates[0].members[0].revision = "new-printing";
+  assert.deepEqual(selectorPacket(shifted, 4), packet);
+  assert.equal(await matchingSelection(hint, previous, work, selectionFingerprint(candidateQueue, shifted, packet)), null);
+  assert.equal(await matchingSelection(hint, { ...previous, status: "ci_failed" }, work, fingerprint), null);
+  assert.equal(await matchingSelection({ ...hint, head: f.base }, previous, work, fingerprint), null);
+  assert.equal(await matchingSelection({ ...hint, tree: "different" }, previous, work, fingerprint), null);
+  assert.equal(await matchingSelection(hint, previous, { ...work, base: f.base }, fingerprint), null);
+});
+
+test("No speculative selection beyond scope or ahead of a resume, Engine return or blocked handoff", () => {
+  const args = { maxTasks: 2 }, task = { taskType: "card" };
+  assert.ok(canPrepareNext(args, 0, task, []));
+  assert.ok(!canPrepareNext(args, 1, task, []));
+  assert.ok(!canPrepareNext({ ...args, resumeUnits: [{}, {}] }, 0, task, []));
+  assert.ok(!canPrepareNext(args, 0, { taskType: "engine" }, []));
+  assert.ok(!canPrepareNext(args, 0, task, [{ oracleId: "a", gap: 123 }]));
 });
 
 test("Interrupted merge and CI-fix commit resume only their exact journaled transition", async t => {
