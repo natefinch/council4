@@ -20,6 +20,7 @@ func (c *programContext) mintFoundCard(card *game.CardInstance, from zone.Type) 
 	handle := c.describeFoundCard(card)
 	handle.Zone = from
 	c.found[card.ID], c.foundZones[card.ID] = handle.Identity, from
+	delete(c.revealedLibrary, card.ID)
 	if from == zone.Library {
 		if c.libraryEpoch == nil {
 			c.libraryEpoch = make(map[game.ObjectID]uint64)
@@ -56,6 +57,7 @@ func (c *programContext) revokeFoundCard(cardID game.ObjectID) {
 	delete(c.found, cardID)
 	delete(c.foundZones, cardID)
 	delete(c.libraryEpoch, cardID)
+	delete(c.revealedLibrary, cardID)
 }
 
 func (c *programContext) TargetCards() ([]cardprogram.FoundCard, error) {
