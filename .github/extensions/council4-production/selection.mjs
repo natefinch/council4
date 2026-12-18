@@ -196,7 +196,7 @@ export function selectorPacket(view, limit, history = []) {
 }
 
 // Rebuilds the exact reviewed batch plan from the selector's chosen member
-// keys (or, for a card found outside the list, its unique exact name) against
+// keys (or, when no keys are offered, unique exact names) against
 // the current queue. Unknown, duplicate, stale and already-waiting members
 // are rejected; the selector never supplies identities.
 export function planFromSelection({ selected, view, manifest, id, limit, waiting = new Set() }) {
@@ -204,24 +204,33 @@ export function planFromSelection({ selected, view, manifest, id, limit, waiting
   const members = new Map(offered.flatMap(c => c.members.map(m => [m.key, m])));
   const keys = selected.keys ?? [], names = selected.names ?? [];
   if (!keys.length && !names.length) throw new Error("Selection names no member keys");
-  if (keys.length + names.length > limit) throw new Error(`Selection exceeds the ${limit}-card family limit`);
+  if (Math.max(keys.length, names.length) > limit) throw new Error(`Selection exceeds the ${limit}-card family limit`);
   const current = new Map(manifest.records.map(r => [r.oracle_id, r]));
   const chosen = keys.map(key => {
     const member = members.get(key);
     if (!member) throw new Error(`Unknown candidate key ${key}`);
     return member.oracle_id;
   });
-  for (const name of names) {
-    const named = manifest.records.filter(r => r.name === name && r.status === "unclaimed" && !r.batch);
-    if (named.length !== 1) throw new Error(`${name}: ${named.length ? "ambiguous name" : "not an unbatched queue card"}`);
-    chosen.push(named[0].oracle_id);
+  if (offered.length) {
+    if (!keys.length) throw new Error("Use the offered member keys");
+    // Some selectors echo the key labels. They can corroborate a selection,
+    // but must never add a second copy or substitute an unoffered identity.
+    if (names.length && (names.length !== keys.length || names.some((name, i) => name !== members.get(keys[i]).name))) {
+      throw new Error("Selection names do not match the offered member keys");
+    }
+  } else {
+    for (const name of names) {
+      const named = manifest.records.filter(r => r.name === name && r.status === "unclaimed" && !r.batch);
+      if (named.length !== 1) throw new Error(`${name}: ${named.length ? "ambiguous name" : "not an unbatched queue card"}`);
+      chosen.push(named[0].oracle_id);
+    }
   }
   if (new Set(chosen).size !== chosen.length) throw new Error("Selection names the same card twice");
   const records = chosen.map(oracleId => {
     const record = current.get(oracleId);
     const member = [...members.values()].find(m => m.oracle_id === oracleId);
     if (!record || record.status !== "unclaimed" || record.batch || record.owner ||
-        (member && member.revision !== record.revision)) throw new Error(`${record?.name ?? oracleId}: stale candidate`);
+        (member && (member.revision !== record.revision || member.name !== record.name))) throw new Error(`${record?.name ?? oracleId}: stale candidate`);
     if (waiting.has(oracleId)) throw new Error(`${record.name}: already waiting on a demonstrated blocker`);
     return { oracle_id: record.oracle_id, revision: record.revision, name: record.name };
   });

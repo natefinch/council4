@@ -171,6 +171,12 @@ Policy 1.32.1 optimizes for **distinct newly verified Commander cards landed per
 
 The coordinator rebuilds the reviewed plan from the current queue, checking the selected keys, operations, exceptions and rationale. Unknown, duplicate, stale, already-waiting and oversized choices (`selectionBatchLimit`, 4) are rejected. Family size is a search hint, not permission for Engine work or evidence that any card is complete.
 
+Since policy 1.36.1, the selector returns member keys when the primary or
+secondary list offers candidates. If it also echoes names, they must match
+the keys exactly and in order; they never add cards or consume extra batch
+slots. Only an empty offer permits selection by unique exact name with
+`keys: []`. CI previews and normal selections use the same checks.
+
 `probeBlocked: N` optionally allows up to N historical probes across the Commander backlog, starting with closed blockers associated with the most eligible identities. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
 The selector cannot file issues. That restriction does not carry over to the card author: if no existing issue covers a demonstrated blocker, the author may file one and return its number. On a first handoff, no earlier prerequisite evidence is needed.
