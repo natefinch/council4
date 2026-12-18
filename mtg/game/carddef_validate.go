@@ -257,7 +257,7 @@ func (v *cardDefValidator) validateAlternativePredicate(faceName, path string, p
 	case cost.AlternativeConditionNone, cost.AlternativeConditionControlsCommander,
 		cost.AlternativeConditionNotYourTurn, cost.AlternativeConditionYourTurn,
 		cost.AlternativeConditionOpponentLostLifeThisTurn, cost.AlternativeConditionOpponentGainedLifeThisTurn,
-		cost.AlternativeConditionYourTeamCastSpellThisTurn:
+		cost.AlternativeConditionYourTeamCastSpellThisTurn, cost.AlternativeConditionFreerunning:
 	case cost.AlternativeConditionControlsPermanentSubtype, cost.AlternativeConditionOpponentControlsPermanentSubtype:
 		if predicate.Subtype == "" {
 			report("Subtype", "controls-subtype alternative cost has no subtype")

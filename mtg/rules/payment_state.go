@@ -81,6 +81,13 @@ func (s *rulesPaymentState) YourTeamCastSpellThisTurn(playerID game.PlayerID) bo
 	return eventsThisTurnWindow(s.g).any(eventKindController(game.EventSpellCast, playerID))
 }
 
+func (s *rulesPaymentState) FreerunningAvailable(playerID game.PlayerID) bool {
+	return eventsThisTurnWindow(s.g).any(func(event game.Event) bool {
+		return event.Kind == game.EventDamageDealt && event.Controller == playerID &&
+			event.DamageSourceWasAssassinOrCommander && event.Amount > 0
+	})
+}
+
 func (s *rulesPaymentState) AdditionalDynamicAmountValue(playerID game.PlayerID, kind cost.AdditionalDynamicAmount) int {
 	switch kind {
 	case cost.AdditionalDynamicCommanderColorIdentityCount:

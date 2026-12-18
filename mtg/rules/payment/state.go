@@ -90,6 +90,10 @@ type stateQueries interface {
 	// already cast a spell this turn, backing the Surge alternative cost.
 	YourTeamCastSpellThisTurn(playerID game.PlayerID) bool
 
+	// FreerunningAvailable reports whether a creature dealt qualifying combat
+	// damage to a player while under playerID's control this turn.
+	FreerunningAvailable(playerID game.PlayerID) bool
+
 	// AdditionalDynamicAmountValue resolves a rules-derived additional-cost
 	// amount against live game state.
 	AdditionalDynamicAmountValue(playerID game.PlayerID, kind cost.AdditionalDynamicAmount) int

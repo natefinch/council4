@@ -404,6 +404,24 @@ func alternativeTargetScene(t *testing.T) (*Engine, *game.Game, *game.CardDef) {
 }
 
 func TestAlternativeCostTargetAnnouncementAndResolution(t *testing.T) {
+	testAlternativeCostTargetAnnouncementAndResolution(t, cost.AlternativeConditionYourTeamCastSpellThisTurn)
+}
+
+func qualifyAlternativeTargetCondition(t *testing.T, e *Engine, g *game.Game, condition cost.AlternativeCondition) {
+	t.Helper()
+	switch condition {
+	case cost.AlternativeConditionFreerunning:
+		source := addCombatPermanent(g, game.Player1, freerunningAttacker(types.Assassin))
+		resolveFreerunningCombat(g, e, source, game.Player2)
+	case cost.AlternativeConditionYourTeamCastSpellThisTurn:
+		castSurgeSetupSpell(t, e, g, game.Player1)
+		e.resolveTopOfStack(g, &TurnLog{})
+	default:
+		t.Fatalf("no fixture for alternative-cost condition %v", condition)
+	}
+}
+
+func testAlternativeCostTargetAnnouncementAndResolution(t *testing.T, condition cost.AlternativeCondition) {
 	for _, tt := range []struct {
 		name        string
 		generic     int
@@ -420,9 +438,8 @@ func TestAlternativeCostTargetAnnouncementAndResolution(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			e, g, def := alternativeTargetScene(t)
-			def.AlternativeCosts[0].Condition = cost.AlternativeConditionYourTeamCastSpellThisTurn
-			castSurgeSetupSpell(t, e, g, game.Player1)
-			e.resolveTopOfStack(g, &TurnLog{})
+			def.AlternativeCosts[0].Condition = condition
+			qualifyAlternativeTargetCondition(t, e, g, condition)
 			card := addCardToHand(g, game.Player1, def)
 			opposing := addBasicLandPermanent(g, game.Player2, types.Island)
 			opposingTarget := []game.Target{game.PermanentTarget(opposing.ObjectID)}
@@ -498,15 +515,18 @@ func TestAlternativeCostTargetAnnouncementAndResolution(t *testing.T) {
 }
 
 func TestAlternativeCostTargetCombinedPaymentAndReplay(t *testing.T) {
+	testAlternativeCostTargetCombinedPaymentAndReplay(t, cost.AlternativeConditionYourTeamCastSpellThisTurn)
+}
+
+func testAlternativeCostTargetCombinedPaymentAndReplay(t *testing.T, condition cost.AlternativeCondition) {
 	for _, generic := range []int{5, 6} {
 		e, g, def := alternativeTargetScene(t)
 		// A second cost with the same display label and price doesn't turn on
 		// the gate. Buyback also shifts the payment option index away from
 		// the declared alternative index.
 		def.AlternativeCosts = append(def.AlternativeCosts, def.AlternativeCosts[0])
-		def.AlternativeCosts[0].Condition = cost.AlternativeConditionYourTeamCastSpellThisTurn
-		castSurgeSetupSpell(t, e, g, game.Player1)
-		e.resolveTopOfStack(g, &TurnLog{})
+		def.AlternativeCosts[0].Condition = condition
+		qualifyAlternativeTargetCondition(t, e, g, condition)
 		def.StaticAbilities = []game.StaticAbility{{KeywordAbilities: []game.KeywordAbility{game.BuybackKeyword{
 			Cost: cost.Mana{cost.O(1)}, AdditionalCosts: []cost.Additional{{Kind: cost.AdditionalPayLife, Amount: 2}},
 		}}}}
@@ -581,15 +601,22 @@ func TestAlternativeCostTargetInvalidDeclaration(t *testing.T) {
 }
 
 func TestAlternativeCostTargetStackCopies(t *testing.T) {
+	testAlternativeCostTargetStackCopies(t, cost.AlternativeConditionYourTeamCastSpellThisTurn)
+}
+
+func testAlternativeCostTargetStackCopies(t *testing.T, condition cost.AlternativeCondition) {
 	for _, route := range []string{"direct", "storm"} {
 		t.Run(route, func(t *testing.T) {
 			e, g, def := alternativeTargetScene(t)
-			def.AlternativeCosts[0].Condition = cost.AlternativeConditionYourTeamCastSpellThisTurn
+			def.AlternativeCosts[0].Condition = condition
 			if route == "storm" {
 				def.StaticAbilities = []game.StaticAbility{{KeywordAbilities: game.SimpleKeywords(game.Storm)}}
+				if condition == cost.AlternativeConditionFreerunning {
+					castSurgeSetupSpell(t, e, g, game.Player1)
+					e.resolveTopOfStack(g, &TurnLog{})
+				}
 			}
-			castSurgeSetupSpell(t, e, g, game.Player1)
-			e.resolveTopOfStack(g, &TurnLog{})
+			qualifyAlternativeTargetCondition(t, e, g, condition)
 			card := addCardToHand(g, game.Player1, def)
 			first := addBasicLandPermanent(g, game.Player1, types.Island)
 			second := addBasicLandPermanent(g, game.Player1, types.Island)
@@ -655,10 +682,14 @@ func TestAlternativeCostTargetStackCopies(t *testing.T) {
 }
 
 func TestAlternativeCostTargetOtherCastRoutes(t *testing.T) {
+	testAlternativeCostTargetOtherCastRoutes(t, cost.AlternativeConditionYourTeamCastSpellThisTurn)
+}
+
+func testAlternativeCostTargetOtherCastRoutes(t *testing.T, condition cost.AlternativeCondition) {
 	for _, route := range []string{"paid exile", "prepared copy", "free physical", "free exile copy"} {
 		t.Run(route, func(t *testing.T) {
 			e, g, def := alternativeTargetScene(t)
-			def.AlternativeCosts[0].Condition = cost.AlternativeConditionYourTeamCastSpellThisTurn
+			def.AlternativeCosts[0].Condition = condition
 			land := addBasicLandPermanent(g, game.Player1, types.Island)
 			targets := []game.Target{game.PermanentTarget(land.ObjectID)}
 			g.Players[game.Player1].ManaPool.Add(mana.C, 5)
@@ -668,11 +699,13 @@ func TestAlternativeCostTargetOtherCastRoutes(t *testing.T) {
 			var ok bool
 			castPaid := func(cast action.Action) bool {
 				t.Helper()
-				if containsAction(e.legalActions(g, game.Player1), cast) {
-					t.Fatal("paid alternative was offered without its required cast history")
+				if issues := game.ValidateCardDef(def); len(issues) != 0 {
+					t.Fatalf("conditional alternative cost rejected: %v", issues)
 				}
-				castSurgeSetupSpell(t, e, g, game.Player1)
-				e.resolveTopOfStack(g, &TurnLog{})
+				if containsAction(e.legalActions(g, game.Player1), cast) {
+					t.Fatal("paid alternative was offered without satisfying its condition")
+				}
+				qualifyAlternativeTargetCondition(t, e, g, condition)
 				return containsAction(e.legalActions(g, game.Player1), cast) && e.applyAction(g, game.Player1, cast)
 			}
 			switch route {
@@ -689,9 +722,8 @@ func TestAlternativeCostTargetOtherCastRoutes(t *testing.T) {
 				cast := action.CastSpellFaceFromZone(permanent.CardInstanceID, zone.Battlefield, game.FaceAlternate, targets, 0, nil)
 				ok = castPaid(cast) && !permanent.Prepared
 			case "free physical", "free exile copy":
-				// Even when Surge is available, a required free cast cannot pay it.
-				castSurgeSetupSpell(t, e, g, game.Player1)
-				e.resolveTopOfStack(g, &TurnLog{})
+				// A required free cast cannot pay a different alternative cost.
+				qualifyAlternativeTargetCondition(t, e, g, condition)
 				wantBranch = 0
 				card := addCardToExile(g, game.Player1, def)
 				if wantCopy {
