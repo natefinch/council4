@@ -2482,9 +2482,8 @@ func (v *cardDefValidator) validateSharedExiledCardTypeReduction(faceName string
 
 // dynamicCostReductionKindSupported reports whether a dynamic amount kind can be
 // evaluated at cost time without a resolving stack object, so it may scale a
-// source-spell DynamicReduction. Only controller-aggregate and battlefield-group
-// kinds qualify; object-referencing kinds (target/source power, counters) need a
-// resolving effect and fail closed.
+// source-spell DynamicReduction. Object-referencing kinds (target/source power,
+// counters) need a resolving effect and fail closed.
 func dynamicCostReductionKindSupported(kind DynamicAmountKind) bool {
 	switch kind {
 	case DynamicAmountCountSelector,
@@ -2500,6 +2499,7 @@ func dynamicCostReductionKindSupported(kind DynamicAmountKind) bool {
 		DynamicAmountControllerBasicLandTypeCount,
 		DynamicAmountOpponentCount,
 		DynamicAmountPartySize,
+		DynamicAmountCreaturesAttackedThisTurn,
 		DynamicAmountDevotion:
 		return true
 	default:
