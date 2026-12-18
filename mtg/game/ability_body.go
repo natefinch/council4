@@ -1170,6 +1170,24 @@ func CombatDamagePreventionToGroupReplacement(text string, recipient Selection) 
 	}
 }
 
+// CombatDamagePreventionToOrByAttachedReplacement builds the continuous static
+// prevention "Prevent all combat damage that would be dealt to and dealt by
+// enchanted creature." It follows the replacement source's current attachment.
+func CombatDamagePreventionToOrByAttachedReplacement(text string) ReplacementAbility {
+	return ReplacementAbility{
+		Text: text,
+		Replacement: ReplacementEffect{
+			Description:                     text,
+			MatchEvent:                      EventDamageDealt,
+			ControllerFilter:                TriggerControllerAny,
+			DamagePreventAll:                true,
+			DamageCombatOnly:                true,
+			DamageSourceOrRecipientAttached: true,
+			Duration:                        DurationPermanent,
+		},
+	}
+}
+
 // DamagePreventionToPlusOneCountersReplacement builds the continuous static
 // replacement "If damage would be dealt to <recipient>, prevent that damage and
 // put that many +1/+1 counters on it." (Jared Carthalion, Panther Habit,

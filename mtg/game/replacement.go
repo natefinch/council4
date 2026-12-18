@@ -484,9 +484,13 @@ type ReplacementEffect struct {
 	DamageRecipientSelf bool
 	// DamageRecipientAttached scopes a DamagePreventAll prevention to the permanent
 	// the replacement's source is attached to ("If equipped creature would be
-	// dealt damage, ...", Panther Habit). Registration sets AffectedObjectID to
-	// the attached permanent.
+	// dealt damage, ...", Panther Habit). The attachment is matched at the event.
 	DamageRecipientAttached bool
+	// DamageSourceOrRecipientAttached matches when either the damage source or
+	// recipient is the permanent the replacement's source is currently attached
+	// to ("damage that would be dealt to and dealt by enchanted creature").
+	// Leave DamageRecipientAttached unset for this two-way scope.
+	DamageSourceOrRecipientAttached bool
 
 	// DamageCombatOnly restricts a damage prevention to combat damage ("Prevent
 	// all combat damage that would be dealt to ...", Goldbug). It is false for a

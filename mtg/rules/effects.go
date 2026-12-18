@@ -1022,10 +1022,8 @@ func registerSourceReplacementAbilities(g *game.Game, permanent *game.Permanent,
 		if replacement.DamageRecipientSelf {
 			replacement.AffectedObjectID = permanent.ObjectID
 		}
-		// DamageRecipientAttached is scoped dynamically: the Equipment/Aura enters
-		// unattached and attaches later without re-registration, so AffectedObjectID
-		// is left unset here and the damage-replacement match resolves the recipient
-		// from the source's current AttachedTo (matchingDamageReplacementEffects).
+		// Attachment-based damage scopes follow the source's current AttachedTo
+		// at the damage event; don't pin AffectedObjectID at registration.
 		g.ReplacementEffects = append(g.ReplacementEffects, replacement)
 	}
 }

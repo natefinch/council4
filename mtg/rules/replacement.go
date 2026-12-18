@@ -1845,13 +1845,19 @@ func matchingDamageReplacementEffects(
 		if replacement.DamageExcludeSource && damageSourceIsReplacementSource(event, replacement) {
 			continue
 		}
-		if replacement.DamageRecipientAttached && !damageRecipientIsSourceAttached(g, event, replacement) {
-			continue
-		}
-		// Thread the source permanent so a source-relative condition ("as long
-		// as this creature is attacking", Camel) reads the replacement's own
-		// permanent.
 		source, _ := permanentByObjectID(g, replacement.SourceObjectID)
+		if replacement.DamageRecipientAttached || replacement.DamageSourceOrRecipientAttached {
+			if source == nil || !source.AttachedTo.Exists {
+				continue
+			}
+			attached := source.AttachedTo.Val
+			recipientIsAttached := event.permanent != nil && event.permanent.ObjectID == attached
+			if !recipientIsAttached && (replacement.DamageRecipientAttached || event.sourceObjectID != attached) {
+				continue
+			}
+		}
+		// Source-relative conditions ("as long as this creature is attacking",
+		// Camel) also read the replacement's own permanent.
 		if applied[replacement.ID] || !replacementEffectMatchesEventWithSource(g, replacement, matchEvent, source, nil) {
 			continue
 		}
@@ -1933,22 +1939,6 @@ func ruleEffectScopesDamageSource(effect *game.RuleEffect) bool {
 	return effect.AffectedObjectID != 0 || effect.AffectedSource ||
 		!effect.AffectedSelection.Empty() || len(effect.PermanentTypes) != 0 ||
 		effect.AffectedController != game.ControllerAny || effect.AffectedSpecificPlayer.Exists
-}
-
-// damageRecipientIsSourceAttached reports whether the damage event's recipient is
-// the permanent the replacement's source is currently attached to. The attached
-// recipient of a DamageRecipientAttached prevention (Panther Habit's equipped
-// creature) is resolved dynamically here rather than pinned at registration, so
-// the prevention follows the Equipment/Aura as it attaches and moves.
-func damageRecipientIsSourceAttached(g *game.Game, event damageEvent, replacement *game.ReplacementEffect) bool {
-	if event.permanent == nil {
-		return false
-	}
-	source, ok := permanentByObjectID(g, replacement.SourceObjectID)
-	if !ok || !source.AttachedTo.Exists {
-		return false
-	}
-	return source.AttachedTo.Val == event.permanent.ObjectID
 }
 
 // damageRecipientMatchesSelection reports whether the damage event's recipient
