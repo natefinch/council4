@@ -117,7 +117,7 @@ func verifiedEntries() []cardset.Entry {
 		StaffOfTheDeathMagus, StaffOfTheFlameMagus)
 	entries = append(entries, BlueManaBattery, RedManaBattery, GreenManaBattery, WhiteManaBattery, BlackManaBattery)
 	entries = append(entries, SkycloudEgg, MossfireEgg, SungrassEgg, ShadowbloodEgg, DarkwaterEgg)
-	entries = append(entries, WarriorEnKor, OutriderEnKor, NomadsEnKor, LancersEnKor, SpiritEnKor, Panacea)
+	entries = append(entries, WarriorEnKor, OutriderEnKor, NomadsEnKor, LancersEnKor, SpiritEnKor, Panacea, AlabasterPotion)
 	entries = append(entries, AboutFace, InsideOut, Transmutation, TwistedImage)
 	entries = append(entries, PossessedAven, PossessedCentaur, PossessedNomad, PossessedBarbarian)
 	entries = append(entries, DusyutEarthcarver, KinTreeNurturer, SandskitterOutrider, FortressKinGuard)
