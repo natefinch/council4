@@ -92,6 +92,39 @@ func TestScanCollatesRunsAcrossWorktrees(t *testing.T) {
 	}
 }
 
+func TestRoutingAndReconciledUnitCosts(t *testing.T) {
+	root := t.TempDir()
+	const state = `{"runId":"adaptive","args":{"mode":"produce"},
+		"stages":[{"unitIndex":1,"phase":"review_fix","escalatedFrom":"luna","requestedModel":"terra","routeReason":"Behavioral failure"}],
+		"units":[{"index":0,"task":{"id":"g","taskType":"engine"},"status":"blocked"},
+			{"index":1,"task":{"id":"g","taskType":"engine","routing":{"complexity":"simple","initialModel":"luna","reason":"Runtime passed"}},"status":"landed"}]}`
+	writeRun(t, root, "adaptive", state, `{"runtimeAic":18,"reconciliation":"matched","groups":[
+		{"unitIndex":0,"taskId":"g","observedAic":6},{"unitIndex":1,"taskId":"select-1","observedAic":1},
+		{"unitIndex":1,"taskId":"g","phase":"implementation","observedAic":2},
+		{"unitIndex":1,"taskId":"g","phase":"review","observedAic":4},
+		{"unitIndex":1,"taskId":"g","phase":"review_fix","observedAic":5}]}`)
+	read := func() Run {
+		t.Helper()
+		r, err := load(filepath.Join(root, ".cardwork", "workflows", "adaptive"), time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	r := read()
+	if route := r.Units[1].Task.Routing; route == nil || route.InitialModel != "luna" || route.Complexity != "simple" ||
+		route.Reason != "Runtime passed" || r.Stages[0].EscalatedFrom != "luna" || r.Stages[0].RouteReason != "Behavioral failure" {
+		t.Fatal("lost routing or escalation evidence")
+	}
+	if r.Units[1].Aic == nil || *r.Units[1].Aic != 12 || r.AicPerLanded == nil || *r.AicPerLanded != 18 {
+		t.Fatal("unit cost must include selection and repairs; run rate also charges the blocked attempt")
+	}
+	writeRun(t, root, "adaptive", state, `{"reconciliation":"incomplete","groups":[{"unitIndex":1,"observedAic":2}]}`)
+	if r := read(); r.AicPerLanded != nil || r.Units[1].Aic != nil {
+		t.Fatal("incomplete accounting must not be displayed as a final cost")
+	}
+}
+
 func TestStatusNeverInventsCompletion(t *testing.T) {
 	for _, tc := range []struct {
 		name string

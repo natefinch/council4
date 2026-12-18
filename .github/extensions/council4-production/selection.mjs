@@ -30,6 +30,7 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
           !Number.isSafeInteger(blocked.gap) || blocked.gap < 1 ||
           !blocked.reason?.trim() || !blocked.evidence?.trim() || !unit.worktree) continue;
       waiting.set(card.oracleId, { ...card, gap: blocked.gap, reason: blocked.reason, evidence: blocked.evidence,
+        ...(blocked.facts && { facts: blocked.facts }),
         worktree: unit.worktree, ...(unit.base && { base: unit.base }),
         ...(unit.task.prerequisiteEvidence && { prerequisiteEvidence:
           unit.task.memberPrerequisites?.[card.oracleId] ?? unit.task.prerequisiteEvidence }),

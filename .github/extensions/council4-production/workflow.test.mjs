@@ -7,6 +7,7 @@ import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, sp
 import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, removeLandedWorktree, seedFromRetained } from "./git.mjs";
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
+import { predictRoute, stageRoute } from "./routing.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, probeChoice, probeTask } from "./selection.mjs";
 import { canPrepareNext, matchingSelection, previewSelection, selectionFingerprint,
@@ -311,6 +312,9 @@ test("Every agent's model settings must be explicit", () => {
     broken(models => { models.selection = null; }),
     broken(models => { models.engine.review = null; }),
     broken(models => { delete models.card.ci_fix.reasoningEffort; }),
+    broken(models => { delete models.engine.moderate; }),
+    broken(models => { delete models.engine.dispute_review.model; }),
+    broken(models => { delete models.card.escalation; }),
     broken(models => { models.engine.implementation.contextTier = "huge"; }),
     broken(models => { models.card.implementation = "gpt-6-luna"; }),
   ]) {
@@ -434,10 +438,12 @@ test("Actual usage receipts deduplicate, survive reload, exclude unrelated agent
   handler({ ...usage, agentId: "child", data: { ...usage.data, accounting: { sourceSessionId: "child", sequence: 1 }, copilotUsage: { totalNanoAiu: 250_000_000 } } });
   const stages = [{ label: "engine/gap/review_fix/1", taskType: "engine", taskId: "gap", phase: "review_fix" }];
   const detail = { runId: "run", consumed: { nanoAiu: 750_000_000, activeMs: 123 },
-    agents: [{ agentId: "a", label: stages[0].label, resolvedModel: "actual-luna", activeMs: 120 }] };
+    agents: [{ agentId: "a", label: stages[0].label, model: { requested: "requested-luna", resolved: "actual-luna" }, activeMs: 120 }] };
   const report = summarize(detail, stages, readReceipts(file));
   assert.equal(errors.length, 0);
   assert.equal(report.groups.length, 1);
+  assert.equal(report.agents[0].requestedModel, "requested-luna");
+  assert.equal(report.agents[0].resolvedModel, "actual-luna");
   assert.equal(report.groups[0].observedAic, 0.75);
   assert.equal(report.groups[0].activeMs, 120);
   assert.equal(report.groups[0].phase, "review_fix");
@@ -641,6 +647,80 @@ const blockedCard = (issue, ids = ["x"]) => ({
 const landedGap = (issue, id = `gap-${issue}`) => ({
   status: "landed", task: { taskType: "engine", id },
   landing: { commit: `commit-${issue}`, pr: { url: `https://github.com/natefinch/council4/pull/${issue}0` } },
+});
+
+test("Only proven, low-risk handoffs lower the Engine tier; siblings share the highest risk", () => {
+  const simple = { scope: "admission", mechanisms: ["mana grant"], changes: [], passingRuntimeTest: "TestGrant" };
+  const extension = { ...simple, scope: "extension", passingRuntimeTest: "" };
+  const route = (...facts) => {
+    const blocked = blockedCard(41, ["x", "y"].slice(0, facts.length));
+    blocked.result.blockedCards.forEach((card, i) => Object.assign(card, { facts: facts[i], evidence: "TestGrant passed at runtime" }));
+    const [gap] = knownGaps({ priorUnits: [blocked], records: waitingRecords() });
+    const task = gapTask({ gap, issue: open(41) });
+    const { complexity, initialModel } = predictRoute(policy, task);
+    return [complexity, initialModel];
+  };
+  assert.deepEqual(route(simple, simple), ["simple", "gpt-6-luna"]);
+  assert.deepEqual(route(simple, extension), ["moderate", "gpt-6.1-terra"]);
+  assert.deepEqual(route(extension, { ...extension, mechanisms: ["triggers"] }), ["complex", "gpt-6.2-sol"]);
+  assert.deepEqual(route({ ...simple, changes: ["payment"] }, simple), ["complex", "gpt-6.2-sol"]);
+  for (const unproven of [undefined, {}, { ...simple, passingRuntimeTest: "TestUncited" }, { ...simple, passingRuntimeTest: "TestGr" },
+    { ...simple, changes: ["unspecified"] }, { ...simple, mechanisms: [] }, { ...extension, scope: "unknown" }]) {
+    assert.deepEqual(route(simple, unproven), ["unknown", "gpt-6.2-sol"]);
+  }
+  assert.equal(predictRoute(policy, { taskType: "engine", defect: { issue: 31 } }).initialModel, "gpt-6.2-sol");
+});
+
+test("Behavioral repairs escalate in place across validation and review without adding a retry", async () => {
+  const task = { taskType: "engine", id: "gap-1", unitIndex: 1, waitingCards: [{ evidence: "TestGrant passed",
+    facts: { scope: "admission", mechanisms: ["grant"], changes: [], passingRuntimeTest: "TestGrant" } }] };
+  task.routing = predictRoute(policy, task);
+  const stages = [{ taskType: "engine", taskId: task.id, unitIndex: 0, workerSlot: "escalation" }];
+  const calls = [];
+  const dispatch = (phase, round, feedback) => {
+    const { settings, ...route } = stageRoute(policy, task, phase, round, feedback, stages);
+    stages.push({ taskType: "engine", taskId: task.id, unitIndex: task.unitIndex, phase, ...route });
+    calls.push([phase, settings.model]);
+  };
+  const f = fixture({ task,
+    validate: async key => key === "initial-0" ? { ok: false, error: "--- FAIL: TestGrant (0.01s)" } : { ok: true },
+    stage: async (...args) => { dispatch(...args); return complete; },
+    review: async (round, implementation, snapshot, history) => {
+      dispatch(round ? "re_review" : "review", round, { implementation, history });
+      return round === 2 ? { verdict: "approve", findings: [], repairKind: "none" }
+        : { verdict: "changes_needed", findings: [round ? "[unresolved] color" : "color"], repairKind: "rules" };
+    },
+  });
+  assert.equal((await executeUnit(f)).status, "accepted");
+  assert.deepEqual(calls, [
+    ["implementation", "gpt-6-luna"], ["validation_fix", "gpt-6.1-terra"], ["review", "gpt-6.1-terra"],
+    ["review_fix", "gpt-6.2-sol"], ["re_review", "gpt-6.1-terra"], ["review_fix", "gpt-6.3-astra"],
+    ["re_review", "gpt-6.3-astra"],
+  ]);
+  assert.deepEqual(stages.filter(s => s.escalatedFrom).map(s => s.escalatedFrom),
+    ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.1-terra"]);
+});
+
+test("Mechanical and unclear diagnostics do not buy an escalation; CI and card repairs have distinct caps", () => {
+  const engine = { taskType: "engine", id: "gap", unitIndex: 0 };
+  const route = (phase, feedback, round = 1) => stageRoute(policy, engine, phase, round, feedback, []);
+  const compile = "mtg/game/ability.go:3:4: undefined: trigger\nFAIL mtg/game [build failed]";
+  assert.equal(route("validation_fix", { error: compile }).settings.model, "gpt-6.2-sol");
+  assert.equal(route("review_fix", { repairKind: "mechanical", findings: ["missing evidence"] }).escalatedFrom, undefined);
+  assert.equal(route("ci_fix", { logs: [compile] }).settings.model, "gpt-6-luna");
+  assert.equal(route("ci_fix", { logs: [compile] }, 2).settings.model, "gpt-6.2-sol");
+  assert.equal(route("ci_fix", { logs: ["Job log unavailable"] }).settings.model, "gpt-6.2-sol");
+  assert.equal(route("ci_fix", { logs: [compile, "--- FAIL: TestTrigger"] }).settings.model, "gpt-6.3-astra");
+  assert.equal(route("re_review", { history: [{ repairKind: "rules", findings: ["timing"] }],
+    implementation: { rulesDispute: "CR 603.6 contradicts this finding" } }).settings.model, "gpt-6.3-astra");
+  const card = { taskType: "card", id: "one", unitIndex: 2 };
+  const failure = { error: "--- FAIL: TestOwnText" };
+  const first = stageRoute(policy, card, "validation_fix", 1, failure, []);
+  assert.equal(first.settings.model, "gpt-6.1-terra");
+  const second = stageRoute(policy, card, "ci_fix", 1, { logs: [failure.error] },
+    [{ taskType: "card", taskId: "one", unitIndex: 2, workerSlot: first.workerSlot }]);
+  assert.equal(second.settings.model, first.settings.model);
+  assert.equal(second.escalatedFrom, undefined);
 });
 
 test("Gap references parse canonical issue forms only", () => {
@@ -996,7 +1076,10 @@ test("Validation-failed units can be loaded without a verdict and retain all ear
     await writeState({ ...unit, ...overrides });
     await assert.rejects(retainedUnit(f.repo, { runId, index: 0 }));
   }
-  await writeState(unit);
+  await writeState(unit, [
+    { unitIndex: 0, taskId: "gap-3287", phase: "validation_fix", workerSlot: "escalation" },
+    { unitIndex: 1, taskId: "gap-3287", phase: "implementation", workerSlot: "simple" },
+  ]);
   const target = { path: path.join(path.dirname(f.repo), "resumed-validation"), base: f.base };
   await git(f.repo, ["worktree", "add", "-b", "resumed-validation", target.path, target.base]);
   const before = await changes(retained);
@@ -1006,7 +1089,8 @@ test("Validation-failed units can be loaded without a verdict and retain all ear
   assert.deepEqual(checkpoint.result, complete);
   assert.deepEqual(checkpoint.history, []);
   assert.deepEqual(checkpoint.conflicts, []);
-  assert.deepEqual(checkpoint.task.resumedFrom, { runId, index: 0, status: "validation_failed", retainedBase: f.base });
+  assert.deepEqual(checkpoint.task.resumedFrom, { runId, index: 0, status: "validation_failed", retainedBase: f.base, workerSlot: "escalation" });
+  assert.equal(stageRoute(policy, checkpoint.task, "integration_fix", 0, null, []).settings.model, "gpt-6.3-astra");
   assert.deepEqual((await changes(target.path)).files, ["card.txt", "new_test.go"]);
   assert.equal(await readFile(path.join(target.path, "new_test.go"), "utf8"), "package rules\n");
   assert.deepEqual(await changes(retained), before);

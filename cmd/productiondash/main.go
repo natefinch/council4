@@ -148,6 +148,13 @@ type task struct {
 	Defect       *card         `json:"defect,omitempty"`
 	Followup     *followup     `json:"followup,omitempty"`
 	Followups    []followup    `json:"followups,omitempty"`
+	Routing      *routing      `json:"routing,omitempty"`
+}
+
+type routing struct {
+	Complexity   string `json:"complexity"`
+	Reason       string `json:"reason"`
+	InitialModel string `json:"initialModel"`
 }
 
 type gap struct {
@@ -190,8 +197,9 @@ type review struct {
 }
 
 type unit struct {
-	Index            int    `json:"index"`
-	Worktree         string `json:"worktree,omitempty"`
+	Index            int      `json:"index"`
+	Aic              *float64 `json:"aic,omitempty"`
+	Worktree         string   `json:"worktree,omitempty"`
 	FollowupOutcomes []struct {
 		OracleID string `json:"oracleId"`
 		Outcome  string `json:"outcome"`
@@ -227,6 +235,8 @@ type stage struct {
 	Phase           string        `json:"phase"`
 	Round           *int          `json:"round"`
 	RequestedModel  string        `json:"requestedModel"`
+	EscalatedFrom   string        `json:"escalatedFrom,omitempty"`
+	RouteReason     string        `json:"routeReason,omitempty"`
 	ReasoningEffort string        `json:"reasoningEffort"`
 	StartedAt       string        `json:"startedAt"`
 	CompletedAt     string        `json:"completedAt"`
@@ -297,6 +307,7 @@ type Run struct {
 	UpdatedAt      time.Time      `json:"updatedAt"`
 	FinishedAt     string         `json:"finishedAt,omitempty"`
 	Aic            float64        `json:"aic"`
+	AicPerLanded   *float64       `json:"aicPerLanded,omitempty"`
 	ActiveMs       float64        `json:"activeMs"`
 	Reconciliation string         `json:"reconciliation"`
 	UnallocatedAic float64        `json:"unallocatedAic"`
@@ -371,6 +382,7 @@ func load(dir string, now time.Time) (Run, error) {
 		run.ID = filepath.Base(dir)
 	}
 	run.Mode, _ = s.Args["mode"].(string)
+	run.attributeCosts()
 	for _, st := range s.Stages {
 		if st.StartedAt != "" && (run.StartedAt == "" || st.StartedAt < run.StartedAt) {
 			run.StartedAt = st.StartedAt
@@ -381,6 +393,38 @@ func load(dir string, now time.Time) (Run, error) {
 	}
 	run.Status, run.StatusDetail = status(s, now.Sub(updated))
 	return run, nil
+}
+
+// Stage costs belong to a unit, not a task ID (retries can share an ID).
+// The run-wide rate also charges failed units and unattributed coordination.
+func (r *Run) attributeCosts() {
+	if r.Reconciliation != "matched" || r.TelemetryError != "" {
+		return
+	}
+	landed := 0
+	for _, u := range r.Units {
+		if u.Status == "landed" {
+			landed++
+		}
+	}
+	if landed > 0 {
+		r.AicPerLanded = new(r.Aic / float64(landed))
+	}
+	byUnit := make(map[int]float64)
+	for _, g := range r.Costs {
+		if g.UnitIndex == nil {
+			if g.ObservedAic != 0 {
+				return // Older ledgers cannot assign all charges to units.
+			}
+			continue
+		}
+		byUnit[*g.UnitIndex] += g.ObservedAic
+	}
+	for i := range r.Units {
+		if cost, ok := byUnit[r.Units[i].Index]; ok {
+			r.Units[i].Aic = &cost
+		}
+	}
 }
 
 // status reports the workflow's recorded outcome. Runs written before outcomes
