@@ -788,19 +788,22 @@ func graveyardActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, bod
 	}, cardSource(cardSourcePresent(graveyardAbilitySource, playerID, cardID, abilityIndex)))
 }
 
-// canActivateManaAbility reports whether the player may activate a permanent's
-// activated mana ability. A mana ability is an activated ability that could add
-// mana, has no target, and isn't a loyalty ability (CR 605.1a), so it doesn't use
-// the stack (CR 605.3b). It can be activated whenever the player has priority or
-// is paying a cost that requires mana (CR 605.3a), subject to its timing,
-// activation condition, and the player being able to pay its own cost (CR 602.2,
-// CR 118.3).
+// canActivateManaAbility rechecks a preplanned mana activation. The payment
+// forecast excludes variable mana costs; manual activations use the announced X.
 func canActivateManaAbility(g *game.Game, playerID game.PlayerID, permanent *game.Permanent, body *game.ManaAbility, abilityIndex int) bool {
 	return manaAbilityAnnouncementLegal(g, playerID, permanent, body, abilityIndex) &&
-		paymentOrch.buildAbilityCostPlan(g, payment.AbilityRequest{
-			PlayerID: playerID, Source: permanent, ManaCost: body.ManaCost,
-			AdditionalCosts: abilityAdditionalCosts(body.AdditionalCosts),
-		})
+		paymentOrch.buildAbilityCostPlan(g, manaAbilityCostRequest(playerID, permanent, body, 0))
+}
+
+func manaAbilityCostRequest(player game.PlayerID, source *game.Permanent, body *game.ManaAbility, x int) payment.AbilityRequest {
+	return payment.AbilityRequest{
+		PlayerID: player, Source: source, ManaCost: body.ManaCost,
+		AdditionalCosts: abilityAdditionalCosts(body.AdditionalCosts), XValue: x, ForMana: true,
+	}
+}
+
+func manaAbilityHasX(body *game.ManaAbility) bool {
+	return costHasVariableMana(manaCostPtr(body.ManaCost))
 }
 
 func manaAbilityAnnouncementLegal(g *game.Game, playerID game.PlayerID, permanent *game.Permanent, body *game.ManaAbility, abilityIndex int) bool {

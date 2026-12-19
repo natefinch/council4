@@ -177,6 +177,11 @@ Files are split by responsibility:
   remains limited to fixed-output tap/untap abilities, so choice-bearing sources
   remain available as standalone agent actions even though the payment planner
   can activate the safe Treasure shape while committing a cost.
+  Battlefield mana abilities with `{X}` in their activation cost are not
+  forecast sources. Manual actions (including manual choices in an open
+  payment window) offer bounded X samples and accept exact announcements outside
+  those samples. The Engine validates the full cost at the announced X and
+  resolves the activation immediately with that value.
 - `apply.go` mutates mana pools, permanents, graveyards, exile, and life totals
   when a validated plan is committed.
 

@@ -631,12 +631,10 @@ func (e *Engine) legalActivateAbilityActions(g *game.Game, playerID game.PlayerI
 				continue
 			}
 			if body, ok := ability.(*game.ManaAbility); ok {
-				if !payment.IsAutomaticManaAbility(body) &&
-					!containsEquivalentManaAbility(seenManualMana, body) &&
-					manaAbilityAnnouncementLegal(g, playerID, permanent, body, idx) {
-					activation, _ := actionBuild.activateAbility(permanent.ObjectID, idx, nil, 0).ActivateAbilityPayload()
-					if descriptor, ok := e.describeActivation(g, playerID, activation); ok && e.costedActionAvailable(g, playerID, descriptor.cost) {
-						actions = append(actions, actionBuild.activateAbility(permanent.ObjectID, idx, nil, 0))
+				if !payment.IsAutomaticManaAbility(body) && !containsEquivalentManaAbility(seenManualMana, body) {
+					before := len(actions)
+					actions = e.appendBattlefieldManaAbilityActions(g, playerID, actions, permanent, body, idx)
+					if len(actions) > before {
 						seenManualMana = append(seenManualMana, body)
 					}
 				}
@@ -760,16 +758,34 @@ func (e *Engine) legalManaAbilityActions(g *game.Game, playerID game.PlayerID) [
 		var seenManualMana []*game.ManaAbility
 		for idx, ability := range permanentEffectiveAbilitiesView(g, permanent) {
 			body, ok := ability.(*game.ManaAbility)
-			if ok && !payment.IsAutomaticManaAbility(body) &&
-				!containsEquivalentManaAbility(seenManualMana, body) &&
-				canActivateManaAbility(g, playerID, permanent, body, idx) {
-				actions = append(actions, actionBuild.activateAbility(permanent.ObjectID, idx, nil, 0))
-				seenManualMana = append(seenManualMana, body)
+			if ok && !payment.IsAutomaticManaAbility(body) && !containsEquivalentManaAbility(seenManualMana, body) {
+				before := len(actions)
+				actions = e.appendBattlefieldManaAbilityActions(g, playerID, actions, permanent, body, idx)
+				if len(actions) > before {
+					seenManualMana = append(seenManualMana, body)
+				}
 			}
 		}
 	}
 	actions = append(actions, e.legalHandManaAbilityActions(g, playerID)...)
 
+	return actions
+}
+
+func (e *Engine) appendBattlefieldManaAbilityActions(g *game.Game, player game.PlayerID, actions []action.Action, source *game.Permanent, body *game.ManaAbility, index int) []action.Action {
+	if !manaAbilityAnnouncementLegal(g, player, source, body, index) {
+		return actions
+	}
+	maxX := 0
+	if manaAbilityHasX(body) {
+		maxX = maxSampledXValue
+	}
+	for x := 0; x <= maxX; x++ {
+		activation := abilityRequestCost(manaAbilityCostRequest(player, source, body, x), permanentSource(source.ObjectID))
+		if e.costedActionAvailable(g, player, activation) {
+			actions = append(actions, actionBuild.activateAbility(source.ObjectID, index, nil, x))
+		}
+	}
 	return actions
 }
 

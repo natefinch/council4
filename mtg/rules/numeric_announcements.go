@@ -26,12 +26,13 @@ func abilityCanAnnounceX(body *game.ActivatedAbility) bool {
 }
 
 func (e *Engine) announcementLegal(g *game.Game, player game.PlayerID, announcement action.Action) bool {
-	if announcement.Validate() != nil || !canAct(g, player) || player != g.Turn.PriorityPlayer || splitSecondOnStack(g) {
+	if announcement.Validate() != nil || !canAct(g, player) || player != g.Turn.PriorityPlayer {
 		return false
 	}
 
+	splitSecond := splitSecondOnStack(g)
 	if cast, ok := announcement.CastSpellPayload(); ok {
-		if !castGiftRecipientValid(g, player, cast) {
+		if splitSecond || !castGiftRecipientValid(g, player, cast) {
 			return false
 		}
 		if cast.Mutate {
@@ -55,6 +56,12 @@ func (e *Engine) announcementLegal(g *game.Game, player game.PlayerID, announcem
 		return false
 	}
 	if permanent, ability, present := activatedAbilitySource(g, player, activate.SourceID, activate.AbilityIndex); present {
+		if body, mana := ability.(*game.ManaAbility); mana {
+			return manaAbilityHasX(body) && e.manualManaActivationAvailable(g, player, activate)
+		}
+		if splitSecond {
+			return false
+		}
 		def, exists := permanentCardDef(g, permanent)
 		if !exists {
 			return false
@@ -69,6 +76,9 @@ func (e *Engine) announcementLegal(g *game.Game, player game.PlayerID, announcem
 				e.costedActionAvailable(g, player, generalActivation(g, player, permanent, body, activate.AbilityIndex,
 					activate.Targets, activate.XValue, activate.ChosenModes))
 		}
+		return false
+	}
+	if splitSecond {
 		return false
 	}
 	if card, body, present := handActivatedAbilitySource(g, player, activate.SourceID, activate.AbilityIndex); present {
