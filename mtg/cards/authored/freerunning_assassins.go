@@ -15,10 +15,12 @@ const (
 	distractTheGuardsOracleID  = "5b3687e5-546f-4a70-aa5c-b7db3300a3f4"
 	brotherhoodAmbushersID     = "aea65f96-3c76-4761-9a7a-2d5c10d75ca0"
 	achillesDavenportOracleID  = "b921a672-721e-4bd8-a10b-a6de8c13c7d8"
+	restartSequenceOracleID    = "c415bfdd-3d42-4f94-9f93-7e310becbc8b"
 
 	mercilessHarlequinEnterText = "When this creature enters, you draw a card and you lose 1 life."
 	distractTheGuardsSpellText  = "Create three 1/1 white Human Rogue creature tokens."
 	achillesDavenportBonusText  = "Other Assassins you control get +1/+1."
+	restartSequenceSpellText    = "Return target creature card from your graveyard to the battlefield."
 )
 
 var (
@@ -49,6 +51,15 @@ var (
 		New:      newAchillesDavenport,
 		Verification: "mtg/rules/achilles_davenport_test.go: " +
 			"TestAchillesDavenportFreerunningScenario/AchillesDavenport",
+	}
+	RestartSequence = cardset.Entry{
+		OracleID: restartSequenceOracleID,
+		Name:     "Restart Sequence",
+		New:      newRestartSequence,
+		Verification: "mtg/rules/restart_sequence_test.go: " +
+			"TestRestartSequenceFreerunningReanimation/RestartSequence; printing " +
+			"9a2b1b20-e5fd-4ccb-8529-12dbde0e0811; CR 2026-11-06 702.173a, " +
+			"118.9a-d, 601.2b/f-h, 601.2c, 608.2b-c, 400.2, 400.6-7",
 	}
 )
 
@@ -175,6 +186,45 @@ func newAchillesDavenport() *game.CardDef {
 					}},
 				},
 			},
+		},
+	}
+}
+
+func newRestartSequence() *game.CardDef {
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Black),
+		CardFace: game.CardFace{
+			Name:       "Restart Sequence",
+			ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.B}),
+			Colors:     []color.Color{color.Black},
+			Types:      []types.Card{types.Sorcery},
+			OracleText: "Freerunning {1}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\n" + restartSequenceSpellText,
+			AlternativeCosts: []cost.Alternative{{
+				Label:     "Freerunning {1}{B}",
+				ManaCost:  opt.Val(cost.Mana{cost.O(1), cost.B}),
+				Condition: cost.AlternativeConditionFreerunning,
+			}},
+			SpellAbility: opt.Val(game.Mode{
+				Text: restartSequenceSpellText,
+				Targets: []game.TargetSpec{{
+					MinTargets: 1,
+					MaxTargets: 1,
+					Constraint: "target creature card from your graveyard",
+					Allow:      game.TargetAllowCard,
+					TargetZone: zone.Graveyard,
+					Selection: opt.Val(game.Selection{
+						RequiredTypes: []types.Card{types.Creature},
+						Controller:    game.ControllerYou,
+					}),
+				}},
+				Sequence: []game.Instruction{{
+					Primitive: game.PutOnBattlefield{
+						Source: game.CardBattlefieldSource(game.CardReference{
+							Kind: game.CardReferenceTarget, TargetIndex: 0,
+						}),
+					},
+				}},
+			}.Ability()),
 		},
 	}
 }

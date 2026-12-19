@@ -43,7 +43,7 @@ func verifiedEntries() []cardset.Entry {
 		IllusoryAngel, SkyshroudCondor,
 		ContainmentMembrane, GripOfTheRoil,
 		Sandskin, GhostlyPossession, GaseousForm)
-	entries = append(entries, MercilessHarlequin, DistractTheGuards, BrotherhoodAmbushers, AchillesDavenport)
+	entries = append(entries, MercilessHarlequin, DistractTheGuards, BrotherhoodAmbushers, AchillesDavenport, RestartSequence)
 	entries = append(entries, ControlledInstincts, EncaseInIce, GiftOfParadise, ShelteredAerie, NewHorizons, MindHarness)
 	entries = append(entries, HewedStoneRetainers)
 	entries = append(entries, SearingTouch, SeethingAnger, MindPeel, ElvishFury)
