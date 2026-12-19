@@ -286,6 +286,17 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 		}
 	}
 	if !helper.Exists && manaCostIncludesManaPayment(costs.ManaCost, announcedLife) {
+		var excludedOpaque payment.ManaAbilityKey
+		if obj := descriptor.object; obj != nil && !descriptor.usesStack {
+			activation := action.ActivateAbilityAction{SourceID: obj.SourceID, AbilityIndex: obj.AbilityIndex}
+			// CR 605.3c: a pending mana ability cannot activate itself to
+			// pay for its announced X, even if its source would remain.
+			if battlefieldManaActivationHasX(g, player, activation) || slices.ContainsFunc(costs.AdditionalCosts, func(c cost.Additional) bool {
+				return c.Kind == cost.AdditionalSacrificeSource && c.ChoiceGroup == 0
+			}) {
+				excludedOpaque = payment.ManaAbilityKey{Source: obj.SourceID, AbilityIndex: obj.AbilityIndex}
+			}
+		}
 		g.ManaPaymentScopes = append(g.ManaPaymentScopes, player)
 		closeManaWindow = func() {
 			g.ManaPaymentScopes = g.ManaPaymentScopes[:len(g.ManaPaymentScopes)-1]
@@ -297,7 +308,7 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 			if !ok || !descriptor.cost.present(g) {
 				return reverse()
 			}
-			steps, choices, opaque := e.costedManaOptions(g, player, request, partial)
+			steps, choices, opaque := e.costedManaOptions(g, player, request, partial, excludedOpaque)
 			if len(choices) == 0 {
 				break
 			}
@@ -306,9 +317,13 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 			}
 			options := make([]game.ChoiceOption, len(choices))
 			var manaActions []action.Action
-			for _, step := range steps {
+			for index, step := range steps {
 				if step.Source != 0 {
-					manaActions = append(manaActions, action.ActivateAbility(step.Source, step.Index, nil, 0))
+					act := opaque[index]
+					if act.Kind != action.ActionActivateAbility {
+						act = action.ActivateAbility(step.Source, step.Index, nil, 0)
+					}
+					manaActions = append(manaActions, act)
 				}
 			}
 			sourceOptions := paymentManaAbilityOptions(g, player, manaActions)[1:]
@@ -343,10 +358,22 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 					break
 				}
 			}
-			selected := e.chooseUnloggedChoice(g, agents, game.ChoiceRequest{
+			selected, live, _ := e.choosePaymentManaOption(g, game.ChoiceRequest{
 				Kind: game.ChoicePayment, Player: player, Prompt: "Activate a mana ability while paying?",
 				Options: options, MinChoices: 1, MaxChoices: 1, DefaultSelection: []int{fallback}, Private: true,
-			}, log)[0]
+			}, func(i int) action.Action { return opaque[i] }, agents, log)
+			if live.Kind != action.ActionActivateAbility {
+				live = opaque[selected]
+			}
+			if live.Kind == action.ActionActivateAbility {
+				// CR 734.1–2: only a selected opaque activation can invalidate
+				// a witnessed payment. Normal choices never snapshot the game.
+				startLiveMana()
+				if !e.activateLivePaymentMana(g, player, live, agents, log, &keptLog) {
+					return reverse()
+				}
+				continue
+			}
 			if steps[selected].Source == 0 {
 				for _, candidate := range (&rulesPaymentState{g: g, engine: e}).ManaActivationCandidates(player) {
 					if !candidate.Automatic {
@@ -355,15 +382,6 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 					}
 				}
 				break
-			}
-			if opaque[selected].Kind == action.ActionActivateAbility {
-				// CR 734.1–2: only a selected opaque activation can invalidate
-				// a witnessed payment. Normal choices never snapshot the game.
-				startLiveMana()
-				if !e.activateLivePaymentMana(g, player, opaque[selected], agents, log, &keptLog) {
-					return reverse()
-				}
-				continue
 			}
 			partial = partial.With(steps[selected], choices[selected])
 			partial, ok = e.choosePlannedManaPayment(g, player, request, partial, steps[selected], agents, log)
@@ -563,7 +581,7 @@ func (e *Engine) choosePaymentStep(g *game.Game, player game.PlayerID, planner p
 
 // costedManaOptions preserves each strategic source choice with a witness.
 // Opaque activations alone are intentionally outside the planner's contract.
-func (e *Engine) costedManaOptions(g *game.Game, player game.PlayerID, request payment.Request, partial payment.Partial) ([]payment.Step, []payment.Choice, []action.Action) {
+func (e *Engine) costedManaOptions(g *game.Game, player game.PlayerID, request payment.Request, partial payment.Partial, excludedOpaque payment.ManaAbilityKey) ([]payment.Step, []payment.Choice, []action.Action) {
 	g.BeginStaticSourceFrame()
 	defer g.EndStaticSourceFrame()
 	planner := e.PaymentPlanner(g)
@@ -607,12 +625,12 @@ func (e *Engine) costedManaOptions(g *game.Game, player game.PlayerID, request p
 	}
 	for _, act := range e.costedPaymentManaActions(g, player) {
 		activation, _ := act.ActivateAbilityPayload()
-		if !e.opaqueManaActivation(g, player, activation, candidates) {
+		if (payment.ManaAbilityKey{Source: activation.SourceID, AbilityIndex: activation.AbilityIndex}) == excludedOpaque ||
+			!e.opaqueManaActivation(g, player, activation, candidates) {
 			continue
 		}
-		label := paymentManaAbilityOptions(g, player, []action.Action{act})[1].Label
 		steps = append(steps, payment.Step{Source: activation.SourceID, Index: activation.AbilityIndex})
-		choices = append(choices, payment.Choice{Label: label + " (opaque)"})
+		choices = append(choices, payment.Choice{})
 		opaque = append(opaque, act)
 	}
 	return steps, choices, opaque
@@ -623,11 +641,8 @@ func (e *Engine) costedPaymentManaActions(g *game.Game, player game.PlayerID) []
 	for _, permanent := range g.Battlefield {
 		for index, ability := range permanentEffectiveAbilitiesView(g, permanent) {
 			body, ok := ability.(*game.ManaAbility)
-			if ok && manaAbilityAnnouncementLegal(g, player, permanent, body, index) {
-				activation := action.ActivateAbilityAction{SourceID: permanent.ObjectID, AbilityIndex: index}
-				if descriptor, valid := e.describeActivation(g, player, activation); valid && e.costedActionAvailable(g, player, descriptor.cost) {
-					actions = append(actions, action.ActivateAbility(permanent.ObjectID, index, nil, 0))
-				}
+			if ok {
+				actions = e.appendBattlefieldManaAbilityActions(g, player, actions, permanent, body, index)
 			}
 		}
 	}

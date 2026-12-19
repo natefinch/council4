@@ -61,21 +61,29 @@ func (e *Engine) assistManaWindow(g *game.Game, player game.PlayerID, prompt str
 			}
 		}
 		// Candidate actions can identify cards in the payer's hand.
-		selected, usedFallback := e.chooseUnloggedChoiceWithFallback(g, agents, game.ChoiceRequest{
+		index, exact, usedFallback := e.choosePaymentManaOption(g, game.ChoiceRequest{
 			Kind: game.ChoicePayment, Player: player, Prompt: prompt,
 			Options: paymentManaAbilityOptions(g, player, actions), MinChoices: 1, MaxChoices: 1,
 			DefaultSelection: []int{fallback}, Private: true,
-		}, log)
-		index := selected[0]
-		if index == 0 {
-			return true
+		}, func(i int) action.Action {
+			if i == 0 {
+				return action.Action{}
+			}
+			return actions[i-1]
+		}, agents, log)
+		selected := exact
+		if selected.Kind != action.ActionActivateAbility {
+			if index == 0 {
+				return true
+			}
+			selected = actions[index-1]
 		}
-		// A valid agent selection still gets its own activation cost and
-		// output choices, even if it chose the suggested source.
-		if !usedFallback || index != fallback {
+		// An explicit selection gets its own activation cost and output
+		// choices, even if it chose the suggested source.
+		if !usedFallback {
 			witness = opt.V[payment.ManaActivation]{}
 		}
-		if !activate(player, actions[index-1], witness) {
+		if !activate(player, selected, witness) {
 			return false
 		}
 	}

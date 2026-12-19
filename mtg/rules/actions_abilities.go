@@ -27,6 +27,11 @@ func (e *Engine) attemptActivateAbilityWithChoices(g *game.Game, player game.Pla
 	return e.costedAction(g, player, descriptor, agents, log)
 }
 
+func (e *Engine) manualManaActivationAvailable(g *game.Game, player game.PlayerID, activate action.ActivateAbilityAction) bool {
+	descriptor, ok := e.describeActivation(g, player, activate)
+	return ok && !descriptor.usesStack && e.costedActionAvailable(g, player, descriptor.cost)
+}
+
 // describeActivation supplies identity and rules-specific data; the procedure
 // owns all announcement, payment and commit ordering (CR 602.2a–b).
 func (e *Engine) describeActivation(g *game.Game, player game.PlayerID, activate action.ActivateAbilityAction) (costedAction, bool) {
@@ -51,10 +56,7 @@ func (e *Engine) describeActivation(g *game.Game, player game.PlayerID, activate
 				return costedAction{}, false
 			}
 			manaBody = value
-			c = abilityRequestCost(payment.AbilityRequest{
-				PlayerID: player, Source: permanent, ManaCost: value.ManaCost,
-				AdditionalCosts: abilityAdditionalCosts(value.AdditionalCosts), ForMana: true,
-			}, permanentSource(permanent.ObjectID))
+			c = abilityRequestCost(manaAbilityCostRequest(player, permanent, value, activate.XValue), permanentSource(permanent.ObjectID))
 		} else if value, ok := ability.(*game.ActivatedAbility); ok {
 			activated = value
 			c = equipActivation(g, player, permanent, value, activate.AbilityIndex, activate.Targets, activate.XValue, activate.ChosenModes)
@@ -104,7 +106,8 @@ func (e *Engine) describeActivation(g *game.Game, player game.PlayerID, activate
 		return costedAction{}, false
 	}
 	if (manaBody != nil || cycling || ninjutsu) &&
-		(len(activate.TargetCounts) != 0 || len(activate.ChosenModes) != 0 || len(activate.Targets) != 0 || activate.XValue != 0) {
+		(len(activate.TargetCounts) != 0 || len(activate.ChosenModes) != 0 || len(activate.Targets) != 0 ||
+			activate.XValue != 0 && (manaBody == nil || !manaAbilityHasX(manaBody))) {
 		return costedAction{}, false
 	}
 	obj := &game.StackObject{
