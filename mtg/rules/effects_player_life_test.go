@@ -4,8 +4,13 @@ import (
 	"testing"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/action"
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
+	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
+	"github.com/natefinch/council4/mtg/game/zone"
+	"github.com/natefinch/council4/opt"
 )
 
 func TestAddPlayerCounterGroupEachOpponentSkipsController(t *testing.T) {
@@ -300,6 +305,92 @@ func TestAddPlayerCounterEffectUpdatesCountersAndEvents(t *testing.T) {
 		event.PreviousCounterAmount != 0 ||
 		event.Amount != 3 {
 		t.Fatalf("counter event = %+v", event)
+	}
+}
+
+// Source review: Ticket Turbotubes (6086ebe1-a8d4-4fd4-8d68-487553ce1405)
+// and Blorbian Buddy (e8de9fc5-9d0b-456b-8ce4-90e6d76f3838) give their
+// controller one {TK} for {3}, {T} and {G}, {T}, respectively. Pinned corpus:
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. The WotC
+// rulings in both Scryfall printing rulings responses (2022-10-07) confirm
+// this does not allow sticker placement. Official CR (2026-09-25) 107.17,
+// 122.1 and 602.2 cover the ticket counter and activation; 602.5a covers the
+// creature tap cost and 614.1 covers the applicable placement replacement.
+// The fixtures exercise only the shared operation, not card registration.
+func TestAddPlayerCounterTicketActivation(t *testing.T) {
+	const controller = game.Player1
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	setSorcerySpeedTurn(g, controller)
+	engine := NewEngine(nil)
+
+	activate := func(g *game.Game, typ types.Card, manaCost cost.Mana, color mana.Color, paid, previous, added int) {
+		t.Helper()
+		def := &game.CardDef{CardFace: game.CardFace{
+			Name:  "Ticket Counter Source",
+			Types: []types.Card{typ},
+			ActivatedAbilities: []game.ActivatedAbility{{
+				ManaCost:        opt.Val(manaCost),
+				AdditionalCosts: cost.Tap,
+				ZoneOfFunction:  zone.Battlefield,
+				Content: game.Mode{Sequence: []game.Instruction{{Primitive: game.AddPlayerCounter{
+					Amount:      game.Fixed(1),
+					Player:      game.ControllerReference(),
+					CounterKind: counter.Ticket,
+				}}}}.Ability(),
+			}},
+		}}
+		if typ == types.Creature {
+			def.Power = opt.Val(game.PT{Value: 1})
+			def.Toughness = opt.Val(game.PT{Value: 1})
+		}
+		if issues := game.ValidateCardDef(def); len(issues) != 0 {
+			t.Fatalf("ticket declaration rejected for %v: %+v", typ, issues)
+		}
+		source := addCombatPermanent(g, controller, def)
+		player := g.Players[controller]
+		player.ManaPool.Add(color, paid)
+		if !engine.applyAction(g, controller, action.ActivateAbility(source.ObjectID, 0, nil, 0)) {
+			t.Fatalf("ticket activation failed for %v", typ)
+		}
+		if !source.Tapped || !player.ManaPool.IsEmpty() || g.Stack.Size() != 1 || player.TicketCounters != previous {
+			t.Fatalf("%v activation must pay mana and tap, putting only the ability on the stack", typ)
+		}
+
+		start := len(g.Events)
+		engine.resolveTopOfStack(g, &TurnLog{})
+		for i, player := range g.Players {
+			want := 0
+			if game.PlayerID(i) == controller {
+				want = previous + added
+			}
+			if got := player.TicketCounters; got != want {
+				t.Fatalf("%v resolution: player %d has %d tickets; want %d", typ, i, got, want)
+			}
+		}
+		events := 0
+		for _, event := range g.Events[start:] {
+			if event.Kind != game.EventCountersAdded {
+				continue
+			}
+			events++
+			if event.Controller != controller || event.Player != controller || event.CounterKind != counter.Ticket ||
+				event.PreviousCounterAmount != previous || event.Amount != added {
+				t.Fatalf("%v resolution: unexpected counter-placement event: %+v", typ, event)
+			}
+		}
+		if events != 1 {
+			t.Fatalf("%v resolution: got %d counter-placement events; want 1", typ, events)
+		}
+	}
+
+	activate(g, types.Artifact, cost.Mana{cost.O(3)}, mana.C, 3, 0, 1)
+	activate(g, types.Creature, cost.Mana{cost.G}, mana.G, 1, 1, 1)
+
+	clone := g.Clone()
+	addReplacementPermanent(t, clone, controller, laezelCounterReplacementCardDef())
+	activate(clone, types.Creature, cost.Mana{cost.G}, mana.G, 1, 2, 2)
+	if got := g.Players[controller].TicketCounters; got != 2 {
+		t.Fatalf("original tickets after adding tickets on clone = %d, want 2", got)
 	}
 }
 

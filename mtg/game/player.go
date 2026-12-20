@@ -152,6 +152,9 @@ type Player struct {
 	// (Commander 2015 mechanic).
 	ExperienceCounters int
 
+	// TicketCounters tracks the player's ticket counter total (CR 107.17).
+	TicketCounters int
+
 	// Speed tracks the player's speed for the "Start your engines!" subsystem
 	// (CR 702.179). It starts at 0 (no speed), is set to 1 when the player
 	// gains speed, increases by at most 1 on each of the player's turns the
