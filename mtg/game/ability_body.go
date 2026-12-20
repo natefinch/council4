@@ -408,6 +408,14 @@ func GraveyardRedirectReplacement(text string, ownerFilter, controlFilter Trigge
 	return ReplacementAbility{Text: text, Replacement: replacement}
 }
 
+// DamagedCreatureDeathExileReplacement replaces a creature's death with exile
+// if the permanent with this static ability dealt damage to it this turn.
+func DamagedCreatureDeathExileReplacement(text string) ReplacementAbility {
+	ability := GraveyardRedirectReplacement(text, TriggerControllerAny, TriggerControllerAny, true)
+	ability.Replacement.RedirectCreatureDamagedBySourceThisTurn = true
+	return ability
+}
+
 // GraveyardRedirectExileWithCounterReplacement is the named-counter variant of
 // GraveyardRedirectReplacement: a card the redirect exiles is exiled with one
 // counter of counterKind on it ("If a card would be put into an opponent's

@@ -2193,17 +2193,6 @@ func replacementEffectMatchesEventWithSource(g *game.Game, replacement *game.Rep
 	if replacement.AffectedObjectID != 0 && replacement.AffectedObjectID != event.PermanentID {
 		return false
 	}
-	if replacement.AffectedObjectMustBeCreature {
-		// The gate must reflect the dying permanent's effective type at death,
-		// including token creatures (which carry no card instance) and animated
-		// lands, so resolve the still-present permanent rather than reading the
-		// printed card types via event.CardID. The replacement is bound to this
-		// object and evaluated before the battlefield move, so it resolves here.
-		permanent, ok := permanentByObjectID(g, event.PermanentID)
-		if !ok || !permanentHasType(g, permanent, types.Creature) {
-			return false
-		}
-	}
 	if replacement.AffectedCardID != 0 && replacement.AffectedCardID != event.CardID {
 		return false
 	}
@@ -2216,6 +2205,20 @@ func replacementEffectMatchesEventWithSource(g *game.Game, replacement *game.Rep
 	}
 	if replacement.MatchToZone && replacement.ToZone != event.ToZone {
 		return false
+	}
+	if replacement.RedirectCreatureDamagedBySourceThisTurn &&
+		(!replacement.ContinuousZoneRedirect || !replacement.FromSourceAbility ||
+			event.Kind != game.EventZoneChanged || event.FromZone != zone.Battlefield || event.ToZone != zone.Graveyard ||
+			!g.PermanentDamagedBySourceThisTurn(event.PermanentID, replacement.SourceObjectID)) {
+		return false
+	}
+	if replacement.AffectedObjectMustBeCreature || replacement.RedirectCreatureDamagedBySourceThisTurn {
+		// Use the permanent's effective type before the move, including token
+		// creatures (without a card instance) and animated lands.
+		permanent, ok := permanentByObjectID(g, event.PermanentID)
+		if !ok || !permanentHasType(g, permanent, types.Creature) {
+			return false
+		}
 	}
 	if replacement.ContinuousZoneRedirect && !continuousZoneRedirectMatchesEvent(g, replacement, event, controller) {
 		return false
