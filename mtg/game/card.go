@@ -106,6 +106,10 @@ type CardFace struct {
 	// replacement of, the printed cost.
 	AdditionalCostChoices []cost.AdditionalChoice
 
+	// FlashSurcharge is the optional extra generic mana that lets this spell
+	// be cast as though it had flash (CR 601.3c). Zero means no permission.
+	FlashSurcharge int `json:",omitempty"`
+
 	// Overload replaces this face's normal spell targets and instructions when
 	// the spell is cast for its overload cost.
 	Overload opt.V[OverloadAbility]
@@ -784,6 +788,7 @@ func (f *CardFace) clone() CardFace {
 		AdditionalCosts:       append([]cost.Additional(nil), f.AdditionalCosts...),
 		AlternativeCosts:      cloneAlternativeCosts(f.AlternativeCosts),
 		AdditionalCostChoices: cloneAdditionalCostChoices(f.AdditionalCostChoices),
+		FlashSurcharge:        f.FlashSurcharge,
 		Colors:                append([]color.Color(nil), f.Colors...),
 		Supertypes:            append([]types.Super(nil), f.Supertypes...),
 		Types:                 append([]types.Card(nil), f.Types...),

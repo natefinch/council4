@@ -504,15 +504,15 @@ func (e *Engine) prioritySpellTargetsOnBranch(g *game.Game, player game.PlayerID
 	defer view.EndStaticSourceFrame()
 	visitTargetChoicesForSpec(view, player, def, 0, game.Event{}, specs, 0, nil, nil,
 		&[][]game.Target{}, &[][]int{}, targetChoiceOptions{xValue: branch.XValue, visit: func(targets []game.Target, counts []int) bool {
-			ok := false
-			if source == zone.Battlefield {
-				ok = e.canCastPreparedCopy(g, player, preparedSourcePermanent(g, cardID), targets, branch.XValue.Val, modes)
-			} else {
-				ok = e.canCastSpellFaceFromZoneWithOptions(g, player, cardID, source, face, targets, branch.XValue.Val, modes, kicker,
-					false, branch.GiftPromised, branch.Bargained, branch.Bestowed, branch.Offspring)
+			cast := action.CastSpellAction{
+				CardID: cardID, SourceZone: source, Face: face, Targets: targets, XValue: branch.XValue.Val, ChosenModes: modes,
+				KickerCount: kicker, GiftPromised: branch.GiftPromised, Bargained: branch.Bargained, Bestowed: branch.Bestowed, Offspring: branch.Offspring,
 			}
-			if !ok {
-				return true
+			if !e.sampledSpellCastLegal(g, player, cast) {
+				cast.PayFlashSurcharge = true
+				if def.FlashSurcharge <= 0 || !e.sampledSpellCastLegal(g, player, cast) {
+					return true
+				}
 			}
 			result.kind = targetLegalChoicesFound
 			result.choices = append(result.choices, slices.Clone(targets))

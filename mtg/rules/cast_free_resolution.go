@@ -141,6 +141,9 @@ func freeCastBranchOptions(g *game.Game, playerID game.PlayerID, cardID id.ID, f
 	base = expandFreeCastBooleanBranch(base, spellHasOffspring(spellDef), func(cast *action.CastSpellAction) {
 		cast.Offspring = true
 	})
+	base = expandFreeCastBooleanBranch(base, spellDef.FlashSurcharge > 0, func(cast *action.CastSpellAction) {
+		cast.PayFlashSurcharge = true
+	})
 	if !spellHasGift(spellDef) {
 		return base
 	}
@@ -287,6 +290,9 @@ func freeCastOptionLabel(spellDef *game.CardDef, cast action.CastSpellAction) st
 	}
 	if cast.Offspring {
 		label += " with offspring"
+	}
+	if cast.PayFlashSurcharge {
+		label += fmt.Sprintf(" paying {%d} extra for flash", spellDef.FlashSurcharge)
 	}
 	if cast.GiftPromised {
 		label += fmt.Sprintf(" promising gift to player %d", cast.GiftRecipient)

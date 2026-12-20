@@ -494,6 +494,12 @@ in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
 rules, and leaves the spell's normal stack destination unchanged.
 
+For “You may cast this spell as though it had flash if you pay {N} more to
+cast it,” set `CardFace.FlashSurcharge` to the extra generic mana (CR 601.3c).
+An exact `action.AnnounceSpell` selects it with `CastSpellAction.PayFlashSurcharge`.
+The selection gives instant timing but no new source-zone permission. It adds
+to the total cost before modifiers; it does not change mana cost or mana value.
+
 For Freerunning (CR 702.173a), declare a `cost.Alternative` with the printed
 freerunning `ManaCost` and `Condition: cost.AlternativeConditionFreerunning`.
 It checks actual combat damage dealt to a player by a creature the caster

@@ -32,9 +32,7 @@ func (e *Engine) appendMultikickedCastActions(g *game.Game, playerID game.Player
 			continue
 		}
 		for _, targets := range result.choices {
-			if e.canCastSpellFaceFromZoneWithMultikick(g, playerID, cardID, sourceZone, face, targets, xValue, modes, count) {
-				actions = append(actions, actionBuild.castMultikickedSpell(cardID, sourceZone, face, targets, xValue, modes, count))
-			}
+			actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castMultikickedSpell(cardID, sourceZone, face, targets, xValue, modes, count))
 		}
 	}
 	return actions
@@ -143,9 +141,7 @@ func (e *Engine) legalPreparedSpellActions(g *game.Game, playerID game.PlayerID)
 					continue
 				}
 				for _, targets := range targetResult.choices {
-					if e.canCastPreparedCopy(g, playerID, permanent, targets, xValue, modes) {
-						actions = append(actions, actionBuild.castSpell(sourceID, zone.Battlefield, game.FaceAlternate, targets, xValue, modes))
-					}
+					actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castSpell(sourceID, zone.Battlefield, game.FaceAlternate, targets, xValue, modes))
 				}
 			}
 		}
@@ -278,19 +274,15 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 						plainResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{XValue: opt.Val(xValue)})
 						if plainResult.kind != targetInvalidSpec {
 							for _, targets := range plainResult.choices {
-								if e.canCastSpellFaceFromZoneWithKicker(g, playerID, cardID, sourceZone, face, targets, xValue, modes, false) {
-									actions = append(actions, actionBuild.castSpell(cardID, sourceZone, face, targets, xValue, modes))
-								}
+								actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castSpell(cardID, sourceZone, face, targets, xValue, modes))
 							}
 						}
 						if spellHasGift(spellDef) {
 							giftResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{GiftPromised: true, XValue: opt.Val(xValue)})
 							if giftResult.kind != targetInvalidSpec {
 								for _, targets := range giftResult.choices {
-									if e.canCastGiftSpellFaceFromZone(g, playerID, cardID, sourceZone, face, targets, xValue, modes) {
-										for _, opponent := range aliveOpponents(g, playerID) {
-											actions = append(actions, actionBuild.castGiftSpell(cardID, sourceZone, face, targets, xValue, modes, opponent))
-										}
+									for _, opponent := range aliveOpponents(g, playerID) {
+										actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castGiftSpell(cardID, sourceZone, face, targets, xValue, modes, opponent))
 									}
 								}
 							}
@@ -299,9 +291,7 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 							bargainResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{Bargained: true, XValue: opt.Val(xValue)})
 							if bargainResult.kind != targetInvalidSpec {
 								for _, targets := range bargainResult.choices {
-									if e.canCastBargainedSpellFaceFromZone(g, playerID, cardID, sourceZone, face, targets, xValue, modes) {
-										actions = append(actions, actionBuild.castBargainedSpell(cardID, sourceZone, face, targets, xValue, modes))
-									}
+									actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castBargainedSpell(cardID, sourceZone, face, targets, xValue, modes))
 								}
 							}
 						}
@@ -309,9 +299,7 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 							offspringResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{Offspring: true, XValue: opt.Val(xValue)})
 							if offspringResult.kind != targetInvalidSpec {
 								for _, targets := range offspringResult.choices {
-									if e.canCastOffspringSpellFaceFromZone(g, playerID, cardID, sourceZone, face, targets, xValue, modes) {
-										actions = append(actions, actionBuild.castOffspringSpell(cardID, sourceZone, face, targets, xValue, modes))
-									}
+									actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOffspringSpell(cardID, sourceZone, face, targets, xValue, modes))
 								}
 							}
 						}
@@ -319,9 +307,7 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 							bestowResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{Bestowed: true, XValue: opt.Val(xValue)})
 							if bestowResult.kind != targetInvalidSpec {
 								for _, targets := range bestowResult.choices {
-									if e.canCastBestowSpellFaceFromZone(g, playerID, cardID, sourceZone, face, targets, xValue, modes) {
-										actions = append(actions, actionBuild.castBestowSpell(cardID, sourceZone, face, targets, xValue, modes))
-									}
+									actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castBestowSpell(cardID, sourceZone, face, targets, xValue, modes))
 								}
 							}
 						}
@@ -335,9 +321,7 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 							kickedResult := e.prioritySpellTargets(g, playerID, cardID, sourceZone, face, spellDef, modes, game.CastBranch{Kicked: true, XValue: opt.Val(xValue)})
 							if kickedResult.kind != targetInvalidSpec {
 								for _, targets := range kickedResult.choices {
-									if e.canCastSpellFaceFromZoneWithKicker(g, playerID, cardID, sourceZone, face, targets, xValue, modes, true) {
-										actions = append(actions, actionBuild.castKickedSpell(cardID, sourceZone, face, targets, xValue, modes))
-									}
+									actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castKickedSpell(cardID, sourceZone, face, targets, xValue, modes))
 								}
 							}
 						}
@@ -347,15 +331,11 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 					overloadedDef := overloadSpellDef(spellDef)
 					for _, xValue := range zoneCastXValues(g, playerID, card, sourceZone, face, spellDef, true) {
 						for _, modes := range modeChoicesForSpellAt(g, playerID, overloadedDef) {
-							if e.canCastOverloadedSpellFaceFromZoneWithOptions(g, playerID, cardID, sourceZone, face, xValue, modes, false) {
-								actions = append(actions, actionBuild.castOverloadedSpell(cardID, sourceZone, face, xValue, modes, false))
-							}
+							actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOverloadedSpell(cardID, sourceZone, face, xValue, modes, false))
 						}
 						if sourceZone == zone.Hand && spellHasKicker(spellDef) {
 							for _, modes := range modeChoicesForSpellAtBranch(g, playerID, overloadedDef, game.CastBranch{Kicked: true}) {
-								if e.canCastOverloadedSpellFaceFromZoneWithOptions(g, playerID, cardID, sourceZone, face, xValue, modes, true) {
-									actions = append(actions, actionBuild.castOverloadedSpell(cardID, sourceZone, face, xValue, modes, true))
-								}
+								actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOverloadedSpell(cardID, sourceZone, face, xValue, modes, true))
 							}
 						}
 					}
@@ -364,6 +344,27 @@ func (e *Engine) legalCastActions(g *game.Game, playerID game.PlayerID) []action
 		}
 	}
 	return e.appendRepeatCostCastSamples(g, playerID, actions)
+}
+
+func (e *Engine) sampledSpellCastLegal(g *game.Game, player game.PlayerID, cast action.CastSpellAction) bool {
+	if cast.SourceZone == zone.Battlefield {
+		return e.canCastPreparedCopy(g, player, preparedSourcePermanent(g, cast.CardID), cast)
+	}
+	return e.canCastAnnouncedSpell(g, player, cast)
+}
+
+func (e *Engine) appendSpellCastSample(g *game.Game, player game.PlayerID, actions []action.Action, def *game.CardDef, base action.Action) []action.Action {
+	cast, _ := base.CastSpellPayload()
+	if e.sampledSpellCastLegal(g, player, cast) {
+		actions = append(actions, base)
+	}
+	if def.FlashSurcharge > 0 {
+		cast.PayFlashSurcharge = true
+		if e.sampledSpellCastLegal(g, player, cast) {
+			actions = append(actions, action.AnnounceSpell(cast))
+		}
+	}
+	return actions
 }
 
 func (e *Engine) legalCommanderCastActions(g *game.Game, playerID game.PlayerID) []action.Action {
@@ -436,19 +437,15 @@ func (e *Engine) legalCommanderCardCastActions(g *game.Game, playerID game.Playe
 				plainResult := e.prioritySpellTargets(g, playerID, card.ID, zone.Command, face, spellDef, modes, game.CastBranch{XValue: opt.Val(xValue)})
 				if plainResult.kind != targetInvalidSpec {
 					for _, targets := range plainResult.choices {
-						if e.canCastSpellFaceFromZoneWithKicker(g, playerID, card.ID, zone.Command, face, targets, xValue, modes, false) {
-							actions = append(actions, actionBuild.castSpell(card.ID, zone.Command, face, targets, xValue, modes))
-						}
+						actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castSpell(card.ID, zone.Command, face, targets, xValue, modes))
 					}
 				}
 				if spellHasGift(spellDef) {
 					giftResult := e.prioritySpellTargets(g, playerID, card.ID, zone.Command, face, spellDef, modes, game.CastBranch{GiftPromised: true, XValue: opt.Val(xValue)})
 					if giftResult.kind != targetInvalidSpec {
 						for _, targets := range giftResult.choices {
-							if e.canCastGiftSpellFaceFromZone(g, playerID, card.ID, zone.Command, face, targets, xValue, modes) {
-								for _, opponent := range aliveOpponents(g, playerID) {
-									actions = append(actions, actionBuild.castGiftSpell(card.ID, zone.Command, face, targets, xValue, modes, opponent))
-								}
+							for _, opponent := range aliveOpponents(g, playerID) {
+								actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castGiftSpell(card.ID, zone.Command, face, targets, xValue, modes, opponent))
 							}
 						}
 					}
@@ -457,9 +454,7 @@ func (e *Engine) legalCommanderCardCastActions(g *game.Game, playerID game.Playe
 					bargainResult := e.prioritySpellTargets(g, playerID, card.ID, zone.Command, face, spellDef, modes, game.CastBranch{Bargained: true, XValue: opt.Val(xValue)})
 					if bargainResult.kind != targetInvalidSpec {
 						for _, targets := range bargainResult.choices {
-							if e.canCastBargainedSpellFaceFromZone(g, playerID, card.ID, zone.Command, face, targets, xValue, modes) {
-								actions = append(actions, actionBuild.castBargainedSpell(card.ID, zone.Command, face, targets, xValue, modes))
-							}
+							actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castBargainedSpell(card.ID, zone.Command, face, targets, xValue, modes))
 						}
 					}
 				}
@@ -467,9 +462,7 @@ func (e *Engine) legalCommanderCardCastActions(g *game.Game, playerID game.Playe
 					offspringResult := e.prioritySpellTargets(g, playerID, card.ID, zone.Command, face, spellDef, modes, game.CastBranch{Offspring: true, XValue: opt.Val(xValue)})
 					if offspringResult.kind != targetInvalidSpec {
 						for _, targets := range offspringResult.choices {
-							if e.canCastOffspringSpellFaceFromZone(g, playerID, card.ID, zone.Command, face, targets, xValue, modes) {
-								actions = append(actions, actionBuild.castOffspringSpell(card.ID, zone.Command, face, targets, xValue, modes))
-							}
+							actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOffspringSpell(card.ID, zone.Command, face, targets, xValue, modes))
 						}
 					}
 				}
@@ -483,9 +476,7 @@ func (e *Engine) legalCommanderCardCastActions(g *game.Game, playerID game.Playe
 					kickedResult := e.prioritySpellTargets(g, playerID, card.ID, zone.Command, face, spellDef, modes, game.CastBranch{Kicked: true, XValue: opt.Val(xValue)})
 					if kickedResult.kind != targetInvalidSpec {
 						for _, targets := range kickedResult.choices {
-							if e.canCastSpellFaceFromZoneWithKicker(g, playerID, card.ID, zone.Command, face, targets, xValue, modes, true) {
-								actions = append(actions, actionBuild.castKickedSpell(card.ID, zone.Command, face, targets, xValue, modes))
-							}
+							actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castKickedSpell(card.ID, zone.Command, face, targets, xValue, modes))
 						}
 					}
 				}
@@ -495,15 +486,11 @@ func (e *Engine) legalCommanderCardCastActions(g *game.Game, playerID game.Playe
 			overloadedDef := overloadSpellDef(spellDef)
 			for _, xValue := range zoneCastXValues(g, playerID, card, zone.Command, face, spellDef, true) {
 				for _, modes := range modeChoicesForSpellAt(g, playerID, overloadedDef) {
-					if e.canCastOverloadedSpellFaceFromZoneWithOptions(g, playerID, card.ID, zone.Command, face, xValue, modes, false) {
-						actions = append(actions, actionBuild.castOverloadedSpell(card.ID, zone.Command, face, xValue, modes, false))
-					}
+					actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOverloadedSpell(card.ID, zone.Command, face, xValue, modes, false))
 				}
 				if spellHasKicker(spellDef) {
 					for _, modes := range modeChoicesForSpellAtBranch(g, playerID, overloadedDef, game.CastBranch{Kicked: true}) {
-						if e.canCastOverloadedSpellFaceFromZoneWithOptions(g, playerID, card.ID, zone.Command, face, xValue, modes, true) {
-							actions = append(actions, actionBuild.castOverloadedSpell(card.ID, zone.Command, face, xValue, modes, true))
-						}
+						actions = e.appendSpellCastSample(g, playerID, actions, spellDef, actionBuild.castOverloadedSpell(card.ID, zone.Command, face, xValue, modes, true))
 					}
 				}
 			}

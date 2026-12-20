@@ -353,6 +353,7 @@ func actionsEqual(a, b action.Action) bool {
 			aPayload.XValue == bPayload.XValue &&
 			aPayload.KickerPaid == bPayload.KickerPaid &&
 			aPayload.KickerCount == bPayload.KickerCount &&
+			aPayload.PayFlashSurcharge == bPayload.PayFlashSurcharge &&
 			slices.Equal(aPayload.ReplicateCounts, bPayload.ReplicateCounts) &&
 			slices.Equal(aPayload.SquadCounts, bPayload.SquadCounts) &&
 			aPayload.Bargained == bPayload.Bargained &&

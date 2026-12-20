@@ -152,6 +152,7 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 		len(face.AdditionalCosts) > 0 ||
 		len(face.AlternativeCosts) > 0 ||
 		len(face.AdditionalCostChoices) > 0 ||
+		face.FlashSurcharge > 0 ||
 		face.DynamicPower.Exists ||
 		face.DynamicToughness.Exists
 	if strings.TrimSpace(face.OracleText) != "" && !hasAbilities && face.ImplementationID == "" {
@@ -241,6 +242,9 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 		}
 	}
 	v.validateAdditionalCostChoices(faceName, path, face)
+	if face.FlashSurcharge < 0 || face.FlashSurcharge > 0 && face.HasType(types.Land) {
+		v.add(faceName, appendPath(path, "FlashSurcharge"), CardDefIssueInvalidAdditionalCostChoice, "flash surcharge must be a positive generic cost on a spell")
+	}
 }
 
 func (v *cardDefValidator) validateAlternativePredicate(faceName, path string, predicate cost.AlternativePredicate, primary bool) {

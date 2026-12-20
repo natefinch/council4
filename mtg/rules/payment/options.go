@@ -221,6 +221,16 @@ func spellCostOptionsForRequest(s State, req SpellRequest) []spellCostOption {
 	for i := range options {
 		options[i].alternativeIndex = options[i].index
 	}
+	if req.PayFlashSurcharge {
+		if req.Card == nil || req.Card.FlashSurcharge <= 0 || req.FaceDown {
+			return nil
+		}
+		surcharge := cost.Mana{cost.O(req.Card.FlashSurcharge)}
+		options = slices.DeleteFunc(options, func(option spellCostOption) bool { return option.manaCost == nil })
+		for i, option := range options {
+			options[i] = applyChoiceBranch(option, cost.AdditionalChoiceOption{Mana: surcharge})
+		}
+	}
 	options = applyAdditionalCostChoices(options, req.Card)
 	options = applyBuybackCost(options, req.Card)
 	addSpreeModeCosts(options, req.Card, req.ChosenModes)

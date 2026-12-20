@@ -151,10 +151,14 @@ func playerCanPlayLand(g *game.Game, playerID game.PlayerID) bool {
 // noninstant spell only during their main phase while they have priority and the
 // stack is empty (isSorcerySpeed).
 func canCastAtCurrentTiming(g *game.Game, playerID game.PlayerID, card *game.CardDef) bool {
+	return spellTimingAllowsCast(g, playerID, card, false)
+}
+
+func spellTimingAllowsCast(g *game.Game, playerID game.PlayerID, card *game.CardDef, payFlashSurcharge bool) bool {
 	if !cardCastRestrictionsSatisfied(g, playerID, card) {
 		return false
 	}
-	if card.HasType(types.Instant) || card.HasKeyword(game.Flash) {
+	if payFlashSurcharge || card.HasType(types.Instant) || card.HasKeyword(game.Flash) {
 		return true
 	}
 	if playerCanCastAsThoughFlash(g, playerID, card) {
