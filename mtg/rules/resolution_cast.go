@@ -35,11 +35,13 @@ func (e *Engine) resolutionSpell(g *game.Game, source *game.Player, card *game.C
 	update := func() {
 		object.ChosenModes = slices.Clone(cast.ChosenModes)
 		object.XValue, object.KickerPaid, object.KickerCount = cast.XValue, cast.KickerPaid, cast.KickerCount
+		object.FlashSurchargePaid = cast.PayFlashSurcharge
 		object.ReplicateCounts = slices.Clone(cast.ReplicateCounts)
 		object.SquadCounts = slices.Clone(cast.SquadCounts)
 		object.Bargained, object.OffspringPaid = cast.Bargained, cast.Offspring
 		object.GiftPromised, object.GiftRecipient = cast.GiftPromised, cast.GiftRecipient
 		request.XValue, request.KickerPaid, request.KickerCount = cast.XValue, cast.KickerPaid, cast.KickerCount
+		request.PayFlashSurcharge = cast.PayFlashSurcharge
 		request.ReplicateCounts = cast.ReplicateCounts
 		request.SquadCounts = cast.SquadCounts
 		request.Bargained, request.Offspring = cast.Bargained, cast.Offspring
@@ -202,6 +204,7 @@ func (e *Engine) resolutionSpellChoices(g *game.Game, cast action.CastSpellActio
 				candidate.XValue = x
 				next := request
 				next.XValue, next.KickerPaid, next.KickerCount = candidate.XValue, candidate.KickerPaid, candidate.KickerCount
+				next.PayFlashSurcharge = candidate.PayFlashSurcharge
 				next.ReplicateCounts = candidate.ReplicateCounts
 				next.SquadCounts = candidate.SquadCounts
 				next.Bargained, next.Offspring, next.ChosenModes = candidate.Bargained, candidate.Offspring, mode
@@ -268,6 +271,7 @@ func resolutionAnnouncementView(g *game.Game, cast action.CastSpellAction) *game
 			proposed := *object
 			proposed.ChosenModes = slices.Clone(cast.ChosenModes)
 			proposed.XValue, proposed.KickerPaid, proposed.KickerCount = cast.XValue, cast.KickerPaid, cast.KickerCount
+			proposed.FlashSurchargePaid = cast.PayFlashSurcharge
 			proposed.ReplicateCounts = cast.ReplicateCounts
 			proposed.SquadCounts = cast.SquadCounts
 			proposed.Bargained, proposed.OffspringPaid = cast.Bargained, cast.Offspring

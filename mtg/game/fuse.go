@@ -37,7 +37,7 @@ func fusableHalf(f *CardFace) bool {
 		return false
 	}
 	if f.ImplementationID != "" || f.Overload.Exists || len(f.AlternativeCosts) > 0 ||
-		len(f.AdditionalCostChoices) > 0 || len(f.AdditionalCosts) > 0 {
+		len(f.AdditionalCostChoices) > 0 || len(f.AdditionalCosts) > 0 || f.FlashSurcharge != 0 {
 		return false
 	}
 	if len(f.ActivatedAbilities) > 0 || len(f.ManaAbilities) > 0 || len(f.LoyaltyAbilities) > 0 ||

@@ -128,6 +128,9 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 		return actionFailed, nil
 	}
 	if cast.Mutate {
+		if cast.PayFlashSurcharge {
+			return actionFailed, nil
+		}
 		outcome := e.attemptMutateCastWithChoices(g, playerID, cast, agents, log)
 		if outcome == actionApplied {
 			object, _ := g.Stack.Peek()
@@ -170,6 +173,9 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 		bestowed:   cast.Bestowed,
 		sneak:      sneakCastFor(g, playerID, card.ID, sourceZone, spellDef, castSelectionFace(g, playerID, card.ID, spellDef, cast.Bestowed)),
 	}
+	if cast.PayFlashSurcharge && mode.sneak == payment.SneakRequired {
+		mode.sneak = payment.SneakAvailable
+	}
 	sourceRoutes := spellCastRoutes(g, playerID, card.ID, sourceZone, cast.Face, mode)
 	castRoutes := permanentTypePlayCastRoutes(sourceRoutes, cast.Permission)
 	route := 0
@@ -184,6 +190,7 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 		XValue:                        cast.XValue,
 		KickerPaid:                    cast.KickerPaid,
 		KickerCount:                   cast.KickerCount,
+		FlashSurchargePaid:            cast.PayFlashSurcharge,
 		ReplicateCounts:               slices.Clone(cast.ReplicateCounts),
 		SquadCounts:                   slices.Clone(cast.SquadCounts),
 		GiftPromised:                  cast.GiftPromised,
@@ -316,22 +323,23 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 // through the given permissions, with spliceManaCosts as additional costs.
 func priorityCastRequest(playerID game.PlayerID, spellDef *game.CardDef, sourceZone zone.Type, cast action.CastSpellAction, permissions []payment.SpellCastPermission, spliceManaCosts []cost.Mana) payment.SpellRequest {
 	return payment.SpellRequest{
-		PlayerID:        playerID,
-		CardID:          cast.CardID,
-		SourceZone:      sourceZone,
-		Card:            spellDef,
-		XValue:          cast.XValue,
-		KickerPaid:      cast.KickerPaid,
-		KickerCount:     cast.KickerCount,
-		ReplicateCounts: cast.ReplicateCounts,
-		SquadCounts:     cast.SquadCounts,
-		Bargained:       cast.Bargained,
-		Offspring:       cast.Offspring,
-		ChosenModes:     cast.ChosenModes,
-		CastPermissions: permissions,
-		Targets:         cast.Targets,
-		SpliceManaCosts: spliceManaCosts,
-		Bestowed:        cast.Bestowed,
+		PlayerID:          playerID,
+		CardID:            cast.CardID,
+		SourceZone:        sourceZone,
+		Card:              spellDef,
+		XValue:            cast.XValue,
+		KickerPaid:        cast.KickerPaid,
+		KickerCount:       cast.KickerCount,
+		PayFlashSurcharge: cast.PayFlashSurcharge,
+		ReplicateCounts:   cast.ReplicateCounts,
+		SquadCounts:       cast.SquadCounts,
+		Bargained:         cast.Bargained,
+		Offspring:         cast.Offspring,
+		ChosenModes:       cast.ChosenModes,
+		CastPermissions:   permissions,
+		Targets:           cast.Targets,
+		SpliceManaCosts:   spliceManaCosts,
+		Bestowed:          cast.Bestowed,
 	}
 }
 
@@ -675,16 +683,16 @@ const preparedCopyCastZone = zone.Exile
 // canCastPreparedCopy reports whether playerID may cast a copy of permanent's
 // prepared spell with these choices, paying now or after activating
 // payment-time mana abilities (CR 601.2g).
-func (e *Engine) canCastPreparedCopy(g *game.Game, playerID game.PlayerID, permanent *game.Permanent, targets []game.Target, xValue int, chosenModes []int) bool {
-	sourceID, spellDef, ok := preparedCopyCastPermitted(g, playerID, permanent)
-	return ok && e.preparedCopyChoicesLegal(g, playerID, sourceID, spellDef, targets, xValue, chosenModes)
+func (e *Engine) canCastPreparedCopy(g *game.Game, playerID game.PlayerID, permanent *game.Permanent, cast action.CastSpellAction) bool {
+	sourceID, spellDef, ok := preparedCopyCastPermitted(g, playerID, permanent, cast.PayFlashSurcharge)
+	return ok && e.preparedCopyChoicesLegal(g, playerID, sourceID, spellDef, cast)
 }
 
 // preparedCopyCastPermitted reports whether playerID may begin to cast a copy
 // of permanent's prepared spell (CR 601.3, 722.3c), returning the spell's
 // source ID and definition. Timing is checked as the cast begins, before the
 // copy is moved to the stack (CR 601.2a).
-func preparedCopyCastPermitted(g *game.Game, playerID game.PlayerID, permanent *game.Permanent) (id.ID, *game.CardDef, bool) {
+func preparedCopyCastPermitted(g *game.Game, playerID game.PlayerID, permanent *game.Permanent, payFlashSurcharge bool) (id.ID, *game.CardDef, bool) {
 	if !canAct(g, playerID) ||
 		playerID != g.Turn.PriorityPlayer ||
 		permanent == nil ||
@@ -698,13 +706,13 @@ func preparedCopyCastPermitted(g *game.Game, playerID game.PlayerID, permanent *
 		return 0, nil, false
 	}
 	spellDef, ok := sourceDef.FaceDef(game.FaceAlternate)
-	if !ok {
+	if !ok || payFlashSurcharge && spellDef.FlashSurcharge <= 0 {
 		return 0, nil, false
 	}
 	castFace := castSelectionFace(g, playerID, 0, spellDef, false)
 	if !isSupportedSpell(spellDef) ||
 		(!spellDef.HasType(types.Instant) && !spellDef.HasType(types.Sorcery)) ||
-		!canCastAtCurrentTiming(g, playerID, castFace) ||
+		!spellTimingAllowsCast(g, playerID, castFace, payFlashSurcharge) ||
 		castFromZoneProhibited(g, playerID, preparedCopyCastZone) ||
 		spellCastProhibited(g, playerID, castFace) ||
 		spellCastLimitReached(g, playerID, castFace) {
@@ -717,7 +725,8 @@ func preparedCopyCastPermitted(g *game.Game, playerID game.PlayerID, permanent *
 // and targets are legal and its cost can be paid with them now or after
 // activating payment-time mana abilities (CR 601.2g). It is checked again once
 // the targets are chosen, when the copy is already on the stack.
-func (e *Engine) preparedCopyChoicesLegal(g *game.Game, playerID game.PlayerID, sourceID id.ID, spellDef *game.CardDef, targets []game.Target, xValue int, chosenModes []int) bool {
+func (e *Engine) preparedCopyChoicesLegal(g *game.Game, playerID game.PlayerID, sourceID id.ID, spellDef *game.CardDef, cast action.CastSpellAction) bool {
+	xValue, chosenModes, targets := cast.XValue, cast.ChosenModes, cast.Targets
 	if xValue < 0 || xValue != 0 &&
 		!costHasVariableMana(manaCostPtr(spellDef.ManaCost)) &&
 		!additionalCostsUseX(spellDef.AdditionalCosts) {
@@ -729,18 +738,12 @@ func (e *Engine) preparedCopyChoicesLegal(g *game.Game, playerID game.PlayerID, 
 			!spellTargetsValidForCast(g, playerID, spellDef, chosenModes, targets, xValue, 0, branch)) {
 		return false
 	}
-	request := payment.SpellRequest{
-		PlayerID:    playerID,
-		CardID:      sourceID,
-		SourceZone:  preparedCopyCastZone,
-		Card:        spellDef,
-		XValue:      xValue,
-		Targets:     targets,
-		ChosenModes: chosenModes,
-	}
+	cast.CardID = sourceID
+	request := preparedSpellPaymentRequest(playerID, spellDef, cast)
 	return e.priorityCastCostsAvailable(g, &game.StackObject{
 		Kind: game.StackSpell, SourceID: sourceID, Controller: playerID, SourceZone: preparedCopyCastZone,
 		Copy: true, Face: game.FaceAlternate, XValue: xValue,
+		FlashSurchargePaid: cast.PayFlashSurcharge,
 	}, []payment.SpellRequest{request})
 }
 
@@ -756,7 +759,7 @@ func (e *Engine) attemptPreparedCopyWithChoices(g *game.Game, playerID game.Play
 		return actionFailed, nil
 	}
 	sourceID, spellDef := request.CardID, request.Card
-	if !e.canCastPreparedCopy(g, playerID, permanent, cast.Targets, cast.XValue, cast.ChosenModes) {
+	if !e.canCastPreparedCopy(g, playerID, permanent, cast) {
 		return actionFailed, nil
 	}
 	// CR 601.2a, 722.3c: proposing the cast first moves the copy from exile to
@@ -766,18 +769,19 @@ func (e *Engine) attemptPreparedCopyWithChoices(g *game.Game, playerID game.Play
 	// move; a cast that doesn't become cast just takes the same object back
 	// off the stack after an opaque failure (CR 734.1), leaving the permanent prepared.
 	obj := &game.StackObject{
-		Kind:           game.StackSpell,
-		SourceID:       sourceID,
-		Face:           game.FaceAlternate,
-		SourceCardID:   permanent.CardInstanceID,
-		SourceTokenDef: permanent.TokenDef,
-		Controller:     playerID,
-		ChosenModes:    append([]int(nil), cast.ChosenModes...),
-		XValue:         cast.XValue,
-		Copy:           true,
-		CastCopy:       true,
-		Casting:        true,
-		SourceZone:     preparedCopyCastZone,
+		Kind:               game.StackSpell,
+		SourceID:           sourceID,
+		Face:               game.FaceAlternate,
+		SourceCardID:       permanent.CardInstanceID,
+		SourceTokenDef:     permanent.TokenDef,
+		Controller:         playerID,
+		ChosenModes:        append([]int(nil), cast.ChosenModes...),
+		XValue:             cast.XValue,
+		FlashSurchargePaid: cast.PayFlashSurcharge,
+		Copy:               true,
+		CastCopy:           true,
+		Casting:            true,
+		SourceZone:         preparedCopyCastZone,
 
 		CastDuringControllerMainPhase: playerID == g.Turn.ActivePlayer && g.Turn.IsMainPhase(),
 	}
@@ -868,15 +872,21 @@ func preparedCopyCostRequest(g *game.Game, playerID game.PlayerID, cast action.C
 	if !ok {
 		return payment.SpellRequest{}, false
 	}
+	cast.CardID = sourceID
+	return preparedSpellPaymentRequest(playerID, spellDef, cast), true
+}
+
+func preparedSpellPaymentRequest(playerID game.PlayerID, spellDef *game.CardDef, cast action.CastSpellAction) payment.SpellRequest {
 	return payment.SpellRequest{
-		PlayerID:    playerID,
-		CardID:      sourceID,
-		SourceZone:  preparedCopyCastZone,
-		Card:        spellDef,
-		XValue:      cast.XValue,
-		Targets:     cast.Targets,
-		ChosenModes: cast.ChosenModes,
-	}, true
+		PlayerID:          playerID,
+		CardID:            cast.CardID,
+		SourceZone:        preparedCopyCastZone,
+		Card:              spellDef,
+		XValue:            cast.XValue,
+		Targets:           cast.Targets,
+		ChosenModes:       cast.ChosenModes,
+		PayFlashSurcharge: cast.PayFlashSurcharge,
+	}
 }
 
 func preparedSourcePermanent(g *game.Game, sourceID id.ID) *game.Permanent {
@@ -985,20 +995,23 @@ func (e *Engine) canCastOverloadedSpellFaceFromZoneWithOptions(g *game.Game, pla
 }
 
 func (e *Engine) canCastSpellFaceFromZoneWithOptions(g *game.Game, playerID game.PlayerID, cardID id.ID, sourceZone zone.Type, face game.FaceIndex, targets []game.Target, xValue int, chosenModes []int, kickerCount int, overloaded bool, giftPromised bool, bargained bool, bestowed bool, offspring bool, announced ...game.PlayPermission) bool {
-	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cardID, sourceZone, face, targets, xValue, chosenModes, kickerCount, overloaded, giftPromised, bargained, bestowed, offspring, nil, nil, announced...)
+	return e.canCastAnnouncedSpell(g, playerID, action.CastSpellAction{
+		CardID: cardID, SourceZone: sourceZone, Face: face, Targets: targets, XValue: xValue, ChosenModes: chosenModes,
+		KickerCount: kickerCount, Overloaded: overloaded, GiftPromised: giftPromised, Bargained: bargained, Bestowed: bestowed, Offspring: offspring,
+	}, announced...)
 }
 
 func (e *Engine) canCastAnnouncedSpell(g *game.Game, playerID game.PlayerID, cast action.CastSpellAction, announced ...game.PlayPermission) bool {
-	return e.canCastSpellFaceFromZoneWithPayments(g, playerID, cast.CardID, normalizedCastSourceZone(cast), cast.Face, cast.Targets, cast.XValue, cast.ChosenModes, effectiveKickerCount(cast.KickerPaid, cast.KickerCount), cast.Overloaded, cast.GiftPromised, cast.Bargained, cast.Bestowed, cast.Offspring, cast.ReplicateCounts, cast.SquadCounts, announced...)
-}
-
-func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID game.PlayerID, cardID id.ID, sourceZone zone.Type, face game.FaceIndex, targets []game.Target, xValue int, chosenModes []int, kickerCount int, overloaded bool, giftPromised bool, bargained bool, bestowed bool, offspring bool, replicateCounts, squadCounts []int, announced ...game.PlayPermission) bool {
 	if !canAct(g, playerID) || playerID != g.Turn.PriorityPlayer {
 		return false
 	}
-	if kickerCount < 0 {
+	if cast.KickerCount < 0 {
 		return false
 	}
+	cardID, sourceZone, face := cast.CardID, normalizedCastSourceZone(cast), cast.Face
+	targets, xValue, chosenModes := cast.Targets, cast.XValue, cast.ChosenModes
+	overloaded, giftPromised, bargained, bestowed, offspring := cast.Overloaded, cast.GiftPromised, cast.Bargained, cast.Bestowed, cast.Offspring
+	kickerCount := effectiveKickerCount(cast.KickerPaid, cast.KickerCount)
 	kickerPaid := kickerCount > 0
 	branch := game.CastBranch{
 		GiftPromised: giftPromised, Kicked: kickerPaid, Bargained: bargained, Bestowed: bestowed, Offspring: offspring,
@@ -1013,7 +1026,8 @@ func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID gam
 		return false
 	}
 	spellDef, ok := cardFaceDef(card, face)
-	if !ok || !card.Def.CanCastFaceFromZone(face, sourceZone) {
+	if !ok || !card.Def.CanCastFaceFromZone(face, sourceZone) ||
+		cast.PayFlashSurcharge && spellDef.FlashSurcharge <= 0 {
 		return false
 	}
 	if face == game.FaceFused && (!canFuseFromZone(playerID, card, sourceZone) || !slices.Equal(chosenModes, game.FusedModes())) {
@@ -1072,7 +1086,10 @@ func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID gam
 	}
 	castFace := castSelectionFace(g, playerID, cardID, spellDef, bestowed)
 	sneak := sneakCastFor(g, playerID, card.ID, sourceZone, spellDef, castFace)
-	if sneak != payment.SneakRequired && !canCastAtCurrentTiming(g, playerID, castFace) {
+	if cast.PayFlashSurcharge && sneak == payment.SneakRequired {
+		sneak = payment.SneakAvailable
+	}
+	if sneak != payment.SneakRequired && !spellTimingAllowsCast(g, playerID, castFace, cast.PayFlashSurcharge) {
 		return false
 	}
 	if spellCastProhibited(g, playerID, castFace) {
@@ -1096,23 +1113,8 @@ func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID gam
 	if kickerCount > 1 && !spellHasMultikicker(spellDef) {
 		return false
 	}
-	request := payment.SpellRequest{
-		PlayerID:        playerID,
-		CardID:          card.ID,
-		SourceZone:      sourceZone,
-		Card:            spellDef,
-		XValue:          xValue,
-		KickerPaid:      kickerPaid,
-		KickerCount:     kickerCount,
-		ReplicateCounts: replicateCounts,
-		SquadCounts:     squadCounts,
-		Bargained:       bargained,
-		Offspring:       offspring,
-		ChosenModes:     chosenModes,
-		CastPermissions: permissions,
-		Targets:         targets,
-		Bestowed:        bestowed,
-	}
+	cast.KickerPaid, cast.KickerCount = kickerPaid, kickerCount
+	request := priorityCastRequest(playerID, spellDef, sourceZone, cast, permissions, nil)
 	mode := castCostMode{overloaded: overloaded, bestowed: bestowed, sneak: sneak}
 	routes := spellCastRoutes(g, playerID, card.ID, sourceZone, face, mode)
 	if len(announced) > 0 {
@@ -1122,7 +1124,8 @@ func (e *Engine) canCastSpellFaceFromZoneWithPayments(g *game.Game, playerID gam
 	return e.priorityCastCostsAvailable(g, &game.StackObject{
 		Kind: game.StackSpell, SourceID: card.ID, Controller: playerID, SourceZone: sourceZone,
 		Face: face, XValue: xValue, Bestowed: bestowed, Overloaded: overloaded, ChosenModes: chosenModes,
-		GiftPromised: giftPromised,
+		GiftPromised:       giftPromised,
+		FlashSurchargePaid: cast.PayFlashSurcharge,
 	}, requests)
 }
 

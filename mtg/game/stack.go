@@ -193,6 +193,8 @@ type StackObject struct {
 	// BuybackPaid is an announced additional-cost decision (CR 702.27).
 	// Copies inherit it without paying again, but have no physical card to return.
 	BuybackPaid bool
+	// FlashSurchargePaid records the casting choice, including on stack copies.
+	FlashSurchargePaid bool `json:",omitempty"`
 
 	// ConspirePaid is the number of Conspire costs paid as the spell was
 	// cast. Non-cast copies inherit this decision, but do not trigger Conspire.

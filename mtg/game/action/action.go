@@ -65,6 +65,8 @@ type CastSpellAction struct {
 	ChosenModes []int
 	KickerPaid  bool
 	KickerCount int
+	// PayFlashSurcharge announces the face's optional additional flash cost.
+	PayFlashSurcharge bool `json:",omitempty"`
 	// ReplicateCounts announces one payment count per declared instance, in
 	// declaration order. An empty slice declines all Replicate costs.
 	ReplicateCounts []int `json:",omitempty"`
@@ -648,6 +650,9 @@ func (a Action) Validate() error {
 		if a.castSpell.Mutate && a.castSpell.MutateTargetID == 0 {
 			return errors.New("mutate cast action missing target permanent ID")
 		}
+		if a.castSpell.Mutate && a.castSpell.PayFlashSurcharge {
+			return errors.New("flash surcharge is not supported on mutate casts")
+		}
 		if !a.castSpell.Mutate && a.castSpell.MutateTargetID != 0 {
 			return errors.New("non-mutate cast action has mutate fields")
 		}
@@ -779,6 +784,7 @@ func castSpellActionEmpty(a CastSpellAction) bool {
 		a.XValue == 0 &&
 		len(a.ChosenModes) == 0 &&
 		!a.KickerPaid &&
+		!a.PayFlashSurcharge &&
 		len(a.ReplicateCounts) == 0 &&
 		len(a.SquadCounts) == 0 &&
 		!a.Bargained &&

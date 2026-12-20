@@ -53,6 +53,8 @@ type SpellRequest struct {
 	XValue      int
 	KickerPaid  bool
 	KickerCount int
+	// PayFlashSurcharge adds the announced flash cost to the total (CR 601.2f).
+	PayFlashSurcharge bool
 	// ReplicateCounts requests the independently announced Replicate payments.
 	ReplicateCounts []int
 	// SquadCounts requests the independently announced Squad payments.
