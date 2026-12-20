@@ -126,6 +126,9 @@ func placePlayerCounters(player *game.Player, placementController game.PlayerID,
 	case counter.Experience:
 		previous = player.ExperienceCounters
 		player.ExperienceCounters += amount
+	case counter.Ticket:
+		previous = player.TicketCounters
+		player.TicketCounters += amount
 	default:
 		return game.Event{}, false
 	}

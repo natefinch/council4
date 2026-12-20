@@ -112,6 +112,11 @@ func TestCounterPlacementPrimitiveValidation(t *testing.T) {
 			permanentTargets,
 		},
 		{
+			"ticket on permanent",
+			AddCounter{Amount: Fixed(1), Object: TargetPermanentReference(0), CounterKind: counter.Ticket},
+			permanentTargets,
+		},
+		{
 			"permanent kind on player",
 			AddPlayerCounter{Amount: Fixed(1), Player: TargetPlayerReference(0), CounterKind: counter.Charge},
 			playerTargets,
@@ -295,9 +300,9 @@ func TestSlimeAndBountyCounterPlacementValidation(t *testing.T) {
 		}
 	}
 	for name, selection := range map[string]Selection{
-		"required":     {MatchCounter: true, RequiredCounter: counter.Wind + 1},
-		"count":        {RequiredCounter: counter.Wind + 1, RequiredCounterCount: opt.Val(compare.Int{Op: compare.GreaterOrEqual, Value: 1})},
-		"excluded":     {MatchExcludedCounter: true, ExcludedCounter: counter.Wind + 1},
+		"required":     {MatchCounter: true, RequiredCounter: counter.Ticket + 1},
+		"count":        {RequiredCounter: counter.Ticket + 1, RequiredCounterCount: opt.Val(compare.Int{Op: compare.GreaterOrEqual, Value: 1})},
+		"excluded":     {MatchExcludedCounter: true, ExcludedCounter: counter.Ticket + 1},
 		"nested AnyOf": {AnyOf: []Selection{{MatchCounter: true, RequiredCounter: counter.Slime}, {MatchCounter: true, RequiredCounter: -1}}},
 	} {
 		if problems := selection.Validate(); len(problems) == 0 {
@@ -305,9 +310,9 @@ func TestSlimeAndBountyCounterPlacementValidation(t *testing.T) {
 		}
 	}
 	if err := ValidateInstructionSequence([]Instruction{{Primitive: AddCounter{
-		Amount: Fixed(1), Object: TargetPermanentReference(0), CounterKind: counter.Wind + 1,
+		Amount: Fixed(1), Object: TargetPermanentReference(0), CounterKind: counter.Ticket + 1,
 	}}}, permanentTargets); err == nil {
-		t.Fatal("kind after Wind accepted; want unrecognized counter kind rejected")
+		t.Fatal("kind after Ticket accepted; want unrecognized counter kind rejected")
 	}
 }
 

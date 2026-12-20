@@ -67,7 +67,7 @@ const (
 	// Named marker counters with no inherent rules meaning beyond being a
 	// counter of a particular name (CR 122). They are placed and removed like
 	// any other counter and back the many cards whose costs or abilities track
-	// a uniquely named counter. Ordered last so the discrete kind values that
+	// a uniquely named counter. Appended so the discrete kind values that
 	// precede them, and the generated source identifiers, are unchanged.
 
 	Spore      // Spore counter (Thallid/Saproling cycle)
@@ -133,17 +133,19 @@ const (
 	Aim        // Aim counter (Hankyu)
 	Mire       // Mire counter (Cyclopean Tomb)
 	Wind       // Wind counter (Freyalise's Winds)
+
+	Ticket // Ticket counter (on players, CR 107.17)
 )
 
 // Valid reports whether k is a recognized counter kind.
 func (k Kind) Valid() bool {
-	return k >= PlusOnePlusOne && k <= Wind
+	return k >= PlusOnePlusOne && k <= Ticket
 }
 
 // PlayerOnly reports whether k may be placed only on players.
 func (k Kind) PlayerOnly() bool {
 	switch k {
-	case Poison, Energy, Experience:
+	case Poison, Energy, Experience, Ticket:
 		return true
 	default:
 		return false
@@ -365,6 +367,8 @@ func (k Kind) String() string {
 		return "mire"
 	case Wind:
 		return "wind"
+	case Ticket:
+		return "ticket"
 	default:
 		return "unknown"
 	}
