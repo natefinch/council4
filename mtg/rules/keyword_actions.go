@@ -196,16 +196,6 @@ func effectStackObjectID(g *game.Game, obj *game.StackObject, targetIndex int) (
 	return target.StackObjectID, true
 }
 
-// discardEntireHand discards every card in a player's hand as one simultaneous
-// batch and returns the number of cards discarded.
-func discardEntireHand(g *game.Game, playerID game.PlayerID) int {
-	player, ok := playerByID(g, playerID)
-	if !ok || player.Hand.Size() == 0 {
-		return 0
-	}
-	return len(discardChosenCardsInBatch(g, playerID, player.Hand.All(), g.IDGen.Next()))
-}
-
 func searchSpecSupported(spec game.SearchSpec) bool {
 	if spec.SourceZone != zone.Library {
 		return false

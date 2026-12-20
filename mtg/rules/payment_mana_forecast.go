@@ -52,7 +52,7 @@ func (s *rulesPaymentState) ForecastCardCost(player game.PlayerID, cardID id.ID,
 	event := game.Event{Kind: game.EventZoneChanged, Player: player, Controller: player, CardID: cardID, FromZone: from, ToZone: to}
 	pending := newZoneChangeReplacement(event)
 	if discard {
-		pending = prepareDiscard(s.g, player, cardID, 0).ordinary
+		pending = prepareDiscard(s.g, player, cardID, 0, player).ordinary
 	}
 	if len(pending.pendingChoices(s.g)) > 0 || pending.result.exileCounter.Exists ||
 		pending.result.destination != zone.Graveyard && pending.result.destination != zone.Exile {
