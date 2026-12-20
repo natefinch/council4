@@ -309,6 +309,8 @@ type Event struct {
 	ManaAbility bool
 
 	// Controller is the player who controlled the source spell, ability, or permanent.
+	// For a discard caused by a resolving spell or ability, this is its controller;
+	// Player still identifies the discarder.
 	Controller PlayerID
 
 	// Player is the affected player for draw, discard, sacrifice, player-damage,

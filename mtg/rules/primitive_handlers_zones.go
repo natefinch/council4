@@ -269,7 +269,7 @@ func handleChooseDiscardFromHand(r *effectResolver, prim game.ChooseDiscardFromH
 		MaxChoices:       1,
 		DefaultSelection: firstChoiceIndices(1),
 	}, r.log)
-	discardChosenCardsInBatch(r.game, playerID, selectedCandidates(candidates, selected), r.game.IDGen.Next())
+	r.discardChosenCards(playerID, selectedCandidates(candidates, selected))
 	return res
 }
 
@@ -305,7 +305,7 @@ func handleDiscard(r *effectResolver, prim game.Discard) effectResolved {
 				chosen[i] = r.chooseCardsToDiscard(playerID, res.amount)
 			}
 		}
-		for _, discarded := range discardGroupSimultaneously(r.game, players, chosen) {
+		for _, discarded := range r.discardGroupSimultaneously(players, chosen) {
 			res.succeeded = len(discarded) > 0 || res.succeeded
 		}
 		return res
@@ -348,7 +348,7 @@ func handleDiscardKeepInHand(r *effectResolver, prim game.Discard) effectResolve
 			chosen[i] = r.chooseCardsToDiscard(playerID, len(player.Hand.All())-keep)
 		}
 	}
-	for _, discarded := range discardGroupSimultaneously(r.game, players, chosen) {
+	for _, discarded := range r.discardGroupSimultaneously(players, chosen) {
 		res.amount += len(discarded)
 		res.succeeded = len(discarded) > 0 || res.succeeded
 	}
@@ -368,7 +368,7 @@ func handleDiscardEntireHand(r *effectResolver, prim game.Discard) effectResolve
 				hands[i] = player.Hand.All()
 			}
 		}
-		for _, discarded := range discardGroupSimultaneously(r.game, players, hands) {
+		for _, discarded := range r.discardGroupSimultaneously(players, hands) {
 			res.amount = max(res.amount, len(discarded))
 			res.succeeded = len(discarded) > 0 || res.succeeded
 		}
@@ -376,8 +376,10 @@ func handleDiscardEntireHand(r *effectResolver, prim game.Discard) effectResolve
 	}
 	playerID, ok := r.resolvePlayer(prim.Player)
 	if ok {
-		res.amount = discardEntireHand(r.game, playerID)
-		res.succeeded = res.amount > 0
+		if player, found := playerByID(r.game, playerID); found {
+			res.amount = len(r.discardChosenCards(playerID, player.Hand.All()))
+			res.succeeded = res.amount > 0
+		}
 	}
 	return res
 }
@@ -387,7 +389,7 @@ func (r *effectResolver) discardCardsWithChoices(playerID game.PlayerID, amount 
 	if len(chosen) == 0 {
 		return false
 	}
-	discarded := discardChosenCardsInBatch(r.game, playerID, chosen, r.game.IDGen.Next())
+	discarded := r.discardChosenCards(playerID, chosen)
 	if publishKey != (game.LinkedObjectKey{}) {
 		for _, cardID := range discarded {
 			rememberLinkedObject(r.game, publishKey, game.LinkedObjectRef{CardID: cardID})
@@ -406,11 +408,19 @@ func (r *effectResolver) discardCardsWithChoices(playerID game.PlayerID, amount 
 // discards one or more cards", TriggerPattern.OneOrMorePerPlayer) still sees
 // each player's discard as its own occurrence (CR 603.2c). It returns the cards
 // each player actually discarded, parallel to players.
-func discardGroupSimultaneously(g *game.Game, players []game.PlayerID, chosen [][]id.ID) [][]id.ID {
+func (r *effectResolver) discardGroupSimultaneously(players []game.PlayerID, chosen [][]id.ID) [][]id.ID {
 	if !slices.ContainsFunc(chosen, func(cards []id.ID) bool { return len(cards) > 0 }) {
 		return make([][]id.ID, len(players))
 	}
-	return discardCardsSimultaneously(g, players, chosen, g.IDGen.Next())
+	ctx := discardContext{engine: r.engine, agents: r.agents, log: r.log}
+	if r.obj != nil {
+		ctx.cause = opt.Val(r.obj.Controller)
+	}
+	return discardCardsSimultaneously(r.game, players, chosen, r.game.IDGen.Next(), ctx)
+}
+
+func (r *effectResolver) discardChosenCards(playerID game.PlayerID, chosen []id.ID) []id.ID {
+	return r.discardGroupSimultaneously([]game.PlayerID{playerID}, [][]id.ID{chosen})[0]
 }
 
 // chooseCardsToDiscard asks playerID to choose min(amount, hand size) cards from
@@ -459,7 +469,7 @@ func (r *effectResolver) chooseCardsToDiscard(playerID game.PlayerID, amount int
 // from the player's hand, as one simultaneous batch ("Discard a card at
 // random."). It returns whether any card was discarded.
 func (r *effectResolver) discardCardsAtRandom(playerID game.PlayerID, amount int, publishKey game.LinkedObjectKey) bool {
-	discarded := discardCardsAtRandomFromHand(r.game, playerID, amount)
+	discarded := r.discardChosenCards(playerID, chooseRandomHandCards(r.game, playerID, amount))
 	for _, cardID := range discarded {
 		if publishKey != (game.LinkedObjectKey{}) {
 			rememberLinkedObject(r.game, publishKey, game.LinkedObjectRef{CardID: cardID})
@@ -3301,7 +3311,7 @@ func handleDiscardThenDraw(r *effectResolver, prim game.DiscardThenDraw) effectR
 			MinChoices: 0,
 			MaxChoices: maxChoices,
 		}, r.log)
-		discarded = len(discardChosenCardsInBatch(r.game, playerID, selectedCandidates(candidates, selected), r.game.IDGen.Next()))
+		discarded = len(r.discardChosenCards(playerID, selectedCandidates(candidates, selected)))
 	}
 	res.amount = discarded + prim.DrawOffset
 	if res.amount > 0 {
@@ -3391,8 +3401,7 @@ func (r *effectResolver) discardSingleMatching(playerID game.PlayerID, selection
 	if len(selected) != 1 || selected[0] < 0 || selected[0] >= len(candidates) {
 		return false
 	}
-	simultaneousID := r.game.IDGen.Next()
-	return discardCardFromHandInBatch(r.game, playerID, candidates[selected[0]], simultaneousID)
+	return len(r.discardChosenCards(playerID, []id.ID{candidates[selected[0]]})) != 0
 }
 
 func handleScry(r *effectResolver, prim game.Scry) effectResolved {

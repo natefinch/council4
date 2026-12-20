@@ -72,7 +72,7 @@ func (r *effectResolver) conniveDiscard(playerID game.PlayerID, amount int) int 
 		wasNonland[cardID] = conniveCardIsNonland(r.game, cardID)
 	}
 	nonland := 0
-	for _, cardID := range discardChosenCardsInBatch(r.game, playerID, chosen, r.game.IDGen.Next()) {
+	for _, cardID := range r.discardChosenCards(playerID, chosen) {
 		if wasNonland[cardID] {
 			nonland++
 		}

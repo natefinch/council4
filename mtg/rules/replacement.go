@@ -1576,6 +1576,11 @@ func matchingStaticSelfZoneReplacementEffects(g *game.Game, event game.Event, ap
 		}
 		replacement.ID = event.CardID
 		replacement.Controller = event.Controller
+		if event.FromZone == zone.Hand {
+			// A card in hand has no controller. On a discard, event.Controller
+			// can be the opponent who controls the resolving spell or ability.
+			replacement.Controller = card.Owner
+		}
 		replacement.SourceCardID = event.CardID
 		replacement.SourceObjectID = 0
 		if replacement.Description == "" {

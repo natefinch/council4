@@ -1305,7 +1305,7 @@ func chooseRandomHandCards(g *game.Game, playerID game.PlayerID, amount int) []i
 // discardChosenCardsInBatch discards the chosen hand cards of one player as part
 // of the simultaneous batch simultaneousID and returns those actually discarded.
 func discardChosenCardsInBatch(g *game.Game, playerID game.PlayerID, chosen []id.ID, simultaneousID id.ID) []id.ID {
-	return discardCardsSimultaneously(g, []game.PlayerID{playerID}, [][]id.ID{chosen}, simultaneousID)[0]
+	return discardCardsSimultaneously(g, []game.PlayerID{playerID}, [][]id.ID{chosen}, simultaneousID, discardContext{})[0]
 }
 
 // discardCardFromHandInBatch discards a card by moving it from its owner's hand to
@@ -1328,6 +1328,16 @@ type preparedDiscard struct {
 	ordinary     zoneChangeReplacement
 	ordinaryDone bool
 	commander    bool
+	entry        preparedCardPermanentEntry
+}
+
+// A resolving spell or ability supplies its controller and entry choices.
+// Casting/activation costs and the cleanup step have no resolving cause.
+type discardContext struct {
+	cause  opt.V[game.PlayerID]
+	engine *Engine
+	agents [game.NumPlayers]PlayerAgent
+	log    *TurnLog
 }
 
 // discardCardsSimultaneously discards chosen[i] from players[i]'s hand for every
@@ -1338,11 +1348,15 @@ type preparedDiscard struct {
 // choice reveals or depends on another card of the same discard. Only then do the
 // cards move and the zone-change and discard events publish. It returns the cards
 // each player actually discarded, parallel to players.
-func discardCardsSimultaneously(g *game.Game, players []game.PlayerID, chosen [][]id.ID, simultaneousID id.ID) [][]id.ID {
+func discardCardsSimultaneously(g *game.Game, players []game.PlayerID, chosen [][]id.ID, simultaneousID id.ID, ctx discardContext) [][]id.ID {
 	discarded := make([][]id.ID, len(players))
 	var moves []preparedDiscard
 	seen := make(map[id.ID]bool)
 	for i, playerID := range players {
+		controller := playerID
+		if ctx.cause.Exists {
+			controller = ctx.cause.Val
+		}
 		player, ok := playerByID(g, playerID)
 		if !ok {
 			continue
@@ -1352,24 +1366,52 @@ func discardCardsSimultaneously(g *game.Game, players []game.PlayerID, chosen []
 				continue
 			}
 			seen[cardID] = true
-			moves = append(moves, prepareDiscard(g, playerID, cardID, simultaneousID))
+			moves = append(moves, prepareDiscard(g, playerID, cardID, simultaneousID, controller))
 		}
 	}
 	replaceDiscardDestinations(g, moves)
+	prepareDiscardBattlefieldEntries(g, moves, ctx)
+	var entries []preparedCardPermanentEntry
+	var completed []*preparedDiscard
 	for i := range moves {
-		if !applyPreparedDiscard(g, &moves[i]) {
+		move := &moves[i]
+		if move.destination == zone.Battlefield {
+			if move.entry.card == nil || !removeCardFromZone(g, move.player, move.cardID, zone.Hand) {
+				continue
+			}
+			revealZoneReplacementSource(g, move.event, move.replacement.revealSource)
+			entries = append(entries, move.entry)
+		} else if !movePreparedDiscard(g, move) {
 			continue
 		}
-		index := slices.Index(players, moves[i].player)
-		discarded[index] = append(discarded[index], moves[i].cardID)
+		completed = append(completed, move)
+		index := slices.Index(players, move.player)
+		discarded[index] = append(discarded[index], move.cardID)
+	}
+	commitSimultaneousCardPermanentEntries(g, entries)
+	for _, move := range completed {
+		event := move.discardEvent()
+		if move.destination == zone.Battlefield {
+			// Entry already published the physical movement; the discard is
+			// another view of it, not another zone transition.
+			event.CardZoneVersion = move.card.ZoneVersion
+		} else {
+			event = emitZoneChangeEvent(g, event)
+			placeRedirectExileCounter(g, move.destinationOwner(), move.cardID, move.replacement)
+			event.Kind = game.EventCardDiscarded
+		}
+		emitEvent(g, event)
 	}
 	return discarded
 }
 
-func prepareDiscard(g *game.Game, playerID game.PlayerID, cardID, simultaneousID id.ID) preparedDiscard {
+func prepareDiscard(g *game.Game, playerID game.PlayerID, cardID, simultaneousID id.ID, causeController game.PlayerID) preparedDiscard {
 	move := preparedDiscard{
 		player: playerID, cardID: cardID, destination: zone.Graveyard, ordinaryDone: true,
-		event: game.Event{SimultaneousID: simultaneousID},
+		event: game.Event{
+			Kind: game.EventZoneChanged, Controller: causeController, Player: playerID, CardID: cardID,
+			FromZone: zone.Hand, ToZone: zone.Graveyard, SimultaneousID: simultaneousID,
+		},
 	}
 	card, ok := g.GetCardInstance(cardID)
 	if !ok {
@@ -1379,18 +1421,39 @@ func prepareDiscard(g *game.Game, playerID game.PlayerID, cardID, simultaneousID
 	if _, ok := madnessCostForCard(cardFaceOrDefault(card, game.FaceFront)); ok {
 		move.destination = zone.Exile
 	}
-	move.event = game.Event{
-		Kind:           game.EventZoneChanged,
-		Controller:     playerID,
-		Player:         playerID,
-		CardID:         cardID,
-		FromZone:       zone.Hand,
-		ToZone:         move.destination,
-		SimultaneousID: simultaneousID,
-	}
+	move.event.ToZone = move.destination
 	move.ordinary = newZoneChangeReplacement(move.event)
 	move.ordinaryDone = false
 	return move
+}
+
+func prepareDiscardBattlefieldEntries(g *game.Game, moves []preparedDiscard, ctx discardContext) {
+	for i := range moves {
+		move := &moves[i]
+		if move.destination != zone.Battlefield {
+			continue
+		}
+		if ctx.engine == nil {
+			ctx.engine = NewEngine(nil)
+		}
+		entry, ok := prepareCardPermanentFaceForSimultaneousEntry(
+			ctx.engine, g, move.card, move.card.Owner, zone.Hand, game.FaceFront, nil,
+			permanentCreationOptions{SimultaneousID: move.event.SimultaneousID}, ctx.agents, ctx.log,
+		)
+		if !ok {
+			continue // An impossible entry leaves the card where it was (CR 614.6).
+		}
+		move.entry = entry
+		move.destination = entry.destination
+	}
+}
+
+func (move *preparedDiscard) discardEvent() game.Event {
+	event := move.event
+	event.Kind = game.EventCardDiscarded
+	event.ToZone = move.destination
+	event.Amount = 1
+	return event
 }
 
 // replaceDiscardDestinations resolves every prepared discard's zone-change
@@ -1446,18 +1509,19 @@ func replaceDiscardDestinations(g *game.Game, moves []preparedDiscard) {
 	}
 }
 
-// applyPreparedDiscard moves a prepared discard's card from its hand to its
-// decided destination and publishes the zone change and the discard.
-func applyPreparedDiscard(g *game.Game, move *preparedDiscard) bool {
-	zoneOwner := move.player
+func (move *preparedDiscard) destinationOwner() game.PlayerID {
 	if move.destination == zone.Command && move.card != nil {
-		zoneOwner = move.card.Owner
+		return move.card.Owner
 	}
+	return move.player
+}
+
+func movePreparedDiscard(g *game.Game, move *preparedDiscard) bool {
 	player, ok := playerByID(g, move.player)
 	if !ok {
 		return false
 	}
-	destinationCards, ok := destinationZone(g, zoneOwner, move.destination)
+	destinationCards, ok := destinationZone(g, move.destinationOwner(), move.destination)
 	if !ok || !player.Hand.Remove(move.cardID) {
 		return false
 	}
@@ -1466,18 +1530,6 @@ func applyPreparedDiscard(g *game.Game, move *preparedDiscard) bool {
 	}
 	destinationCards.Add(move.cardID)
 	shuffleLibraryIfRequested(g, destinationCards, move.destination, move.replacement.shuffleIntoLibrary)
-	event := emitZoneChangeEvent(g, game.Event{
-		Player:         move.player,
-		CardID:         move.cardID,
-		FromZone:       zone.Hand,
-		ToZone:         move.destination,
-		Amount:         1,
-		SimultaneousID: move.event.SimultaneousID,
-	})
-	placeRedirectExileCounter(g, zoneOwner, move.cardID, move.replacement)
-	// A command-zone replacement changes the destination, but the discard still happened.
-	event.Kind = game.EventCardDiscarded
-	emitEvent(g, event)
 	return true
 }
 
