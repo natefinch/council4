@@ -34,6 +34,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, PetrifiedWoodKin)
 	entries = append(entries, GhostVacuum, NecromanticSelection, ToothCollector, MarchesaDealerOfDeath)
 	entries = append(entries, MyrCustodian, ShrewdHatchling, ExaltedSunborn, MyrMatrix)
+	entries = append(entries, IncendiaryOracle, KumanosPupils, Frostwielder)
 	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre)
 	entries = append(entries, DeepwoodLegate, KyrenLegate, ChoArrimLegate, SaprazzanLegate, RushwoodLegate)
 	entries = append(entries, Reiterate, Allay, Capsize)
