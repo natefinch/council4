@@ -649,6 +649,10 @@ func (g *Game) AppendEvent(event Event) {
 
 // EventsForTurn returns the rules events emitted during the requested turn.
 func (g *Game) EventsForTurn(turnNumber int) []Event {
+	return cloneEvents(g.eventsForTurn(turnNumber))
+}
+
+func (g *Game) eventsForTurn(turnNumber int) []Event {
 	if turnNumber <= 0 {
 		return nil
 	}
@@ -664,12 +668,29 @@ func (g *Game) EventsForTurn(turnNumber int) []Event {
 	if start < 0 || start > end || end > len(g.Events) {
 		return nil
 	}
-	return cloneEvents(g.Events[start:end])
+	return g.Events[start:end]
 }
 
 // EventsThisTurn returns the rules events emitted during the current turn.
 func (g *Game) EventsThisTurn() []Event {
 	return g.EventsForTurn(g.Turn.TurnNumber)
+}
+
+// PermanentDamagedBySourceThisTurn checks actual damage to and from the given
+// object IDs, not their card identities or the damage currently marked.
+func (g *Game) PermanentDamagedBySourceThisTurn(permanentID, sourceID id.ID) bool {
+	if permanentID == 0 || sourceID == 0 {
+		return false
+	}
+	events := g.eventsForTurn(g.Turn.TurnNumber)
+	for i := len(events) - 1; i >= 0; i-- {
+		event := &events[i]
+		if event.Kind == EventDamageDealt && event.DamageRecipient == DamageRecipientPermanent &&
+			event.Amount > 0 && event.PermanentID == permanentID && event.SourceObjectID == sourceID {
+			return true
+		}
+	}
+	return false
 }
 
 // EventsPreviousTurn returns the rules events emitted during the previous turn.

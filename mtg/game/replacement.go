@@ -831,6 +831,11 @@ type ReplacementEffect struct {
 	// ContinuousZoneRedirect is true, and applies in addition to RedirectOwnerFilter.
 	RedirectControlFilter TriggerControllerFilter
 
+	// RedirectCreatureDamagedBySourceThisTurn restricts a static
+	// ContinuousZoneRedirect to dying creatures dealt damage this turn by the
+	// exact battlefield object supplying the ability (CR 400.7, 604.2).
+	RedirectCreatureDamagedBySourceThisTurn bool
+
 	// RedirectCounter is the named counter placed on a card a
 	// ContinuousZoneRedirect exiles ("instead exile it with a void counter on
 	// it." — Dauthi Voidwalker). It is only meaningful when

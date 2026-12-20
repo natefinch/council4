@@ -1144,19 +1144,7 @@ func countSpellTargetsMatching(g *game.Game, controller game.PlayerID, allow gam
 // dying permanent, identified by the stable battlefield object ID both events
 // share.
 func dyingPermanentDamagedBySource(g *game.Game, source *game.Permanent, event game.Event) bool {
-	if source == nil || source.ObjectID == 0 || event.PermanentID == 0 {
-		return false
-	}
-	for _, prior := range g.EventsThisTurn() {
-		if prior.Kind != game.EventDamageDealt ||
-			prior.DamageRecipient != game.DamageRecipientPermanent {
-			continue
-		}
-		if prior.SourceObjectID == source.ObjectID && prior.PermanentID == event.PermanentID {
-			return true
-		}
-	}
-	return false
+	return source != nil && g.PermanentDamagedBySourceThisTurn(event.PermanentID, source.ObjectID)
 }
 
 func triggerPlayerMatches(g *game.Game, sourceController game.PlayerID, filter game.TriggerPlayerFilter, eventPlayer game.PlayerID) bool {
