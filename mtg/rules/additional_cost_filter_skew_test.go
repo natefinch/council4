@@ -50,7 +50,7 @@ func sacrificePlannerPermanentIDs(g *game.Game, playerID game.PlayerID, addCost 
 
 func exileChoiceCardIDs(g *game.Game, playerID game.PlayerID, addCost cost.Additional) map[id.ID]bool {
 	set := map[id.ID]bool{}
-	for _, cardID := range candidateAdditionalCostCards(g, playerID, addCost) {
+	for _, cardID := range candidateAdditionalCostCards(g, playerID, addCost, 0) {
 		set[cardID] = true
 	}
 	return set

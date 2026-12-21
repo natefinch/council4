@@ -218,7 +218,7 @@ func abilityCostSource(req AbilityRequest) (id.ID, zone.Type) {
 
 func additionalCostsUseX(costs []cost.Additional) bool {
 	for _, additional := range costs {
-		if additional.AmountFromX {
+		if additional.AmountFromX || additional.ManaValueEqualsX {
 			return true
 		}
 	}

@@ -164,10 +164,7 @@ func buildSelectedAdditionalCostPlan(s State, playerID game.PlayerID, costs []co
 		return permanentCostSlots(s, playerID, costs[i+1:], xValue, source, sourceCardID, tapReserved)
 	}
 	for i, additional := range costs {
-		amount := AdditionalCostAmountFor(additional, xValue)
-		if additional.AmountDynamic != cost.AdditionalDynamicAmountNone {
-			amount = s.AdditionalDynamicAmountValue(playerID, additional.AmountDynamic)
-		}
+		amount := additionalCostAmountIn(s, playerID, additional, xValue)
 		if amount < 0 {
 			return plan, false
 		}
@@ -732,6 +729,15 @@ func AdditionalCostAmount(additional cost.Additional) int {
 // AdditionalCostAmountFor returns the effective amount for an additional cost
 // using the announced X value when the cost is variable.
 func AdditionalCostAmountFor(additional cost.Additional, xValue int) int {
+	if additional.ManaValueEqualsX {
+		if xValue < 0 || additional.Kind != cost.AdditionalExile || additional.Source != zone.Hand ||
+			additional.Amount < 0 || additional.Amount > 1 || additional.AmountFromX ||
+			additional.AmountDynamic != cost.AdditionalDynamicAmountNone || additional.ChooseCounterCount ||
+			additional.TotalManaValueAtLeast != 0 || additional.Random {
+			return -1
+		}
+		return 1
+	}
 	if additional.ChooseCounterCount {
 		return 0 // minimum until the payment component fixes the count
 	}

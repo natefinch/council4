@@ -4,9 +4,11 @@ import (
 	"slices"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/compare"
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/zone"
+	"github.com/natefinch/council4/opt"
 )
 
 // cardCostChoice is the shared descriptor for the cards an additional card-zone
@@ -50,10 +52,16 @@ func cardCostZone(additional cost.Additional) zone.Type {
 // the shared descriptor. It returns false when the constraint is not
 // representable as a Selection so callers fail closed, mirroring
 // SelectionForAdditionalCost.
-func cardCostChoiceForCost(additional cost.Additional, sourceCardID id.ID) (cardCostChoice, bool) {
+func cardCostChoiceForCost(additional cost.Additional, sourceCardID id.ID, x int) (cardCostChoice, bool) {
 	sel, ok := SelectionForAdditionalCost(additional)
 	if !ok {
 		return cardCostChoice{}, false
+	}
+	if additional.ManaValueEqualsX {
+		if AdditionalCostAmountFor(additional, x) != 1 {
+			return cardCostChoice{}, false
+		}
+		sel.ManaValue = opt.Val(compare.Int{Op: compare.Equal, Value: x})
 	}
 	return cardCostChoice{
 		selection:     sel,
@@ -243,8 +251,8 @@ func chooseThresholdCardSet(s State, candidates []id.ID, threshold int, allowsRe
 // planning share one selection pipeline. excludedIDs are cards already reserved
 // by earlier costs in the same payment; sourceCardID is the cost's source card,
 // excluded when the cost is "another" (escape).
-func CandidateCardsForCost(s State, playerID game.PlayerID, additional cost.Additional, sourceCardID id.ID, excludedIDs ...id.ID) []id.ID {
-	choice, ok := cardCostChoiceForCost(additional, sourceCardID)
+func CandidateCardsForCost(s State, playerID game.PlayerID, additional cost.Additional, x int, sourceCardID id.ID, excludedIDs ...id.ID) []id.ID {
+	choice, ok := cardCostChoiceForCost(additional, sourceCardID, x)
 	if !ok {
 		return nil
 	}
