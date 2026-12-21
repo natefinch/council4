@@ -71,6 +71,9 @@ type selectionSubject struct {
 	cardTypes []types.Card
 	card      *game.CardInstance
 
+	// Exact hand-card payments read both halves of a split card (CR 709.4).
+	offStackCardCharacteristics bool
+
 	// cardLine caches a subjectCard's effective type line, computed on first read
 	// (cardLineOK) so one match reads the card's type-changing effects once.
 	cardLine   spellTypeLine
@@ -690,6 +693,9 @@ func (s *selectionSubject) hasColor(c color.Color) bool {
 		return slices.Contains(s.event.Colors, c)
 	}
 	if s.kind == subjectCard && s.card != nil && s.card.Def != nil {
+		if s.offStackCardCharacteristics {
+			return offStackCardHasColor(s.card, c)
+		}
 		return slices.Contains(s.card.Def.DefaultFace().Colors, c)
 	}
 	return false
@@ -1089,6 +1095,9 @@ func (s *selectionSubject) manaValue() (int, bool) {
 		return s.event.ManaValue.Val, s.event.ManaValue.Exists
 	}
 	if s.kind == subjectCard && s.card != nil && s.card.Def != nil {
+		if s.offStackCardCharacteristics {
+			return offStackCardManaValue(s.card), true
+		}
 		return s.card.Def.ManaValue(), true
 	}
 	if s.kind == subjectEventPermanent {

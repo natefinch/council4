@@ -570,7 +570,7 @@ func lockAdditionalAmounts(s State, player game.PlayerID, costs []cost.Additiona
 	for _, additional := range costs {
 		// A chosen counter cost cannot combine amount rules; leave such a
 		// declaration intact so component validation rejects it.
-		if !additional.ChooseCounterCount && additional.AmountDynamic != cost.AdditionalDynamicAmountNone {
+		if !additional.ChooseCounterCount && !additional.ManaValueEqualsX && additional.AmountDynamic != cost.AdditionalDynamicAmountNone {
 			additional.Amount = s.AdditionalDynamicAmountValue(player, additional.AmountDynamic)
 			additional.AmountDynamic = cost.AdditionalDynamicAmountNone
 			additional.AmountFromX = false
@@ -1146,7 +1146,7 @@ func (p Planner) nextComponentChoices(player game.PlayerID, additional cost.Addi
 			add(Choice{Component: prefix})
 			return
 		}
-		candidates = CandidateCardsForCost(p.s, player, additional, sourceCardID, castingCardID)
+		candidates = CandidateCardsForCost(p.s, player, additional, x, sourceCardID, castingCardID)
 		threshold = additional.TotalManaValueAtLeast
 		if additional.Kind == cost.AdditionalCollectEvidence {
 			threshold = amount

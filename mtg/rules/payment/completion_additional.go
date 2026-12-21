@@ -202,7 +202,7 @@ func remainingFixedResourcesPayable(s State, playerID game.PlayerID, costs []cos
 			if additional.TotalManaValueAtLeast > 0 {
 				continue
 			}
-			candidates := CandidateCardsForCost(s, playerID, additional, sourceCardID, castingCardID)
+			candidates := CandidateCardsForCost(s, playerID, additional, x, sourceCardID, castingCardID)
 			if additional.Random {
 				player, ok := s.Player(playerID)
 				if !ok {
@@ -476,7 +476,7 @@ func legacyComponentMatches(legacy, before *Preferences, additional cost.Additio
 func selectComponent(s State, player game.PlayerID, additional cost.Additional, x int, source *game.Permanent, sourceCardID, castingCardID id.ID, fixed ComponentChoice, accept func(ComponentChoice) bool, reservations ...componentReservations) bool {
 	if additional.ChooseCounterCount {
 		if additional.Kind != cost.AdditionalRemoveCounter || source == nil || additional.AnyCounterKind ||
-			additional.RemoveAll || additional.Amount != 0 || additional.AmountFromX || additional.AmountAtLeastOne ||
+			additional.RemoveAll || additional.Amount != 0 || additional.AmountFromX || additional.AmountAtLeastOne || additional.ManaValueEqualsX ||
 			additional.AmountDynamic != cost.AdditionalDynamicAmountNone || !additional.CounterKind.Valid() ||
 			additional.CounterKind.PlayerOnly() || len(fixed.Objects) != 0 || len(fixed.Counters) != 0 {
 			return false
@@ -531,7 +531,7 @@ func selectComponent(s State, player game.PlayerID, additional cost.Additional, 
 		if additional.Random {
 			return len(fixed.Objects) == 0 && len(fixed.Counters) == 0 && accept(ComponentChoice{Finished: true})
 		}
-		candidates = CandidateCardsForCost(s, player, additional, sourceCardID, castingCardID)
+		candidates = CandidateCardsForCost(s, player, additional, x, sourceCardID, castingCardID)
 		threshold = additional.TotalManaValueAtLeast
 		if additional.Kind == cost.AdditionalCollectEvidence {
 			threshold = amount
