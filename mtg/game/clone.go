@@ -404,6 +404,7 @@ func cloneOptionalManaCost(value opt.V[cost.Mana]) opt.V[cost.Mana] {
 
 func fixupContinuousEffect(e *ContinuousEffect) {
 	e.DependsOn = cloneSlice(e.DependsOn)
+	e.PaidEndCost = cloneOptionalManaCost(e.PaidEndCost)
 	e.SetSupertypes = cloneSlice(e.SetSupertypes)
 	e.AddSupertypes = cloneSlice(e.AddSupertypes)
 	e.RemoveSupertypes = cloneSlice(e.RemoveSupertypes)

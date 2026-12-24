@@ -45,6 +45,7 @@ Use `act.Validate()` at package boundaries that accept untrusted or hand-built a
 - `ActionTurnFaceUp` - take the special action to turn a face-down permanent face up.
 - `ActionDeclareAttackers` - declare attackers as the active player's combat turn-based action.
 - `ActionDeclareBlockers` - declare blockers as a defending player's combat turn-based action.
+- `ActionEndContinuousEffect` - pay to end a particular live continuous effect as a special action; its payload identifies the effect and its source.
 
 ## Package boundaries
 

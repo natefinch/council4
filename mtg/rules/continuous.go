@@ -1719,6 +1719,9 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 			values.bandsWithOtherFrom = 0
 			removeUnstartedGrantedStatics(values)
 		}
+		if effect.LostActivatedAbility != nil {
+			removeMatchingActivatedAbility(values, effect.LostActivatedAbility)
+		}
 		for i, body := range effect.AddAbilities {
 			recordGrantedStaticAbility(values, permanent, body, effect, i)
 			appendEffectiveAbility(values, permanent, body, game.ActivatedAbilityResolutionUse{
@@ -1822,6 +1825,33 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 		values.powerOK, values.toughnessOK = values.toughnessOK, values.powerOK
 	default:
 	}
+}
+
+func removeMatchingActivatedAbility(values *permanentEffectiveValues, lost *game.ActivatedAbility) {
+	index := 0
+	bandingStart := values.bandsWithOtherFrom
+	for oldIndex, body := range values.abilities {
+		if activation, ok := body.(*game.ActivatedAbility); ok && activation == lost {
+			if oldIndex < bandingStart {
+				values.bandsWithOtherFrom--
+			}
+			delete(values.resolutionUses, oldIndex)
+			continue
+		}
+		if index != oldIndex {
+			if use, exists := values.resolutionUses[oldIndex]; exists {
+				delete(values.resolutionUses, oldIndex)
+				values.resolutionUses[index] = use
+			}
+			if origin, exists := values.triggerOrigins[oldIndex]; exists {
+				delete(values.triggerOrigins, oldIndex)
+				values.triggerOrigins[index] = origin
+			}
+			values.abilities[index] = body
+		}
+		index++
+	}
+	values.abilities = values.abilities[:index]
 }
 
 func applyCopyValues(g *game.Game, permanent *game.Permanent, values *permanentEffectiveValues, copyValues *game.CopyableValues, copyOrigin id.ID) {

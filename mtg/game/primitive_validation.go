@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/zone"
@@ -1281,6 +1282,27 @@ func (p MoveCounters) validatePrimitive(targets []TargetSpec, checkTargets bool)
 func (p ApplyContinuous) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
 	if len(p.ContinuousEffects) == 0 {
 		return errors.New("continuous effect instruction has no declarations")
+	}
+	if p.EndCost.Exists || p.RemoveResolvingAbility {
+		if !p.Object.Exists || p.Object.Val.Kind() != ObjectReferenceSourcePermanent || p.ChooseFrom.Valid() {
+			return errors.New("paid effect ending and resolving ability loss require the source permanent")
+		}
+		if p.EndCost.Exists && p.Duration != DurationPermanent {
+			return errors.New("a paid end cost cannot be combined with another duration")
+		}
+		for _, effect := range p.ContinuousEffects {
+			if effect.Group.Valid() || effect.AffectedObjectID != 0 || effect.CardZone != zone.None ||
+				effect.Duration != DurationPermanent {
+				return errors.New("paid effect ending and resolving ability loss require effects on the source permanent")
+			}
+		}
+		if p.EndCost.Exists {
+			for _, symbol := range p.EndCost.Val {
+				if symbol.Kind == cost.VariableSymbol {
+					return errors.New("a paid end cost must not contain X")
+				}
+			}
+		}
 	}
 	if err := validateContinuousProgramDeclarations(p.ContinuousEffects, targets); err != nil {
 		return err

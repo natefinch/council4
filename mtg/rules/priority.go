@@ -148,12 +148,12 @@ func observe(g *game.Game, playerID game.PlayerID) PlayerObservation {
 
 // recordActionSource snapshots the permanent that is the source of an action so
 // the turn log can attribute the action to a named card, and flags activations
-// of mana abilities. Only activated abilities need the source snapshot: their
-// source is a battlefield permanent identified by object ID, whereas a land
-// played or spell cast from hand is already identified by its card instance ID
-// in the action payload. The snapshot is a no-op when the source is not a
-// battlefield permanent (for example an ability activated from a card in hand).
+// of mana abilities.
 func recordActionSource(g *game.Game, playerID game.PlayerID, actionLog *ActionLog, a action.Action) {
+	if end, ok := a.EndContinuousEffectPayload(); ok {
+		actionLog.addPermanentSnapshot(g, end.SourceID)
+		return
+	}
 	payload, ok := a.ActivateAbilityPayload()
 	if !ok {
 		return
@@ -395,6 +395,10 @@ func actionsEqual(a, b action.Action) bool {
 	case action.ActionTurnFaceUp:
 		aPayload, aOK := a.TurnFaceUpPayload()
 		bPayload, bOK := b.TurnFaceUpPayload()
+		return aOK && bOK && aPayload == bPayload
+	case action.ActionEndContinuousEffect:
+		aPayload, aOK := a.EndContinuousEffectPayload()
+		bPayload, bOK := b.EndContinuousEffectPayload()
 		return aOK && bOK && aPayload == bPayload
 	case action.ActionDeclareAttackers:
 		aPayload, aOK := a.DeclareAttackersPayload()
