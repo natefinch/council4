@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile, mkdir, rm, chmod, rename } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, canRemoveLandedWorktree, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction } from "./workflow.mjs";
+import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, canRemoveLandedWorktree, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction, productionResult } from "./workflow.mjs";
 import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, removeLandedWorktree, seedFromRetained } from "./git.mjs";
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
 import { predictRoute, stageRoute } from "./routing.mjs";
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
-import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, probeChoice, probeTask } from "./selection.mjs";
+import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, triageSelection, probeChoice, probeTask } from "./selection.mjs";
 import { canPrepareNext, matchingSelection, previewSelection, selectionFingerprint,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
-import { observeUsage, readReceipts, summarize, writeReport, reviewHistory } from "./telemetry.mjs";
+import { attentionUnits, observeUsage, readReceipts, summarize, writeReport, reviewHistory } from "./telemetry.mjs";
 
 const policy = JSON.parse(await readFile(new URL("./policy.json", import.meta.url)));
 const complete = { status: "complete", reviewRequired: false, evidence: ["actual test"], gaps: [] };
@@ -1916,6 +1916,9 @@ test("Reports show every review round, falling back to a legacy final verdict", 
   const report = JSON.parse(await readFile(path.join(directory, "report.json"), "utf8"));
   assert.deepEqual(report.attention.map(unit => unit.index), [1, 2]);
   assert.equal(report.reviewMetrics.attentionAic, 31);
+  const result = productionResult({ status: "partial", attention: attentionUnits(report), units });
+  assert.deepEqual(result.attention, report.attention);
+  assert.ok(!Object.hasOwn(result.attention[1], "issue"));
 });
 
 test("Configuration identity rejects changed workflow resume before execution", async () => {
@@ -2226,6 +2229,26 @@ test("Echoed selector names confirm keys without adding cards or consuming batch
     /offered member keys/);
   assert.deepEqual(planFromSelection({ ...args, view: {}, selected: outside }).records,
     [{ oracle_id: "o", revision: "ro", name: "Outside" }]);
+});
+
+test("A selector abstention gets an exact singleton plan without claiming its unknown behavior works", async () => {
+  const packet = selectorPacket(candidateView, 4);
+  const args = { packet, view: candidateView, manifest: candidateQueue, id: "triage-1" };
+  const result = await triageSelection({ ...args, investigate: async member => {
+    assert.equal(member.key, "m1");
+    return { taskType: "card", keys: [member.key], operations: ["trigger dispatch"],
+      exceptions: ["target choice not yet proven"] };
+  } });
+  assert.deepEqual(result.plan.records, [{ oracle_id: "a", revision: "ra", name: "Alpha" }]);
+  assert.match(result.plan.batches[0].review, /target choice not yet proven/);
+  const swapped = await triageSelection({ ...args,
+    investigate: async () => ({ taskType: "card", keys: ["m2"], operations: ["trigger dispatch"] }) });
+  assert.equal(swapped.plan, undefined);
+  assert.equal(swapped.triage.oracleId, "a");
+  assert.match(swapped.problem, /Alpha's exact candidate key/);
+  const refused = await triageSelection({ ...args,
+    investigate: async () => ({ taskType: "none", rationale: "No applicable route found" }) });
+  assert.match(refused.problem, /No applicable route found/);
 });
 
 test("Historical blockers get one bounded probe only after their issue closes", () => {

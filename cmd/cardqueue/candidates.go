@@ -308,6 +308,22 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 		}
 	}
 
+	// When no ranked group or Commander singleton remains, still offer
+	// exact identities for eligible other-format cards with no family.
+	if len(view.Candidates) == 0 && len(view.Secondary) == 0 {
+		var remaining []candidateMember
+		for _, r := range queue.Records {
+			if eligible(r) {
+				remaining = append(remaining, member(r))
+			}
+		}
+		slices.SortFunc(remaining, byIdentity)
+		for _, m := range remaining[:min(len(remaining), limit, maxSecondary)] {
+			view.Secondary = append(view.Secondary, candidate{Slot: "secondary", Size: 1,
+				Why: "ungrouped card in other formats", Members: []candidateMember{m}})
+		}
+	}
+
 	// Short local keys the selector returns instead of copied identities.
 	n := 0
 	for i := range view.Candidates {
