@@ -64,10 +64,7 @@ type ConditionalCounterPlacement struct {
 // A one-shot shield is used up by the whole damage event it prevents: every
 // in-scope recipient of the chosen source's simultaneous damage is prevented,
 // each by its own application (CR 616.1). Within one damage batch the shield
-// stays applicable until the batch ends. Damage one instruction deals to
-// several recipients through separate batches shares a damage event scope;
-// SpentScope records the scope whose damage the shield has begun preventing,
-// so it applies only to that scope's remaining damage until the scope ends.
+// stays applicable until the batch ends.
 //
 // HalfRoundedDown makes a one-shot shield prevent half of its damage event,
 // rounded down; one that rounds down to nothing prevents no damage and so is
@@ -127,7 +124,6 @@ type PreventionShield struct {
 	RiderAmount         int
 	RiderSourceObjectID id.ID
 	RiderPlayer         PlayerID
-	SpentScope          id.ID
 	Duration            EffectDuration
 	CreatedTurn         int
 	// SourceID is the card instance that created this shield, captured when the
@@ -535,6 +531,10 @@ type ReplacementEffect struct {
 	LifeLossAddend               int
 	LifeLossRecipientOpponent    bool
 	LifeLossDuringControllerTurn bool
+
+	// DamageLifeFloor limits the controller's life loss from a damage event
+	// that would put them below 1. It doesn't apply if they're already below 1.
+	DamageLifeFloor bool
 
 	EntersTapped       bool
 	EntersWithCounters []CounterPlacement

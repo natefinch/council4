@@ -577,6 +577,9 @@ func forecastManaContent(g *game.Game, obj *game.StackObject, content game.Abili
 			}
 			if !playerRuleEffectActive(view, obj.Controller, game.RuleEffectDamageDoesntCauseLifeLoss) {
 				lost := prepareLifeLoss(view, obj.Controller, amount)
+				if limit, ok := damageLifeLossLimit(view, obj.Controller, 0); ok {
+					lost = min(lost, limit)
+				}
 				resources.Life -= lost
 				if lost > 0 {
 					effects.Events = append(effects.Events, prepareEvent(view, game.Event{Kind: game.EventLifeLost, Player: obj.Controller, Amount: lost}))

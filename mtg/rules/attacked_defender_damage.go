@@ -23,7 +23,6 @@ func (r *effectResolver) damageAttackedDefender(res effectResolved, source effec
 			return res
 		}
 		dealt := source.dealPlayer(r.game, target.Player, res.amount)
-		applyDamageSourceLifelink(r.game, source, dealt)
 		res.amount = typedDamageResultAmount(resultKind, dealt, 0)
 		res.succeeded = dealt > 0
 		return res
@@ -34,7 +33,6 @@ func (r *effectResolver) damageAttackedDefender(res effectResolved, source effec
 		return res
 	}
 	dealt := source.dealPermanent(r.game, permanent, res.amount)
-	applyDamageSourceLifelink(r.game, source, dealt)
 	res.amount = typedDamageResultAmount(resultKind, dealt, 0)
 	res.succeeded = dealt > 0
 	return res

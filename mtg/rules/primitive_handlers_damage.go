@@ -67,12 +67,6 @@ func handleDamage(r *effectResolver, prim game.Damage) effectResolved {
 	}
 	source.cantBePrevented = prim.CantBePrevented
 	source.creatureLocked = prim.CreatureDamageCantBePreventedOrRedirected
-	// The instruction's damage to all of its recipients is one damage event for
-	// a one-shot "next time ... would deal damage" shield.
-	if scope := beginOneShotPreventionScope(r.game); scope != 0 {
-		source.preventionScope = scope
-		defer endOneShotPreventionScope(r.game, scope)
-	}
 	if prim.Divided {
 		return r.damageDivided(res, source, prim)
 	}
@@ -94,7 +88,6 @@ func handleDamage(r *effectResolver, prim game.Damage) effectResolved {
 	if player, ok := prim.Recipient.AnyTargetPlayerReference(); ok {
 		if resolvedPlayer, playerOK := r.resolvePlayer(player); playerOK {
 			dealt := source.dealPlayer(r.game, resolvedPlayer, res.amount)
-			applyDamageSourceLifelink(r.game, source, dealt)
 			res.amount = typedDamageResultAmount(prim.ResultAmountKind, dealt, 0)
 			res.succeeded = dealt > 0
 			return res
@@ -143,7 +136,6 @@ func (r *effectResolver) damageEach(source effectDamageSource, permanents []*gam
 	for _, dealt := range source.dealSimultaneously(r.game, assignments) {
 		total += dealt
 	}
-	applyDamageSourceLifelink(r.game, source, total)
 	return total
 }
 
@@ -178,42 +170,15 @@ func (r *effectResolver) damageDivided(res effectResolved, source effectDamageSo
 		return res
 	}
 	allocations := r.allocateDividedDamage(res.amount, targets)
-	dealtAny := false
-	total := 0
-	for i, entry := range targets {
-		amount := allocations[i]
-		// An illegal target keeps its share of the division but is dealt no
-		// damage; the amount is lost, never redistributed (CR 601.2d).
-		if amount <= 0 || !entry.legal {
-			continue
-		}
-		switch entry.target.Kind {
-		case game.TargetPermanent:
-			permanent, found := permanentByObjectID(r.game, entry.target.PermanentID)
-			if !found {
-				continue
-			}
-			dealt := source.dealPermanent(r.game, permanent, amount)
-			total += dealt
-			dealtAny = dealtAny || dealt > 0
-		case game.TargetPlayer:
-			dealt := source.dealPlayer(r.game, entry.target.PlayerID, amount)
-			total += dealt
-			dealtAny = dealtAny || dealt > 0
-		default:
-			continue
-		}
-	}
-	applyDamageSourceLifelink(r.game, source, total)
+	res.succeeded = r.damageChosenTargets(source, targets, func(i int) int { return allocations[i] })
 	res.amount = typedDamageResultAmount(prim.ResultAmountKind, res.amount, 0)
-	res.succeeded = dealtAny
 	return res
 }
 
 // damageEachTarget deals the full Amount independently to every target chosen for
 // the recipient's target spec ("deals X damage to each of them", Comet Storm).
 // Unlike damageDivided, the amount is not split: each still-legal chosen target is
-// dealt the whole res.amount as its own damage event. A target that became illegal
+// dealt the whole res.amount in the same event. A target that became illegal
 // since announcement is skipped rather than dealt damage (CR 608.2b). The chosen
 // targets are located through the recipient's spec index, reusing dividedTargets'
 // per-spec target enumeration and legality determination.
@@ -227,33 +192,30 @@ func (r *effectResolver) damageEachTarget(res effectResolved, source effectDamag
 		return res
 	}
 	amount := res.amount
-	dealtAny := false
-	total := 0
-	for _, entry := range targets {
+	res.succeeded = r.damageChosenTargets(source, targets, func(int) int { return amount })
+	res.amount = typedDamageResultAmount(prim.ResultAmountKind, amount, 0)
+	return res
+}
+
+func (r *effectResolver) damageChosenTargets(source effectDamageSource, targets []dividedDamageTarget, amountFor func(int) int) bool {
+	assignments := make([]effectDamageAssignment, 0, len(targets))
+	for i, entry := range targets {
+		// An illegal target keeps its allocated share; that damage is not dealt.
 		if !entry.legal {
 			continue
 		}
+		amount := amountFor(i)
 		switch entry.target.Kind {
 		case game.TargetPermanent:
 			permanent, found := permanentByObjectID(r.game, entry.target.PermanentID)
-			if !found {
-				continue
+			if found {
+				assignments = append(assignments, effectDamageAssignment{permanent: permanent, amount: amount})
 			}
-			dealt := source.dealPermanent(r.game, permanent, amount)
-			total += dealt
-			dealtAny = dealtAny || dealt > 0
 		case game.TargetPlayer:
-			dealt := source.dealPlayer(r.game, entry.target.PlayerID, amount)
-			total += dealt
-			dealtAny = dealtAny || dealt > 0
-		default:
-			continue
+			assignments = append(assignments, effectDamageAssignment{player: entry.target.PlayerID, amount: amount})
 		}
 	}
-	applyDamageSourceLifelink(r.game, source, total)
-	res.amount = typedDamageResultAmount(prim.ResultAmountKind, amount, 0)
-	res.succeeded = dealtAny
-	return res
+	return slices.ContainsFunc(source.dealSimultaneously(r.game, assignments), func(dealt int) bool { return dealt > 0 })
 }
 
 // dividedTargets returns every target chosen for the spec at specIndex, using
@@ -373,7 +335,6 @@ func (r *effectResolver) damageReferencedPlayer(res effectResolved, source effec
 		return res
 	}
 	dealt := source.dealPlayer(r.game, playerID, res.amount)
-	applyDamageSourceLifelink(r.game, source, dealt)
 	res.amount = typedDamageResultAmount(resultKind, dealt, 0)
 	res.succeeded = dealt > 0
 	return res
@@ -394,7 +355,6 @@ func (r *effectResolver) damageReferencedPermanent(res effectResolved, source ef
 		lethalRemaining = lethalDamageRemainingFromSource(r.game, source.permanent, permanent)
 	}
 	dealt := source.dealPermanent(r.game, permanent, res.amount)
-	applyDamageSourceLifelink(r.game, source, dealt)
 	res.excessDamage = max(0, dealt-lethalRemaining)
 	res.amount = typedDamageResultAmount(resultKind, dealt, res.excessDamage)
 	res.succeeded = dealt > 0 && (resultKind != game.EffectResultAmountExcessDamage || res.excessDamage > 0)
@@ -435,17 +395,15 @@ func (r *effectResolver) damagePermanentRedirectingExcess(res effectResolved, so
 	}
 	creatureAmount := min(res.amount, max(0, lethalRemaining))
 	excessAmount := res.amount - creatureAmount
-	dealtToPermanent := 0
-	if creatureAmount > 0 {
-		dealtToPermanent = source.dealPermanent(r.game, permanent, creatureAmount)
+	assignments := []effectDamageAssignment{{permanent: permanent, amount: creatureAmount}}
+	if playerID, playerOK := r.resolvePlayer(excessPlayer); playerOK && excessAmount > 0 {
+		assignments = append(assignments, effectDamageAssignment{player: playerID, amount: excessAmount})
 	}
-	dealtToPlayer := 0
-	if excessAmount > 0 {
-		if playerID, playerOK := r.resolvePlayer(excessPlayer); playerOK {
-			dealtToPlayer = source.dealPlayer(r.game, playerID, excessAmount)
-		}
+	dealt := source.dealSimultaneously(r.game, assignments)
+	dealtToPermanent, dealtToPlayer := dealt[0], 0
+	if len(dealt) > 1 {
+		dealtToPlayer = dealt[1]
 	}
-	applyDamageSourceLifelink(r.game, source, dealtToPermanent+dealtToPlayer)
 	res.excessDamage = excessAmount
 	res.amount = typedDamageResultAmount(prim.ResultAmountKind, dealtToPermanent+dealtToPlayer, excessAmount)
 	res.succeeded = dealtToPermanent > 0 || dealtToPlayer > 0
