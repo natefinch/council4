@@ -4915,13 +4915,6 @@
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
    ]
-  },
-  {
-   "issue": 3836,
-   "reason": "Expected library-zone power 5 for its owner with five controlled creatures; actual cardPower result is 0, defined=false.",
-   "oracle_ids": [
-    "84597236-2cfc-4654-b126-a8ee252f4d14"
-   ]
   }
  ]
 }

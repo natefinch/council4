@@ -25,7 +25,9 @@ var (
 	EsgarothGarrison = cardset.Entry{
 		OracleID: esgarothGarrisonOracleID,
 		Name:     "Esgaroth Garrison",
-		New:      newEsgarothGarrison,
+		Verification: "mtg/rules/recruit_etb_test.go: " +
+			"TestRecruitETBCardsOwnText/Esgaroth_Garrison",
+		New: newEsgarothGarrison,
 	}
 	LongLakeNuisance = cardset.Entry{
 		OracleID: longLakeNuisanceOracleID,
