@@ -41,7 +41,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, RishadanCutpurse, RishadanFootpad, RishadanBrigand)
 	entries = append(entries, IncendiaryOracle, KumanosPupils, Frostwielder)
 	entries = append(entries, ShinkaGatekeeper, JackalPup, FiredrinkerSatyr)
-	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre)
+	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre, MaliciousMalfunction, FlayingTendrils)
 	entries = append(entries, DeepwoodLegate, KyrenLegate, ChoArrimLegate, SaprazzanLegate, RushwoodLegate)
 	entries = append(entries, Reiterate, Allay, Capsize)
 	entries = append(entries, Wurmcalling)
