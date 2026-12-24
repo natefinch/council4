@@ -97,6 +97,7 @@ func (e *Engine) legalActions(g *game.Game, playerID game.PlayerID) []action.Act
 	if splitSecondOnStack(g) {
 		actions := e.legalManaAbilityActions(g, playerID)
 		actions = append(actions, e.legalTurnFaceUpActions(g, playerID)...)
+		actions = append(actions, e.legalEndContinuousEffectActions(g, playerID)...)
 		actions = append(actions, actionBuild.pass())
 		return actions
 	}
@@ -113,6 +114,7 @@ func (e *Engine) legalActions(g *game.Game, playerID game.PlayerID) []action.Act
 	actions = append(actions, e.legalPlotActions(g, playerID)...)
 	actions = append(actions, e.legalForetellActions(g, playerID)...)
 	actions = append(actions, e.legalTurnFaceUpActions(g, playerID)...)
+	actions = append(actions, e.legalEndContinuousEffectActions(g, playerID)...)
 	actions = append(actions, actionBuild.pass())
 	return e.expandPermanentTypePlayActions(g, playerID, actions)
 }
@@ -572,7 +574,7 @@ func (e *Engine) applyNonCastAction(g *game.Game, playerID game.PlayerID, act ac
 		}
 		countAbilityActivation(g, activate)
 		return true
-	case action.ActionSuspendCard, action.ActionPlotCard, action.ActionForetellCard, action.ActionTurnFaceUp:
+	case action.ActionSuspendCard, action.ActionPlotCard, action.ActionForetellCard, action.ActionTurnFaceUp, action.ActionEndContinuousEffect:
 		outcome, _ := e.attemptSpecialAction(g, playerID, act, agents, log)
 		return outcome == actionApplied
 	case action.ActionCastFaceDown:

@@ -514,6 +514,9 @@ func formatActionLog(g *game.Game, logged *rules.ActionLog) string {
 			return "invalid declare blockers"
 		}
 		return formatDeclareBlockers(g, logged, blockers)
+	case action.ActionEndContinuousEffect:
+		end, _ := act.EndContinuousEffectPayload()
+		return fmt.Sprintf("pay to end effect #%d from %s", end.EffectID, formatPermanentForAction(g, logged, end.SourceID))
 	default:
 		return fmt.Sprintf("action kind %d", act.Kind)
 	}

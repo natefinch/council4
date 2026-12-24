@@ -121,6 +121,13 @@ type ContinuousEffect struct {
 	Duration       EffectDuration
 	CreatedTurn    int
 	ExpiresFor     PlayerID
+	// PaidEndID and PaidEndCost are bound by ApplyContinuous at resolution.
+	// Components from the same application share one payable effect ID.
+	PaidEndID   id.ID
+	PaidEndCost opt.V[cost.Mana]
+	// LostActivatedAbility is the immutable resolving body captured when a
+	// source loses that ability. It is not an index into an effective list.
+	LostActivatedAbility *ActivatedAbility
 	// CreatedUpkeepStep is TurnState.UpkeepStepsThisTurn when the effect was
 	// created. With CreatedTurn it identifies the creating step, so a
 	// DurationUntilEndOfYourNextUpkeep effect created during an upkeep step

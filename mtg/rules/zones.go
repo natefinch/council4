@@ -526,6 +526,11 @@ func removePermanentFromBattlefield(g *game.Game, objectID id.ID) (*game.Permane
 			continue
 		}
 		g.Battlefield = append(g.Battlefield[:i], g.Battlefield[i+1:]...)
+		// These effects apply only to this battlefield incarnation. A new
+		// incarnation cannot inherit either the changes or the payment option.
+		g.ContinuousEffects = filterContinuousEffects(g.ContinuousEffects, func(effect *game.ContinuousEffect) bool {
+			return effect.PaidEndID != 0 && effect.AffectedObjectID == objectID
+		})
 		// A permanent leaving the battlefield is removed from combat, and an
 		// attacking creature removed from combat leaves its band (CR 506.4,
 		// 702.22f).

@@ -253,27 +253,44 @@ func isAuraCard(card *game.CardDef) bool {
 }
 
 func enchantTargetSpecForPermanent(g *game.Game, aura *game.Permanent) (game.TargetSpec, bool) {
+	for _, body := range permanentEffectiveAbilitiesView(g, aura) {
+		if static, ok := body.(*game.StaticAbility); ok && bodyFunctionsOnBattlefield(static) {
+			if spec, ok := enchantTargetSpecForStatic(static); ok {
+				return spec, true
+			}
+		}
+	}
 	def, ok := permanentCardDef(g, aura)
 	if !ok {
 		return game.TargetSpec{}, false
 	}
-	return enchantTargetSpecForCard(def)
+	return bestowedEnchantTargetSpec(def)
 }
 
 func enchantTargetSpecForCard(card *game.CardDef) (game.TargetSpec, bool) {
 	for i := range card.StaticAbilities {
-		spec, ok := game.StaticBodyEnchantTarget(&card.StaticAbilities[i])
-		if !ok {
-			continue
+		if spec, ok := enchantTargetSpecForStatic(&card.StaticAbilities[i]); ok {
+			return spec, true
 		}
-		if spec.MinTargets == 0 {
-			spec.MinTargets = 1
-		}
-		if spec.MaxTargets == 0 {
-			spec.MaxTargets = 1
-		}
-		return spec, true
 	}
+	return bestowedEnchantTargetSpec(card)
+}
+
+func enchantTargetSpecForStatic(body *game.StaticAbility) (game.TargetSpec, bool) {
+	spec, ok := game.StaticBodyEnchantTarget(body)
+	if !ok {
+		return game.TargetSpec{}, false
+	}
+	if spec.MinTargets == 0 {
+		spec.MinTargets = 1
+	}
+	if spec.MaxTargets == 0 {
+		spec.MaxTargets = 1
+	}
+	return spec, true
+}
+
+func bestowedEnchantTargetSpec(card *game.CardDef) (game.TargetSpec, bool) {
 	// A card with Bestow (CR 702.103) has no Enchant static ability while it is a
 	// creature, but its Bestow keyword carries the enchant-creature target the
 	// bestowed Aura permanent must keep as its attachment legality.
