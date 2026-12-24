@@ -158,8 +158,8 @@ func snapshotStackSpell(g *game.Game, obj *game.StackObject) game.ObjectSnapshot
 		snapshot.Colors = def.Colors
 		snapshot.Types = append([]types.Card(nil), def.Types...)
 		snapshot.Subtypes = append([]types.Sub(nil), def.Subtypes...)
-		power, powerOK := cardFacePT(&game.CardInstance{Def: def}, func(face game.CardFace) opt.V[game.PT] { return face.Power })
-		toughness, toughnessOK := cardFacePT(&game.CardInstance{Def: def}, func(face game.CardFace) opt.V[game.PT] { return face.Toughness })
+		power, powerOK := ptValue(g, nil, obj.Controller, ptPtr(def.Power), nil)
+		toughness, toughnessOK := ptValue(g, nil, obj.Controller, ptPtr(def.Toughness), nil)
 		if !obj.Copy {
 			snapshot.Counters = cloneCounters(g.CardCounters[obj.SourceID])
 		}

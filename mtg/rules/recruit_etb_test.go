@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"os"
 	"testing"
 
 	"github.com/natefinch/council4/mtg/cards"
@@ -195,18 +194,21 @@ func TestRecruitETBCardsOwnText(t *testing.T) {
 }
 
 func TestEsgarothGarrisonCDAInLibraryProbe(t *testing.T) {
-	if os.Getenv("COUNCIL4_RUN_CARD_SUPPORT_PROBES") != "1" {
-		t.Skip("known engine-gap probe; set COUNCIL4_RUN_CARD_SUPPORT_PROBES=1 to run")
-	}
-
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-	for range 5 {
-		addCreaturePermanent(g, game.Player1)
+	const owner = game.Player2
+	cardID := addCardToLibrary(g, owner, authored.EsgarothGarrison.New())
+	card := g.CardInstances[cardID]
+	addCreaturePermanent(g, game.Player1)
+	if power, ok := cardPower(g, card); !ok || power != 0 {
+		t.Fatalf("Esgaroth Garrison power with no creatures controlled = %d (defined=%v), want known zero", power, ok)
 	}
-	cardID := addCardToLibrary(g, game.Player1, authored.EsgarothGarrison.New())
-
-	power, ok := cardPower(g, g.CardInstances[cardID])
-	if !ok || power != 5 {
+	for range 5 {
+		addCreaturePermanent(g, owner)
+	}
+	if power, ok := cardPower(g, card); !ok || power != 5 {
 		t.Fatalf("Esgaroth Garrison power in its owner's library = %d (defined=%v), want creature count 5", power, ok)
+	}
+	if toughness, ok := cardToughness(g, card); !ok || toughness != 5 {
+		t.Fatalf("Esgaroth Garrison toughness in its owner's library = %d (defined=%v), want printed 5", toughness, ok)
 	}
 }

@@ -464,11 +464,11 @@ type Selection struct {
 	// ToughnessLessThanSource requires the matched object's toughness to be
 	// strictly less than the predicate source's toughness ("target Elemental
 	// creature card in your graveyard with toughness less than this creature's
-	// toughness", Thunderkin Awakener). A card outside the battlefield is judged
-	// by its printed toughness, and a permanent by its current toughness. The
-	// source is read live while it is on the battlefield; once it has left, the
-	// bound uses its last known toughness from the battlefield (CR 608.2h), so
-	// the restriction does not fail closed merely because the source departed.
+	// toughness", Thunderkin Awakener). A card is judged by its current card-zone
+	// toughness (including CDAs and counters), and a permanent by its current
+	// toughness. The source is read live on the battlefield; once it leaves,
+	// the bound uses its last known battlefield toughness (CR 608.2h), so the
+	// restriction does not fail closed merely because the source departed.
 	// A subject or source with no toughness, or a source never seen on the
 	// battlefield, never matches. Placed at the end so the bool joins no
 	// existing cluster's packing.
