@@ -20,7 +20,7 @@ import (
 type costedAction struct {
 	cost          activationCost
 	available     func(*game.Game) bool
-	consent       string
+	consent       *game.ChoiceRequest
 	object        *game.StackObject
 	spellSource   *costedSpellSource
 	usesStack     bool
@@ -41,8 +41,11 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 	if !available(g) {
 		return actionFailed
 	}
-	if descriptor.consent != "" && !e.chooseMay(g, agents, player, descriptor.consent, log) {
-		return actionFailed
+	if descriptor.consent != nil {
+		selected := e.chooseChoice(g, agents, *descriptor.consent, log)
+		if len(selected) != 1 || selected[0] != 1 {
+			return actionFailed
+		}
 	}
 	defer g.OpenLibraryTopWindow()()
 	ids, eventStart := g.IDGen.Current(), len(g.Events)

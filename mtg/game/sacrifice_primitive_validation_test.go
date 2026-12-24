@@ -23,6 +23,19 @@ func TestSacrificePermanentsPrimitiveValidationRejectsContradictorySelection(t *
 	}
 }
 
+func TestSacrificePermanentsRejectsNegativePayment(t *testing.T) {
+	err := ValidateInstructionSequence([]Instruction{{
+		Primitive: SacrificePermanents{
+			PlayerGroup:           OpponentsReference(),
+			Amount:                Fixed(1),
+			UnlessPaysGenericMana: -1,
+		},
+	}}, nil)
+	if err == nil {
+		t.Fatal("negative mana tax was silently admitted as an unconditional edict")
+	}
+}
+
 func TestSacrificePermanentsExtremumValidation(t *testing.T) {
 	t.Parallel()
 	creature := Selection{RequiredTypes: []types.Card{types.Creature}}

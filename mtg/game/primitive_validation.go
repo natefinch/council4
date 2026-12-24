@@ -3041,6 +3041,9 @@ func (p Sacrifice) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 }
 
 func (p SacrificePermanents) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
+	if p.UnlessPaysGenericMana < 0 {
+		return errors.New("SacrificePermanents requires a nonnegative UnlessPaysGenericMana")
+	}
 	if p.All && p.AnyNumber {
 		return errors.New("SacrificePermanents cannot set both All and AnyNumber")
 	}

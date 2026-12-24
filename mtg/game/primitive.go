@@ -1915,6 +1915,10 @@ type SacrificePermanents struct {
 	PlayerGroup PlayerGroupReference // opponents or all players; zero if Player is set
 	Amount      Quantity             // number of permanents to sacrifice
 	Selection   Selection            // eligible permanent filter; zero = any permanent
+	// UnlessPaysGenericMana offers each affected player this optional generic
+	// mana payment in APNAP order before the nonpayers choose and sacrifice.
+	// Zero means no payment offer.
+	UnlessPaysGenericMana int
 	// All, when set, sacrifices every permanent each affected player controls
 	// that matches Selection rather than a chosen Amount ("Each player sacrifices
 	// all permanents they control that are one or more colors." — All Is Dust).

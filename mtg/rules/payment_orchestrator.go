@@ -130,10 +130,9 @@ func (o paymentOrchestratorType) payGenericCost(g *game.Game, req payment.Generi
 // genericPayment supplies only the locked rule/effect cost and optional consent.
 // All resource choices, mana activations and application belong to costedAction.
 // An empty prompt means the caller has already chosen to pay.
-func (e *Engine) genericPayment(g *game.Game, req payment.GenericRequest, prompt string, agents [game.NumPlayers]PlayerAgent, log *TurnLog) (paid payment.ApplyResult, accepted, succeeded bool) {
+func (e *Engine) genericPayment(g *game.Game, req payment.GenericRequest, prompt string, agents [game.NumPlayers]PlayerAgent, log *TurnLog, earlier ...game.PaymentDecision) (paid payment.ApplyResult, accepted, succeeded bool) {
 	descriptor := costedAction{
-		cost:    genericRequestCost(req, func(*game.Game) bool { return true }),
-		consent: prompt,
+		cost: genericRequestCost(req, func(*game.Game) bool { return true }),
 		announcements: func(*game.Game, [game.NumPlayers]PlayerAgent, *TurnLog) bool {
 			accepted = true
 			return true
@@ -141,6 +140,11 @@ func (e *Engine) genericPayment(g *game.Game, req payment.GenericRequest, prompt
 		commit: func(_ *game.Game, result payment.ApplyResult, _ [game.NumPlayers]PlayerAgent, _ *TurnLog, _ int) {
 			paid = result
 		},
+	}
+	if prompt != "" {
+		consent := mayChoiceRequest(req.PlayerID, prompt)
+		consent.PaymentDecisions = earlier
+		descriptor.consent = &consent
 	}
 	succeeded = e.costedAction(g, req.PlayerID, descriptor, agents, log) == actionApplied
 	return paid, accepted, succeeded
