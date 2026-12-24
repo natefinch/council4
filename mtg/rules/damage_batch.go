@@ -23,11 +23,12 @@ type pendingDamage struct {
 }
 
 type damagePreventionConsequence struct {
-	permanent  *game.Permanent
-	remove     opt.V[counter.Kind]
-	add        int
-	controller game.PlayerID
-	riders     preventedDamageRiders
+	permanent        *game.Permanent
+	remove           opt.V[counter.Kind]
+	add              int
+	controller       game.PlayerID
+	riders           preventedDamageRiders
+	lifeGainPrepared bool
 }
 
 type damageBatch struct {
@@ -35,9 +36,8 @@ type damageBatch struct {
 	members      []pendingDamage
 	usedCounters map[id.ID]bool
 	after        []damagePreventionConsequence
-	// spentOneShots holds one-shot shields that prevented damage in this batch
-	// outside a wider damage event scope; they stay applicable to the batch's
-	// other recipients and are used up when the batch's modifications end.
+	// spentOneShots are used up when the batch's modifications end, not between
+	// assignments to different recipients.
 	spentOneShots []int
 	// simultaneousID groups the batch's damage events; a redirection that adds
 	// a damage event to the batch allocates one when the batch had none.
@@ -362,12 +362,8 @@ func (batch *damageBatch) applyShield(modifier damageModifier) {
 	// of the chosen source's simultaneous in-scope damage has been prevented;
 	// one that prevents nothing, including half that rounds down to nothing,
 	// remains (CR 609.7b).
-	if shield.OneShot && total > 0 {
-		if scope := recipient.preventionScope; scope != 0 {
-			shield.SpentScope = scope
-		} else if !slices.Contains(batch.spentOneShots, modifier.shield) {
-			batch.spentOneShots = append(batch.spentOneShots, modifier.shield)
-		}
+	if shield.OneShot && total > 0 && !slices.Contains(batch.spentOneShots, modifier.shield) {
+		batch.spentOneShots = append(batch.spentOneShots, modifier.shield)
 	}
 }
 
@@ -494,9 +490,7 @@ func (batch *damageBatch) applyRedirectShield(modifier damageModifier) {
 	if len(indices) == 0 {
 		return
 	}
-	if scope := recipient.preventionScope; scope != 0 {
-		shield.SpentScope = scope
-	} else if !slices.Contains(batch.spentOneShots, modifier.shield) {
+	if !slices.Contains(batch.spentOneShots, modifier.shield) {
 		batch.spentOneShots = append(batch.spentOneShots, modifier.shield)
 	}
 }
@@ -555,8 +549,7 @@ func damageSourceChoiceInfo(g *game.Game, event damageEvent) opt.V[game.ChoiceCa
 }
 
 func (batch *damageBatch) finish() {
-	// CR 615.5: prevention's additional effects happen immediately after the
-	// original damage event, not while simultaneous assignments are processed.
+	// Do not run these consequences between simultaneous assignments (CR 615.5).
 	for _, consequence := range batch.after {
 		if consequence.permanent != nil {
 			if consequence.remove.Exists {
@@ -566,7 +559,7 @@ func (batch *damageBatch) finish() {
 				addCountersToPermanentControlledBy(batch.game, consequence.controller, consequence.permanent, counter.PlusOnePlusOne, consequence.add)
 			}
 		} else if consequence.riders.amount > 0 {
-			applyPreventedDamageRiders(batch.game, consequence.riders)
+			applyPreventedDamageRiders(batch.game, consequence.riders, consequence.lifeGainPrepared)
 		}
 	}
 }
@@ -584,6 +577,45 @@ type preparedDamageResult struct {
 	poison      int
 	initiative  bool
 	ring        bool
+}
+
+func damageLifeLossLimit(g *game.Game, player game.PlayerID, lifeGained int) (int, bool) {
+	p, ok := playerByID(g, player)
+	if !ok || p.Life < 1 {
+		return 0, false
+	}
+	for i := range g.ReplacementEffects {
+		replacement := &g.ReplacementEffects[i]
+		if replacement.DamageLifeFloor && replacementSourceIsActive(g, replacement) &&
+			replacementCurrentController(g, replacement) == player {
+			return p.Life - 1 + lifeGained, true
+		}
+	}
+	return 0, false
+}
+
+// A floor applies to the net change of one damage event (CR 120.4c-d), not
+// separately to each damage assignment. Keep each occurrence and its damage
+// triggers intact; allocate the allowed life loss over the prepared results.
+func applyDamageLifeFloors(g *game.Game, results []preparedDamageResult, lifeGained [game.NumPlayers]int) {
+	var checked [game.NumPlayers]bool
+	var limited [game.NumPlayers]bool
+	var remaining [game.NumPlayers]int
+	for i := range results {
+		result := &results[i]
+		if result.lifeLoss == 0 {
+			continue
+		}
+		player := result.dealt.player
+		if !checked[player] {
+			checked[player] = true
+			remaining[player], limited[player] = damageLifeLossLimit(g, player, lifeGained[player])
+		}
+		if limited[player] {
+			result.lifeLoss = min(result.lifeLoss, remaining[player])
+			remaining[player] -= result.lifeLoss
+		}
+	}
 }
 
 func prepareDamageResult(g *game.Game, event damageEvent, combat bool) preparedDamageResult {
@@ -616,12 +648,12 @@ func prepareDamageResult(g *game.Game, event damageEvent, combat bool) preparedD
 	default:
 	}
 	result.event = prepareEvent(g, result.event)
+	result.lifelink = event.lifelink || damageSourceHasKeyword(g, event.sourceID, event.sourceObjectID, game.Lifelink)
 	if combat && event.combatDamage {
 		source, ok := permanentByObjectID(g, event.sourceObjectID)
 		if !ok {
 			panic("combat damage source disappeared before its simultaneous event")
 		}
-		result.lifelink = hasKeyword(g, source, game.Lifelink)
 		if event.permanent == nil {
 			result.commanders = sourceCommanderIDs(g, source)
 			for _, body := range permanentEffectiveAbilities(g, source) {
@@ -690,6 +722,7 @@ func (batch *damageBatch) coalesceRedirects() {
 			combined := &batch.members[first].event
 			combined.amount += event.amount
 			combined.deathtouch = combined.deathtouch || event.deathtouch
+			combined.lifelink = combined.lifelink || event.lifelink
 			event.amount = 0
 		}
 	}
@@ -714,12 +747,13 @@ func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID
 	batch.coalesceRedirects()
 	simultaneousID = batch.simultaneousID
 	results := make([]preparedDamageResult, len(batch.members))
-	type lifelinkGain struct {
-		source     id.ID
+	type damageLifeGain struct {
+		cardID     id.ID
+		objectID   id.ID
 		controller game.PlayerID
 		amount     int
 	}
-	var gains []lifelinkGain
+	var gains []damageLifeGain
 	order := make([]int, len(batch.members))
 	for index := range order {
 		order[index] = index
@@ -737,17 +771,36 @@ func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID
 		result := prepareDamageResult(g, member.event, combat)
 		results[index] = result
 		if result.lifelink && member.event.amount > 0 {
-			position := slices.IndexFunc(gains, func(gain lifelinkGain) bool { return gain.source == member.event.sourceObjectID })
+			position := slices.IndexFunc(gains, func(gain damageLifeGain) bool {
+				return gain.cardID == member.event.sourceID && gain.objectID == member.event.sourceObjectID
+			})
 			if position < 0 {
-				gains = append(gains, lifelinkGain{source: member.event.sourceObjectID, controller: member.event.controller})
+				gains = append(gains, damageLifeGain{
+					cardID: member.event.sourceID, objectID: member.event.sourceObjectID, controller: member.event.controller,
+				})
 				position = len(gains) - 1
 			}
 			gains[position].amount += member.event.amount
 		}
 	}
+	// CR 120.4d's Worship example includes immediate life gain from prevention
+	// in the damage event. A reflexive rider hasn't happened yet.
+	for i := range batch.after {
+		consequence := &batch.after[i]
+		rider := consequence.riders
+		if !rider.reflexive && slices.Contains(rider.riders, game.PreventedDamageRiderControllerGainsLife) {
+			gains = append(gains, damageLifeGain{controller: rider.controller, amount: rider.amount})
+			consequence.lifeGainPrepared = true
+		}
+	}
+	var lifeGained [game.NumPlayers]int
 	for index := range gains {
 		gains[index].amount = prepareLifeGain(g, gains[index].controller, gains[index].amount)
+		if gains[index].amount > 0 {
+			lifeGained[gains[index].controller] += gains[index].amount
+		}
 	}
+	applyDamageLifeFloors(g, results, lifeGained)
 	// Commit every result before observing their consequences or publishing
 	// facts. Damage triggers were captured before its results (CR 120.4b-c).
 	type damageFact struct {

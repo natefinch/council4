@@ -1286,6 +1286,22 @@ func LifeLossReplacement(text string, multiplier, addend int, recipientOpponent,
 	}
 }
 
+// DamageLifeFloorReplacement builds "Damage that would reduce your life total
+// to less than 1 reduces it to 1 instead." It replaces the life-total result
+// of damage to the source's controller, not the damage dealt (CR 120.4c).
+func DamageLifeFloorReplacement(text string) ReplacementAbility {
+	return ReplacementAbility{
+		Text: text,
+		Replacement: ReplacementEffect{
+			Description:      text,
+			MatchEvent:       EventLifeLost,
+			ControllerFilter: TriggerControllerYou,
+			DamageLifeFloor:  true,
+			Duration:         DurationPermanent,
+		},
+	}
+}
+
 func etbReplacement(text string) ReplacementEffect {
 	return ReplacementEffect{
 		Description: text,

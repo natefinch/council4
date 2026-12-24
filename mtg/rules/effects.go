@@ -829,9 +829,6 @@ type effectDamageSource struct {
 	// creatureLocked is set when the dealing instruction says damage it would
 	// deal to a creature can't be prevented or redirected.
 	creatureLocked bool
-	// preventionScope groups the recipients of one damage instruction into
-	// one damage event for one-shot prevention shields.
-	preventionScope id.ID
 }
 
 // dealPlayer deals noncombat damage from this source to playerID and reports
@@ -859,9 +856,9 @@ func (s effectDamageSource) deal(g *game.Game, event damageEvent) int {
 	event.sourceObjectID = s.sourceObjectID
 	event.controller = s.controller
 	event.deathtouch = s.deathtouch
+	event.lifelink = s.lifelink
 	event.cantBePrevented = s.cantBePrevented
 	event.creatureLocked = s.creatureLocked
-	event.preventionScope = s.preventionScope
 	return resolveDamageBatch(g, []damageEvent{event}, 0, false, nil)[0].amount
 }
 
@@ -894,9 +891,9 @@ func (s effectDamageSource) dealSimultaneously(g *game.Game, assignments []effec
 			controller:      s.controller,
 			amount:          assignment.amount,
 			deathtouch:      s.deathtouch,
+			lifelink:        s.lifelink,
 			cantBePrevented: s.cantBePrevented,
 			creatureLocked:  s.creatureLocked,
-			preventionScope: s.preventionScope,
 		}
 		if assignment.permanent != nil {
 			if !activeBattlefieldPermanent(assignment.permanent) {
@@ -925,26 +922,28 @@ func (s effectDamageSource) dealSimultaneously(g *game.Game, assignments []effec
 	return dealt
 }
 
-func applyDamageSourceLifelink(g *game.Game, source effectDamageSource, damage int) {
-	if damage <= 0 || !source.lifelink {
-		return
-	}
-	if source.controller < 0 || int(source.controller) >= len(g.Players) {
-		return
-	}
-	gainLife(g, source.controller, damage)
-}
-
 // registerPermanentReplacementEffects registers the replacement abilities a
 // permanent has from its own definition and from every copy effect already
 // applying to it. Each registration records its copiable-values origin, and
 // replacementSourceIsActive applies only the one whose origin currently
 // supplies the permanent's abilities (CR 707.2, 613.2a).
 func registerPermanentReplacementEffects(g *game.Game, permanent *game.Permanent) {
-	if def, ok := permanentCardDef(g, permanent); ok {
+	if def, ok := permanentCardDef(g, permanent); ok && len(def.ReplacementAbilities) != 0 &&
+		!sourceReplacementAbilitiesRegistered(g, permanent.ObjectID, 0) {
 		registerSourceReplacementAbilities(g, permanent, def.ReplacementAbilities, 0)
 	}
 	registerPermanentCopyReplacementEffects(g, permanent)
+}
+
+func sourceReplacementAbilitiesRegistered(g *game.Game, source, origin id.ID) bool {
+	for i := range g.ReplacementEffects {
+		registered := &g.ReplacementEffects[i]
+		if registered.FromSourceAbility && registered.SourceObjectID == source &&
+			registered.SourceAbilityOrigin == origin {
+			return true
+		}
+	}
+	return false
 }
 
 // registerPermanentCopyReplacementEffects installs the replacement abilities
@@ -960,15 +959,9 @@ func registerPermanentCopyReplacementEffects(g *game.Game, permanent *game.Perma
 // a layer-1 copy effect's copiable values as abilities of the copying
 // permanent. It is idempotent per copy effect.
 func registerCopyEffectReplacementAbilities(g *game.Game, permanent *game.Permanent, effect *game.ContinuousEffect) {
-	if effect == nil || !effect.CopyValues.Exists || effect.ID == 0 {
+	if effect == nil || !effect.CopyValues.Exists || effect.ID == 0 ||
+		sourceReplacementAbilitiesRegistered(g, permanent.ObjectID, effect.ID) {
 		return
-	}
-	for i := range g.ReplacementEffects {
-		registered := &g.ReplacementEffects[i]
-		if registered.FromSourceAbility && registered.SourceObjectID == permanent.ObjectID &&
-			registered.SourceAbilityOrigin == effect.ID {
-			return
-		}
 	}
 	var abilities []game.ReplacementAbility
 	for _, ability := range effect.CopyValues.Val.Abilities {
@@ -993,6 +986,7 @@ func registerSourceReplacementAbilities(g *game.Game, permanent *game.Permanent,
 			replacement.LifeGainAddend == 0 &&
 			replacement.LifeLossMultiplier <= 1 &&
 			replacement.LifeLossAddend == 0 &&
+			!replacement.DamageLifeFloor &&
 			replacement.SpellCopyAddend == 0 &&
 			len(replacement.CreateOneOfEachTokens) == 0 &&
 			replacement.TokenReplaceDef == nil &&

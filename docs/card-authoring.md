@@ -14,6 +14,12 @@ selected; an unpaid entry-to-zone replacement prevents battlefield publication.
 Entry choices run before publication of the permanent or its
 simultaneous cohort, and entering tapped/untapped is not a tap/untap event.
 
+For “Damage that would reduce your life total to less than 1 reduces it to 1
+instead,” use `game.DamageLifeFloorReplacement` in `ReplacementAbilities`. It
+limits the life-loss result of a damage event, not the damage dealt; damage
+triggers and lifelink still use the full amount. It isn't a prevention effect
+and doesn't change non-damage life loss or payments.
+
 For “This creature escapes with …”, declare the Escape alternative cost and
 use `game.EntersWithCountersIfReplacement` with
 `&game.Condition{EventPermanentWasEscaped: true}`. The condition tracks the

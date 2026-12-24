@@ -606,6 +606,37 @@ func TestPlannedManaCounterAdditionAndLifeReservation(t *testing.T) {
 	}
 }
 
+func TestPlannedManaDamageLifeFloorPreservesLifeForCost(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	addDamageLifeFloor(t, g, game.Player1)
+	g.Players[game.Player1].Life = 1
+	source := addCombatPermanent(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
+		Name: "Painland fixture", Types: []types.Card{types.Land},
+		ManaAbilities: []game.ManaAbility{painlandColoredManaAbility(mana.U, 2)},
+	}})
+	m := cost.Mana{cost.U}
+	req := payment.ForGeneric(payment.GenericRequest{
+		PlayerID: game.Player1, Cost: &m,
+		AdditionalCosts: []cost.Additional{{Kind: cost.AdditionalPayLife, Amount: 1}},
+	})
+	planner := NewEngine(nil).PaymentPlanner(g)
+	plan, ok, reason := planner.Complete(req, payment.Partial{})
+	if !ok {
+		t.Fatalf("the damage rider should leave the last life available for the cost: %s", reason)
+	}
+	if _, ok, reason := planner.Apply(plan); !ok {
+		t.Fatal(reason)
+	}
+	if got := g.Players[game.Player1].Life; got != 0 || !source.Tapped {
+		t.Fatalf("life = %d, tapped = %t; want 0 and a tapped land", got, source.Tapped)
+	}
+	if !slices.ContainsFunc(g.Events, func(event game.Event) bool {
+		return event.Kind == game.EventDamageDealt && event.SourceObjectID == source.ObjectID && event.Amount == 2
+	}) {
+		t.Fatal("the mana ability must still deal its full 2 damage")
+	}
+}
+
 func TestPlannedManaEffectsUnlockNonmanaCosts(t *testing.T) {
 	for _, life := range []bool{false, true} {
 		t.Run(map[bool]string{false: "counter", true: "life"}[life], func(t *testing.T) {
