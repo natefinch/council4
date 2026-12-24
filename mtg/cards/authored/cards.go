@@ -16,6 +16,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, DictateOfKarametra, ZhurTaaAncient, ManaFlare, HeartbeatOfSpring)
 	entries = append(entries, FlourishingStrike)
 	entries = append(entries, AbunasChant)
+	entries = append(entries, KorDirge, KorChant)
 	entries = append(entries, VindictiveWarden)
 	entries = append(entries, BlackWaltzNo3)
 	entries = append(entries, FieryConfluence, MysticConfluence, RighteousConfluence, WretchedConfluence)
