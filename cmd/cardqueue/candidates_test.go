@@ -117,6 +117,25 @@ func TestCandidatesTailOffersTheLeastVerifiedLayoutFirst(t *testing.T) {
 	}
 }
 
+func TestCandidatesOfferOtherFormatSingletonWhenNoFamiliesRemain(t *testing.T) {
+	corpus := []carddata.ScryfallCard{
+		{OracleID: "a", Name: "Other", Layout: "normal", OracleText: "Flying", Legalities: map[string]string{"commander": "banned"}},
+		{OracleID: "b", Name: "Excluded", Layout: "normal", OracleText: "Flying"},
+	}
+	queue := manifest{Records: []record{
+		{OracleID: "a", Name: "Other", Revision: "ra", Status: "unclaimed"},
+		{OracleID: "b", Name: "Excluded", Status: "excluded"},
+	}}
+	view, err := candidates(queue, corpus, "run", nil, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Candidates) != 0 || len(view.Secondary) != 1 || len(view.Secondary[0].Members) != 1 ||
+		view.Secondary[0].Members[0].OracleID != "a" || view.Secondary[0].Members[0].Key == "" {
+		t.Fatalf("want only the eligible keyed singleton, got %+v", view)
+	}
+}
+
 func TestAdmissionFactsLoadTrackedDecksThroughTheRegistry(t *testing.T) {
 	loadable := filepath.Join("..", "council4", "testdata", "perf", "deck1.txt")
 	broken := filepath.Join(t.TempDir(), "broken.txt")

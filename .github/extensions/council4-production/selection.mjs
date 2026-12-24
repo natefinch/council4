@@ -195,6 +195,27 @@ export function selectorPacket(view, limit, history = []) {
   };
 }
 
+// An abstention is a reason to investigate one offered card, not a verdict on
+// the corpus. Keep the triage plan tied to that exact member.
+export async function triageSelection({ packet, view, manifest, id, waiting, investigate }) {
+  const member = (packet.candidates[0] ?? packet.secondary[0])?.members[0];
+  if (!member) return null;
+  const offered = (packet.candidates.length ? view.candidates : view.secondary)
+    .flatMap(candidate => candidate.members).find(candidate => candidate.key === member.key);
+  const selected = await investigate(member);
+  const triage = { oracleId: offered.oracle_id, revision: offered.revision, name: offered.name };
+  if (selected?.taskType !== "card" || !Array.isArray(selected.keys) || selected.keys.length !== 1 || selected.keys[0] !== member.key) {
+    const reason = typeof selected?.rationale === "string" ? selected.rationale.trim().slice(0, 300) : "";
+    return { triage, problem: `Triage did not return ${member.name}'s exact candidate key${reason ? `: ${reason}` : ""}` };
+  }
+  try {
+    const plan = planFromSelection({ selected, view, manifest, id, limit: 1, waiting });
+    return { triage, plan };
+  } catch (error) {
+    return { triage, problem: error.message };
+  }
+}
+
 // Rebuilds the exact reviewed batch plan from the selector's chosen member
 // keys (or, when no keys are offered, unique exact names) against
 // the current queue. Unknown, duplicate, stale and already-waiting members

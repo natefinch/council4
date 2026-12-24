@@ -164,7 +164,8 @@ export function attentionUnits({ units = [], groups = [], reconciliation, teleme
     !groups.some(g => g.unitIndex == null && g.observedAic !== 0);
   const interrupted = currentUnit && error && !error.cancelled && !units.some(unit => unit.index === currentUnit.index);
   const finished = interrupted ? [...units, { ...currentUnit, status: "interrupted", reason: error.message }] : units;
-  return finished.filter(unit => !["landed", "already_supported", "stopped", "split"].includes(unit.status) &&
+  return finished.filter(unit => !["landed", "already_supported", "split"].includes(unit.status) &&
+      !(unit.status === "stopped" && !unit.reason) &&
       !(unit.status === "blocked" && unit.task?.taskType === "card" && unit.result?.blockedCards?.length))
     .map(unit => ({
       index: unit.index, taskId: unit.task?.id, title: unit.task?.title, issue: unit.task?.issue, status: unit.status,

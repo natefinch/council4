@@ -174,10 +174,20 @@ The coordinator rebuilds the reviewed plan from the current queue, checking the 
 Since policy 1.36.1, the selector returns member keys when the primary or
 secondary list offers candidates. If it also echoes names, they must match
 the keys exactly and in order; they never add cards or consume extra batch
-slots. Only an empty offer permits selection by unique exact name with
-`keys: []`. CI previews and normal selections use the same checks.
+slots. CI previews and normal selections use the same checks.
 
-`probeBlocked: N` optionally allows up to N historical probes across the Commander backlog, starting with closed blockers associated with the most eligible identities. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
+Since policy 1.38.0, a selector declining a batch is not a stop signal.
+The coordinator picks one ranked identity for a read-only triage pass. It
+needs a relevant existing Engine route to investigate, not proof the whole
+card already works. The normal card worker then either authors and validates
+the card or retains a concrete blocker for a later Engine unit. A failed
+triage plan is recorded rather than ending the run. The same printing does
+not return as fresh work in that run, but it can return after its Engine
+prerequisite is proven. A CI preview never launches this extra triage pass.
+Other-format singletons remain available when no ranked family or Commander
+singleton is left.
+
+`probeBlocked: N` lets up to N historical probes take priority over new unreviewed cards, starting with closed blockers associated with the most eligible Commander identities. By default, the workflow looks for these probes only when it has no new candidates or runnable saved work, within the same unit budget; set `probeBlocked: 0` to disable them. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
 The selector cannot file issues. That restriction does not carry over to the card author: if no existing issue covers a demonstrated blocker, the author may file one and return its number. On a first handoff, no earlier prerequisite evidence is needed.
 
@@ -598,9 +608,9 @@ reused, never duplicated, and an already merged PR is checked against remote mai
 
 The definition is versioned in the repository and can improve alongside
 production. It is not another Oracle compiler or an autonomous guarantee of
-correctness. `scope_finished` means the requested number of units finished;
-`partial`, retained blockers and failures remain visible, and neither result
-means the entire corpus is done.
+correctness. A run still honors its requested unit limit and safety stops. If
+the permitted queue has no actionable work but cards remain, the run records
+why it stopped as `partial`, not as corpus completion.
 
 References: [Dynamic Workflows](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/dynamic-workflows),
 [using and monitoring workflows](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-dynamic-workflows).

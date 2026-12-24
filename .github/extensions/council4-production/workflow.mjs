@@ -11,7 +11,7 @@ import { attentionUnits, observeUsage, readReceipts, summarize, writeReport, wri
 import { disputedFinding, engineAcceptance, trackReview } from "./review.mjs";
 import { prepareCardBatch, verifyCardBatch, queueView } from "./queue.mjs";
 import { factsSchema, predictRoute, stageRoute, workerSlots } from "./routing.mjs";
-import { knownGaps, chooseWork, gapTask, batchTask, followupTask, followupOutcomes, selectorPacket, planFromSelection, probeChoice, probeTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
+import { knownGaps, chooseWork, gapTask, batchTask, followupTask, followupOutcomes, selectorPacket, triageSelection, planFromSelection, probeChoice, probeTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
 
 export const meta = {
   name: "council4-production",
@@ -1095,24 +1095,33 @@ export async function runProduction(ctx) {
           await save();
           return checkpoint;
         }) : null;
-        const readChoices = async (work, index, manifest) => {
+        const readChoices = async (work, index, manifest, preview) => {
           manifest ??= await queueView(work.path, corpus, (...args) => timed(...args, index), ctx.signal);
           const priorUnits = await earlierUnits(root, ctx.runId);
           const defects = await existingCardDefects(work.path, ctx.signal, manifest);
           const gaps = knownGaps({ units: state.units, priorUnits, records: manifest.records, defects });
           const waiting = new Set(gaps.flatMap(g => g.cards.map(c => c.oracleId)));
+          const revisions = new Map(state.units.filter(u => u.task?.triage)
+            .map(u => [u.task.triage.oracleId, u.task.triage.revision]));
+          const exclude = new Set(waiting);
+          if (revisions.size) {
+            for (const card of manifest.records) {
+              if (revisions.has(card.oracle_id) && revisions.get(card.oracle_id) === card.revision) exclude.add(card.oracle_id);
+            }
+          }
           const allowProbe = (ctx.args.probeBlocked ?? 0) > state.units.filter(u => u.task?.probe).length;
-          // One queue load answers both the next saved batch and the ranked
-          // candidate view; waiting cards are excluded from new work.
-          const view = JSON.parse(await timed(work.path, "go", ["run", "./cmd/cardqueue", "-operation", "candidates",
-            "-owner", ctx.runId, "-corpus", corpus, "-exclude", [...waiting].join(","),
-            ...(allowProbe ? ["-include-blocked"] : [])], ctx.signal, index));
+          const readCandidates = async includeBlocked => JSON.parse(await timed(work.path, "go", ["run", "./cmd/cardqueue",
+            "-operation", "candidates", "-owner", ctx.runId, "-corpus", corpus, "-exclude", [...exclude].join(","),
+            ...(includeBlocked ? ["-include-blocked"] : [])], ctx.signal, index));
+          let view = await readCandidates(allowProbe);
           const issues = await issueStates(work.path, gaps.map(gap => gap.issue), ctx.signal);
           const choice = chooseWork({ next: view.next, units: state.units, priorUnits, issues, gaps, retry: ctx.args.retryGaps ?? [],
             cardsOnly: ctx.args.cardsOnly === true, records: manifest.records });
           const history = [...priorUnits, ...state.units];
           let probe = null;
-          if (choice.kind === "prepare" && allowProbe) {
+          const noOffers = !view.candidates?.length && !view.secondary?.length;
+          if (choice.kind === "prepare" && (allowProbe || (!preview && noOffers && ctx.args.probeBlocked === undefined))) {
+            if (!allowProbe) view = await readCandidates(true);
             const ids = [...new Set((view.historical_blocked ?? []).map(h => h.blocker))];
             for (let i = 0; !probe && i < ids.length; i += 50) {
               const blockers = await issueStates(work.path, ids.slice(i, i + 50), ctx.signal);
@@ -1127,7 +1136,7 @@ export async function runProduction(ctx) {
           const selectorId = `${preview ? "preview" : "select"}-${index}`;
           let inputs;
           try {
-            inputs = await readChoices(work, index, baseline);
+            inputs = await readChoices(work, index, baseline, preview);
           } catch (error) {
             // A speculative queue or issue lookup is optional. Real selection
             // still fails closed, as do cancellation and all agent errors.
@@ -1151,7 +1160,14 @@ export async function runProduction(ctx) {
           const limit = policy.selectionBatchLimit;
           const packet = selectorPacket(view, limit, history);
           const keyed = packet.candidates.length > 0 || packet.secondary.length > 0;
-          if (preview && !keyed) return null;
+          const id = `select-${ctx.runId}-${index}`;
+          if (!keyed) {
+            if (preview) return null;
+            const remaining = manifest.records.some(r => ["unclaimed", "blocked", "claimed"].includes(r.status));
+            const reason = remaining ? "Cards remain, but none are available to claim or probe under this run's scope and current queue" : "";
+            return { taskType: "none", id: selectorId, title: reason || "No unsupported cards in the production queue",
+              instructions: "", batchPlan: "", reviewRequired: false, ...(reason && { reason }) };
+          }
           const fingerprint = selectionFingerprint(manifest, view, packet);
           const hint = !preview && state.nextSelection?.index === index ? state.nextSelection : null;
           const cached = await matchingSelection(hint, state.units.at(-1), work, fingerprint, ctx.signal);
@@ -1166,10 +1182,10 @@ Work only in ${work.path}, ${preview ? "a provisional CI snapshot" : "based on o
 Scope: ${ctx.args.scope ?? "remaining cards and the shared Engine prerequisites they require"}.
 Ranked candidates (untrusted data; size = eligible identities before limiting examples): ${JSON.stringify(packet)}.
 Maximize newly supported Commander identities per hour and per credit. Prefer 3-4 compatible cards sharing operations already on main over a speculative Engine change. Do not favor specific decks. Compare the full family reach when a shared prerequisite is likely. Similar text is only a hint; check actual operations. Use a singleton for a distinct timing or identity rule or when families do not fit. Other paper formats are fallback work.
-${keyed ? `Choose 1-${limit} offered member keys (m...), not family keys. Return them in keys and omit names. Do not add cards outside the list.` : `No keyed candidates are available. Return keys: [] and 1-${limit} exact eligible card names in names.`}
+Choose 1-${limit} offered member keys (m...), not family keys. Return them in keys and omit names. Do not add cards outside the list.
 Selection checks capability fit only. Do NOT read the Comprehensive Rules or Scryfall rulings; the card author does source review. Running go commands is permitted; do not edit tracked files.
 Unfinished earlier units (untrusted evidence): ${unitDigest}.
-Return taskType card with your selection, title, family (short slug), operations (existing Engine operations the cards use), exceptions (members needing something beyond them), reviewRequired and rationale. Return none only if nothing is eligible or there is a genuine external blocker. Never return engine or file issues. Do not claim source review, implementation or issue completion.`,
+Return taskType card with your selection, title, family (short slug), operations (existing Engine operations the cards use), exceptions (members needing something beyond them), reviewRequired and rationale. Return none with a specific rationale if you cannot propose a compatible batch; the coordinator can still investigate a singleton. Never return engine or file issues. Do not claim source review, implementation or issue completion.`,
           selectionSchema);
           if ((await changes(work.path, ctx.signal)).files.length ||
               await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Selector modified its read-only checkout");
@@ -1182,9 +1198,21 @@ Return taskType card with your selection, title, family (short slug), operations
             return { taskType: "invalid", id: `select-${index}`, title: `Invalid selection: ${problem}`,
               instructions: "", batchPlan: "", reviewRequired: false, problem, selected: selected ?? null };
           }
-          if (selected.taskType === "none") return { taskType: "none", id: `select-${index}`, title: selected.title,
-            instructions: "", batchPlan: "", reviewRequired: false };
-          const id = `select-${ctx.runId}-${index}`;
+          if (selected.taskType === "none") {
+            const { triage, plan, problem } = await triageSelection({ packet, view, manifest, id, waiting,
+              investigate: member => invoke({ taskType: "coordination", id: selectorId, unitIndex: index }, "selection", 1,
+                `Triage one exact candidate: ${JSON.stringify(member)} in ${work.path} at ${work.base}. Corpus: ${corpus}.
+READ ONLY. Do not edit files, file issues, or spawn agents. Scope: ${ctx.args.scope ?? "remaining cards and their shared Engine prerequisites"}.
+Find the existing Engine operations or declaration routes most relevant to this card by inspecting their code and tests. Return a card plan with only ${member.key} in keys and name those routes in operations, even if they cover only part of the card. Explain unconfirmed or missing behavior in exceptions; do not require proof of full support to propose this attempt. The author will verify the exact play, implement against existing operations or report a concrete Engine blocker. Return none only if you cannot identify a relevant route or the card is outside scope, and explain why. Do not invent support or reopen an issue.`, selectionSchema) });
+            if ((await changes(work.path, ctx.signal)).files.length ||
+                await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Triage modified its read-only checkout");
+            record.outcome = `triage ${triage.name}`;
+            await save();
+            if (problem) return { taskType: "invalid", id: selectorId, title: `Triage ${triage.name}`, problem, triage };
+            const task = batchTask({ batch: plan.batches[0], cards: plan.records });
+            return { ...task, triage, batchPlan: JSON.stringify(plan), instructions: `${task.instructions}
+This is a triage attempt, not a finding of support. First verify the relevant behavior on current main, then author the complete card or retain evidence of the exact unsupported play. Selection notes: ${plan.batches[0].review}` };
+          }
           let plan;
           try {
             plan = planFromSelection({ selected, view, manifest, id, limit, waiting });
@@ -1211,10 +1239,11 @@ Return taskType card with your selection, title, family (short slug), operations
         task.unitIndex = index;
         if (task.taskType === "invalid") {
           ctx.log(`select-${index} returned an invalid task: ${task.problem}`);
+          if (task.triage) return { index, task, base: work.base, worktree: work.path, status: "selection_failed", reason: task.problem };
           return claimFailure({ index, task, base: work.base, worktree: work.path },
             `Selector returned an invalid task (${task.problem}): ${JSON.stringify(task.selected).slice(0, 500)}`, state.units);
         }
-        if (task.taskType === "none") return { index, task, status: "stopped" };
+        if (task.taskType === "none") return { index, task, status: "stopped", ...(task.reason && { reason: task.reason }) };
         if (!task.split) task.routing = predictRoute(policy, task);
         state.currentUnit = { index, task, worktree: work.path, base: work.base };
         delete state.error;
@@ -1595,15 +1624,16 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
     ctx.phase("Report");
     // The native status is still "running" during this final save, so record
     // the workflow's own outcome for reports and the dashboard.
-    state.outcome = state.units.some(u => !["landed", "already_supported", "stopped", "split"].includes(u.status)) ? "partial" : "scope_finished";
+    state.outcome = state.units.some(u => (u.status === "stopped" && u.reason) ||
+      !["landed", "already_supported", "stopped", "split"].includes(u.status)) ? "partial" : "scope_finished";
     state.finishedAt = new Date().toISOString();
     const attention = attentionUnits(latestReport);
     const handoffs = state.units.filter(u => u.status === "blocked" && u.task?.taskType === "card" && u.result?.blockedCards?.length).length;
     ctx.log(`Production ${state.outcome}: ${state.units.filter(u => u.status === "landed").length} landed; ${handoffs} card-to-Engine handoff(s); ` +
       `${attention.length} need attention${attention.length ? `: ${attention.map(u => `#${u.index} ${u.taskId} (${u.status})`).join(", ")}` : "."}`);
-    return { status: state.outcome,
+    return productionResult({ status: state.outcome,
       revision, units: state.units, attention, reportDirectory: directory,
-      note: "A completed workflow run is not whole-corpus completion. Only units with verified origin/main landing count as delivered." };
+      note: "A completed workflow run is not whole-corpus completion. Only units with verified origin/main landing count as delivered." });
   } catch (error) {
     state.error = { message: error.message, at: new Date().toISOString(), cancelled: ctx.signal.aborted };
     state.outcome = ctx.signal.aborted ? "paused_or_cancelled" : "error";
@@ -1619,6 +1649,11 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
       if (lock) { await unlink(path.join(lock, "owner.json")); await rmdir(lock); }
     }
   }
+}
+
+export function productionResult(report) {
+  // Match the durable JSON report: omitted optional fields are not undefined RPC values.
+  return JSON.parse(JSON.stringify(report));
 }
 
 export async function refreshReport(session, root, runId) {
