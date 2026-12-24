@@ -75,7 +75,7 @@ func graveyardSneakCastPermitted(g *game.Game, playerID game.PlayerID, card *gam
 			}))
 	})
 	return permitted && (slices.ContainsFunc(spellDef.AlternativeCosts, isSneakAlternative) ||
-		slices.ContainsFunc(grantedGraveyardCastAlternatives(g, playerID, spellDef), isSneakAlternative))
+		slices.ContainsFunc(grantedGraveyardCastAlternatives(g, playerID, card.ID, spellDef), isSneakAlternative))
 }
 
 // sneakCastWindow reports whether it is playerID's declare blockers step and

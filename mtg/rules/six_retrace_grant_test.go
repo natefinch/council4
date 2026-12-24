@@ -53,7 +53,7 @@ func TestSixRealCardGrantsRetraceWithIntrinsicCost(t *testing.T) {
 	addPermanentForSBA(g, game.Player1, cards.Six())
 	creature := sixGraveCreature()
 
-	alternatives := grantedGraveyardCastAlternatives(g, game.Player1, creature)
+	alternatives := grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)
 	if len(alternatives) != 1 {
 		t.Fatalf("granted alternatives = %d, want 1 retrace grant", len(alternatives))
 	}
@@ -84,10 +84,10 @@ func TestSixRealCardRetraceExcludesLandAndNonpermanent(t *testing.T) {
 	setMainPhasePriority(g, game.Player1)
 	addPermanentForSBA(g, game.Player1, cards.Six())
 
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, sixGraveLand())); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, sixGraveLand())); got != 0 {
 		t.Fatalf("retrace alternatives for a land = %d, want 0", got)
 	}
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, sixGraveSorcery())); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, sixGraveSorcery())); got != 0 {
 		t.Fatalf("retrace alternatives for a sorcery = %d, want 0 (permanent cards only)", got)
 	}
 }
@@ -102,12 +102,12 @@ func TestSixRealCardRetraceOnlyDuringControllersTurn(t *testing.T) {
 	creature := sixGraveCreature()
 
 	setMainPhasePriority(g, game.Player1)
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, creature)); got != 1 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)); got != 1 {
 		t.Fatalf("retrace alternatives during controller's turn = %d, want 1", got)
 	}
 
 	setMainPhasePriority(g, game.Player2)
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, creature)); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)); got != 0 {
 		t.Fatalf("retrace alternatives during opponent's turn = %d, want 0 (during your turn only)", got)
 	}
 }
@@ -121,13 +121,13 @@ func TestSixRealCardRetraceAppliesOnlyToController(t *testing.T) {
 	creature := sixGraveCreature()
 
 	setMainPhasePriority(g, game.Player1)
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, creature)); got != 1 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)); got != 1 {
 		t.Fatalf("controller retrace alternatives = %d, want 1", got)
 	}
 	// On the opponent's own turn the opponent still gets nothing: the grant only
 	// ever reaches Six's controller.
 	setMainPhasePriority(g, game.Player2)
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player2, creature)); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player2, 0, creature)); got != 0 {
 		t.Fatalf("opponent retrace alternatives = %d, want 0 (grant is controller-only)", got)
 	}
 }
@@ -140,13 +140,13 @@ func TestSixRealCardRetraceStopsWhenSourceLeaves(t *testing.T) {
 	six := addPermanentForSBA(g, game.Player1, cards.Six())
 	creature := sixGraveCreature()
 
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, creature)); got != 1 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)); got != 1 {
 		t.Fatalf("retrace alternatives while Six is present = %d, want 1", got)
 	}
 	if !movePermanentToZone(g, six, zone.Graveyard) {
 		t.Fatal("moving Six off the battlefield failed")
 	}
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, creature)); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, creature)); got != 0 {
 		t.Fatalf("retrace alternatives after Six left = %d, want 0", got)
 	}
 }

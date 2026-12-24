@@ -95,7 +95,7 @@ func TestGrantedGraveyardEscapeSynthesizesComputedCost(t *testing.T) {
 	addPermanentForSBA(g, game.Player1, underworldBreachDef())
 	spell := graveyardNonlandSpell()
 
-	alternatives := grantedGraveyardCastAlternatives(g, game.Player1, spell)
+	alternatives := grantedGraveyardCastAlternatives(g, game.Player1, 0, spell)
 	if len(alternatives) != 1 {
 		t.Fatalf("granted alternatives = %d, want 1", len(alternatives))
 	}
@@ -137,7 +137,7 @@ func TestGrantedGraveyardEscapeExcludesLandCards(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	addPermanentForSBA(g, game.Player1, underworldBreachDef())
 
-	if alternatives := grantedGraveyardCastAlternatives(g, game.Player1, graveyardLandCard()); len(alternatives) != 0 {
+	if alternatives := grantedGraveyardCastAlternatives(g, game.Player1, 0, graveyardLandCard()); len(alternatives) != 0 {
 		t.Fatalf("granted alternatives for land = %d, want 0", len(alternatives))
 	}
 }
@@ -150,10 +150,10 @@ func TestGrantedGraveyardGrantAppliesOnlyToController(t *testing.T) {
 	addPermanentForSBA(g, game.Player1, underworldBreachDef())
 	spell := graveyardNonlandSpell()
 
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, spell)); got != 1 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, spell)); got != 1 {
 		t.Fatalf("controller alternatives = %d, want 1", got)
 	}
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player2, spell)); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player2, 0, spell)); got != 0 {
 		t.Fatalf("opponent alternatives = %d, want 0", got)
 	}
 }
@@ -166,13 +166,13 @@ func TestGrantedGraveyardGrantStopsWhenSourceLeaves(t *testing.T) {
 	breach := addPermanentForSBA(g, game.Player1, underworldBreachDef())
 	spell := graveyardNonlandSpell()
 
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, spell)); got != 1 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, spell)); got != 1 {
 		t.Fatalf("alternatives while source present = %d, want 1", got)
 	}
 	if !movePermanentToZone(g, breach, zone.Graveyard) {
 		t.Fatal("moving grant source to graveyard failed")
 	}
-	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, spell)); got != 0 {
+	if got := len(grantedGraveyardCastAlternatives(g, game.Player1, 0, spell)); got != 0 {
 		t.Fatalf("alternatives after source left = %d, want 0", got)
 	}
 }
@@ -186,7 +186,7 @@ func TestGrantedGraveyardEscapeFailsClosedWithoutComputedCost(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	addPermanentForSBA(g, game.Player1, def)
 
-	if alternatives := grantedGraveyardCastAlternatives(g, game.Player1, graveyardNonlandSpell()); len(alternatives) != 0 {
+	if alternatives := grantedGraveyardCastAlternatives(g, game.Player1, 0, graveyardNonlandSpell()); len(alternatives) != 0 {
 		t.Fatalf("granted alternatives = %d, want 0 (fail closed)", len(alternatives))
 	}
 }

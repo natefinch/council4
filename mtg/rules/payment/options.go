@@ -75,7 +75,7 @@ func (o spellCostOption) summary() SpellOptionSummary {
 // set the spell's fixed Bargain additional cost (CR 702.166a) is added to every
 // option so the cast is legal only when the caster can sacrifice an artifact,
 // enchantment, or token.
-func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *game.CardDef, sourceZone zone.Type, kickerPaid bool, kickerCount int, bargained bool, permissions []SpellCastPermission) []spellCostOption {
+func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *game.CardDef, sourceZone zone.Type, kickerPaid bool, kickerCount int, bargained bool, permissions []SpellCastPermission, granted ...cost.Alternative) []spellCostOption {
 	if card == nil || kickerCount < 0 {
 		return nil
 	}
@@ -98,10 +98,9 @@ func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *gam
 		alternatives = append(slices.Clone(alternatives), jumpStartAlternativeCost(card))
 		hasFlashbackAlternative = true
 	}
-	if sourceZone == zone.Graveyard {
-		if granted := s.GraveyardCastGrantedAlternatives(playerID, card); len(granted) > 0 {
-			alternatives = append(slices.Clone(alternatives), granted...)
-		}
+	if len(granted) > 0 {
+		alternatives = append(slices.Clone(alternatives), granted...)
+		hasFlashbackAlternative = hasFlashbackAlternative || slices.ContainsFunc(granted, isFlashbackAlternative)
 	}
 	if len(permissions) == 0 {
 		if sourceZone == zone.Graveyard {
@@ -511,7 +510,11 @@ func spellCostOptionsForRequestWithoutModes(s State, req SpellRequest) []spellCo
 		return nil
 	}
 	if !req.Alternative.Exists {
-		options := spellCostOptionsForZoneAndKicker(s, req.PlayerID, req.Card, req.SourceZone, req.KickerPaid, req.KickerCount, req.Bargained, req.CastPermissions)
+		var granted []cost.Alternative
+		if req.SourceZone == zone.Graveyard {
+			granted = s.GraveyardCastGrantedAlternatives(req.PlayerID, req.CardID, req.Card)
+		}
+		options := spellCostOptionsForZoneAndKicker(s, req.PlayerID, req.Card, req.SourceZone, req.KickerPaid, req.KickerCount, req.Bargained, req.CastPermissions, granted...)
 		return slices.DeleteFunc(options, func(option spellCostOption) bool {
 			return !req.Sneak.allows(option.sneak)
 		})

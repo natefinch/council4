@@ -395,10 +395,11 @@ const (
 	// PrimitivePrepare gives a permanent with a prepare spell the prepared
 	// designation (CR 723.3a).
 	PrimitivePrepare
+	PrimitiveGrantFlashbackUntilEndOfTurn
 )
 
 // primitiveKindCount is the number of supported primitive kinds.
-const primitiveKindCount = int(PrimitivePrepare) + 1
+const primitiveKindCount = int(PrimitiveGrantFlashbackUntilEndOfTurn) + 1
 
 // PrimitiveKindCount exposes primitiveKindCount to packages that need fixed-size tables.
 const PrimitiveKindCount = primitiveKindCount
@@ -1789,6 +1790,12 @@ type GrantCastPermission struct {
 	FromZone zone.Type
 	Face     FaceIndex
 	Duration EffectDuration
+}
+
+// GrantFlashbackUntilEndOfTurn gives the referenced instant or sorcery card in
+// the resolving controller's graveyard flashback equal to its mana cost.
+type GrantFlashbackUntilEndOfTurn struct {
+	Card CardReference
 }
 
 // ExileForPlay exiles a referenced card from a specific zone and grants the

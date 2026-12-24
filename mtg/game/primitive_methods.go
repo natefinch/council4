@@ -417,6 +417,10 @@ func (PutLinkedExiledCardsInLibrary) Kind() PrimitiveKind {
 // Kind implements Primitive for GrantCastPermission.
 func (GrantCastPermission) Kind() PrimitiveKind { return PrimitiveGrantCastPermission }
 
+func (GrantFlashbackUntilEndOfTurn) Kind() PrimitiveKind {
+	return PrimitiveGrantFlashbackUntilEndOfTurn
+}
+
 // Kind implements Primitive for ExileForPlay.
 func (ExileForPlay) Kind() PrimitiveKind { return PrimitiveExileForPlay }
 
@@ -576,6 +580,7 @@ func (MoveCard) isPrimitive()                             {}
 func (ReplaceLinkedExiledCard) isPrimitive()              {}
 func (MoveCommander) isPrimitive()                        {}
 func (GrantCastPermission) isPrimitive()                  {}
+func (GrantFlashbackUntilEndOfTurn) isPrimitive()         {}
 func (ExileForPlay) isPrimitive()                         {}
 func (ExilePermanentForPlay) isPrimitive()                {}
 func (PlayChosenExiledCard) isPrimitive()                 {}
@@ -984,6 +989,9 @@ func (RollDie) instructionRefs() primitiveRefs {
 	return primitiveRefs{}
 }
 func (p GrantCastPermission) instructionRefs() primitiveRefs {
+	return cardReferenceRefs(p.Card)
+}
+func (p GrantFlashbackUntilEndOfTurn) instructionRefs() primitiveRefs {
 	return cardReferenceRefs(p.Card)
 }
 func (p ExileForPlay) instructionRefs() primitiveRefs {

@@ -301,7 +301,8 @@ func clearCardCastPermissions(g *game.Game, cardID game.ObjectID, fromZone zone.
 	kept := g.RuleEffects[:0]
 	for i := range g.RuleEffects {
 		effect := &g.RuleEffects[i]
-		if (effect.Kind == game.RuleEffectCastFromZone || effect.Kind == game.RuleEffectPlayFromZone) &&
+		if (effect.Kind == game.RuleEffectCastFromZone || effect.Kind == game.RuleEffectPlayFromZone ||
+			effect.Kind == game.RuleEffectGrantGraveyardCardKeyword) &&
 			effect.AffectedCardID == cardID &&
 			effect.CastFromZone == fromZone {
 			continue

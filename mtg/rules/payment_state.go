@@ -168,8 +168,8 @@ func (s *rulesPaymentState) CardMatchesSelection(card *game.CardInstance, sel ga
 	return cardMatchesCostSelection(s.g, card, sel)
 }
 
-func (s *rulesPaymentState) GraveyardCastGrantedAlternatives(playerID game.PlayerID, card *game.CardDef) []cost.Alternative {
-	return grantedGraveyardCastAlternatives(s.g, playerID, card)
+func (s *rulesPaymentState) GraveyardCastGrantedAlternatives(playerID game.PlayerID, cardID id.ID, card *game.CardDef) []cost.Alternative {
+	return grantedGraveyardCastAlternatives(s.g, playerID, cardID, card)
 }
 
 func (s *rulesPaymentState) ActivationConditionSatisfied(playerID game.PlayerID, permanent *game.Permanent, condition opt.V[game.Condition]) bool {

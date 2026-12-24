@@ -310,7 +310,7 @@ func (fakePaymentState) PermanentMatchesSelection(*game.Permanent, game.Selectio
 	return true
 }
 func (fakePaymentState) CardMatchesSelection(*game.CardInstance, game.Selection) bool { return true }
-func (fakePaymentState) GraveyardCastGrantedAlternatives(game.PlayerID, *game.CardDef) []cost.Alternative {
+func (fakePaymentState) GraveyardCastGrantedAlternatives(game.PlayerID, id.ID, *game.CardDef) []cost.Alternative {
 	return nil
 }
 func (s fakePaymentState) PermanentHasKeyword(p *game.Permanent, keyword game.Keyword) bool {
