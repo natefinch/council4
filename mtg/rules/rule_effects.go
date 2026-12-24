@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 
@@ -28,6 +29,11 @@ func createRuleEffectTemplates(g *game.Game, obj *game.StackObject, object opt.V
 		ruleEffect.Controller = obj.Controller
 		ruleEffect.SourceCardID = sourceID
 		ruleEffect.SourceObjectID = sourceObjectID
+		if ruleEffect.Kind == game.RuleEffectNoMaximumHandSize {
+			// A resolved hand-size grant lasts for its stated duration, not
+			// for as long as its source remains on the battlefield (CR 611.2a).
+			ruleEffect.SourceObjectID = 0
+		}
 		if ruleEffect.SpellChosenSubtypeFrom != "" {
 			source, ok := permanentByObjectID(g, sourceObjectID)
 			if !ok {
@@ -145,12 +151,14 @@ func appendStaticRuleEffects(effects []game.RuleEffect, g *game.Game) []game.Rul
 				continue
 			}
 			cardID := source.CardInstanceID
+			timestamp := source.Timestamp()
 		componentMatch:
 			for _, component := range components {
 				for i := range component.face.StaticAbilities {
 					static := &component.face.StaticAbilities[i]
 					if static == body || reflect.DeepEqual(static, body) {
 						cardID = component.cardID
+						timestamp = max(timestamp, component.timestamp)
 						break componentMatch
 					}
 				}
@@ -164,6 +172,7 @@ func appendStaticRuleEffects(effects []game.RuleEffect, g *game.Game) []game.Rul
 			}
 			for _, ruleEffect := range body.RuleEffects {
 				ruleEffect.Controller = controller
+				ruleEffect.StaticTimestamp = timestamp
 				ruleEffect.SourceObjectID = source.ObjectID
 				ruleEffect.SourceCardID = cardID
 				if ruleEffect.AffectedSource {
@@ -542,21 +551,38 @@ func manaProductionMultiplierFor(g *game.Game, playerID game.PlayerID) int {
 	return multiplier
 }
 
-// playerHasNoMaximumHandSize reports whether an active rule effect removes the
-// maximum hand size of playerID, so that player skips discarding down to a
-// hand-size limit during their cleanup step (CR 402.2).
-func playerHasNoMaximumHandSize(g *game.Game, playerID game.PlayerID) bool {
+// effectiveMaximumHandSize returns no value for an unlimited hand. Maximum
+// hand size effects apply in timestamp order after characteristic effects
+// (CR 613.11), not in the order activeRuleEffects collects them.
+func effectiveMaximumHandSize(g *game.Game, playerID game.PlayerID) opt.V[int] {
+	var modifiers []*game.RuleEffect
 	effects := activeRuleEffects(g)
 	for i := range effects {
 		effect := &effects[i]
-		if effect.Kind != game.RuleEffectNoMaximumHandSize {
-			continue
-		}
-		if playerRelationMatches(effect.Controller, playerID, effect.AffectedPlayer) {
-			return true
+		switch effect.Kind {
+		case game.RuleEffectNoMaximumHandSize, game.RuleEffectSetMaximumHandSize, game.RuleEffectReduceMaximumHandSize:
+			if playerRelationMatches(effect.Controller, playerID, effect.AffectedPlayer) {
+				modifiers = append(modifiers, effect)
+			}
 		}
 	}
-	return false
+	slices.SortStableFunc(modifiers, func(a, b *game.RuleEffect) int {
+		return cmp.Compare(max(a.StaticTimestamp, game.Timestamp(a.ID)), max(b.StaticTimestamp, game.Timestamp(b.ID)))
+	})
+	limit := opt.Val(maximumHandSize)
+	for _, effect := range modifiers {
+		switch effect.Kind {
+		case game.RuleEffectNoMaximumHandSize:
+			limit = opt.V[int]{}
+		case game.RuleEffectSetMaximumHandSize:
+			limit = opt.Val(effect.MaximumHandSizeAmount)
+		case game.RuleEffectReduceMaximumHandSize:
+			if limit.Exists {
+				limit.Val = max(0, limit.Val-effect.MaximumHandSizeAmount)
+			}
+		}
+	}
+	return limit
 }
 
 // playerSkipsDrawStep reports whether an active rule effect makes playerID skip

@@ -1364,6 +1364,8 @@ func (p ApplyRule) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 		switch effect.Kind {
 		case RuleEffectPlayFromGraveyardPerPermanentType:
 			return errors.New("permanent-type graveyard permission requires an effective battlefield static ability")
+		case RuleEffectSetMaximumHandSize, RuleEffectReduceMaximumHandSize:
+			return errors.New("maximum hand size changes require a battlefield static ability")
 		case RuleEffectMustBlock:
 			if effect.RequiredBlockAttacker != 0 {
 				return errors.New("a directed block requirement names its attacker with RequiredBlockAttackerRef")
