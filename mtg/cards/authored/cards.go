@@ -114,6 +114,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TextbookTabulator)
 	entries = append(entries, HungryGraffalon)
 	entries = append(entries, Chaoslace)
+	entries = append(entries, RainbowCrow, CalderaKavu, KavuChameleon)
 	entries = append(entries, Purelace, Moonlace, Thoughtlace, Lifelace, Deathlace)
 	entries = append(entries, MerfolkRaiders, TeferisDrake, TolarianDrake, SandbarCrocodile, TeferisIsle)
 	entries = append(entries, ThoughtEater, ThoughtNibbler, ThoughtDevourer)
