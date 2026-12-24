@@ -46,6 +46,7 @@ type damageEvent struct {
 	amount         int
 	combatDamage   bool
 	deathtouch     bool // captured by a resolving effect, including from last known information
+	lifelink       bool // captured by a resolving effect, including from last known information
 	simultaneousID id.ID
 	// cantBePrevented records that the instruction dealing this damage made
 	// it unpreventable (CR 615.12). It travels with the event through
@@ -56,11 +57,6 @@ type damageEvent struct {
 	// (Lava Burst). It travels with the event and is checked against the
 	// event's current recipient.
 	creatureLocked bool
-	// preventionScope identifies the damage event one instruction deals to
-	// several recipients through separate batches, so a one-shot prevention
-	// shield prevents all of that event's in-scope damage as one use. It is
-	// zero outside such a scope and is never emitted.
-	preventionScope id.ID
 }
 
 type damageModificationResult struct {
@@ -2573,11 +2569,6 @@ func preventionShieldApplies(g *game.Game, shield game.PreventionShield, event d
 	if shield.OneShot && (shield.ChosenSourceObjectID == 0 || shield.ChosenSourceObjectID != event.sourceObjectID) {
 		return false
 	}
-	// A one-shot shield that has begun preventing one damage event applies
-	// only to the rest of that event.
-	if shield.SpentScope != 0 && shield.SpentScope != event.preventionScope {
-		return false
-	}
 	if !damageRedirectDestinationAvailable(g, shield, event) {
 		return false
 	}
@@ -2621,37 +2612,6 @@ func damageRedirectPermanentType(g *game.Game, permanent *game.Permanent) bool {
 	return permanentHasType(g, permanent, types.Creature) ||
 		permanentHasType(g, permanent, types.Planeswalker) ||
 		permanentHasType(g, permanent, types.Battle)
-}
-
-// beginOneShotPreventionScope opens a damage event scope for an instruction
-// that deals damage to several recipients through separate batches. It returns
-// zero, allocating nothing, when no one-shot shield could be affected.
-func beginOneShotPreventionScope(g *game.Game) id.ID {
-	if !slices.ContainsFunc(g.PreventionShields, func(shield game.PreventionShield) bool { return shield.OneShot && shield.All }) {
-		return 0
-	}
-	return g.IDGen.Next()
-}
-
-// endOneShotPreventionScope uses up every one-shot shield that prevented damage
-// in scope, now that the whole damage event has been dealt.
-func endOneShotPreventionScope(g *game.Game, scope id.ID) {
-	if scope == 0 {
-		return
-	}
-	var riders []preventedDamageRiders
-	for i := range g.PreventionShields {
-		if g.PreventionShields[i].SpentScope == scope {
-			if pending, ok := takePreventedDamageRiders(&g.PreventionShields[i]); ok {
-				riders = append(riders, pending)
-			}
-			exhaustOneShotShield(&g.PreventionShields[i])
-		}
-	}
-	g.PreventionShields = compactPreventionShields(g.PreventionShields)
-	for _, pending := range riders {
-		applyPreventedDamageRiders(g, pending)
-	}
 }
 
 // preventedDamageRiders are a one-shot shield's additional effects using the
@@ -2702,7 +2662,7 @@ func preventedSourceController(g *game.Game, pending preventedDamageRiders) game
 // applyPreventedDamageRiders performs a shield's riders immediately after the
 // damage event it prevented (CR 615.5), or queues them as the reflexive "When
 // damage is prevented this way" trigger (CR 603.12).
-func applyPreventedDamageRiders(g *game.Game, pending preventedDamageRiders) {
+func applyPreventedDamageRiders(g *game.Game, pending preventedDamageRiders, lifeGainPrepared bool) {
 	if pending.reflexive {
 		queuePreventedDamageReflexiveTrigger(g, pending)
 		return
@@ -2710,7 +2670,9 @@ func applyPreventedDamageRiders(g *game.Game, pending preventedDamageRiders) {
 	for _, rider := range pending.riders {
 		switch rider {
 		case game.PreventedDamageRiderControllerGainsLife:
-			gainLife(g, pending.controller, pending.amount)
+			if !lifeGainPrepared {
+				gainLife(g, pending.controller, pending.amount)
+			}
 		case game.PreventedDamageRiderControllerExilesLibraryTop:
 			exileTopOfLibraryCards(g, pending.controller, pending.amount, opt.V[counter.Kind]{}, pending.controller, false)
 		case game.PreventedDamageRiderDamageSourceController:
@@ -2764,7 +2726,6 @@ func queuePreventedDamageReflexiveTrigger(g *game.Game, pending preventedDamageR
 func exhaustOneShotShield(shield *game.PreventionShield) {
 	shield.All = false
 	shield.Amount = 0
-	shield.SpentScope = 0
 }
 
 func compactPreventionShields(shields []game.PreventionShield) []game.PreventionShield {

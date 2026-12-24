@@ -22,7 +22,7 @@ type permanentCostSlot struct {
 // additionalCostAmountIn is the number of objects or units an additional cost
 // takes in this payment, honoring its announced X and dynamic amount.
 func additionalCostAmountIn(s State, playerID game.PlayerID, additional cost.Additional, xValue int) int {
-	if additional.AmountDynamic != cost.AdditionalDynamicAmountNone {
+	if !additional.ManaValueEqualsX && additional.AmountDynamic != cost.AdditionalDynamicAmountNone {
 		return s.AdditionalDynamicAmountValue(playerID, additional.AmountDynamic)
 	}
 	return AdditionalCostAmountFor(additional, xValue)

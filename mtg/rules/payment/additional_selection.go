@@ -94,7 +94,7 @@ func preferredEvidenceCards(s State, playerID game.PlayerID, threshold int, alre
 // Triad). It generalizes chooseEvidenceCards to an arbitrary card filter and is
 // payable only when a satisfying set also leaves later graveyard costs payable.
 func chooseThresholdExileCards(s State, playerID game.PlayerID, additional cost.Additional, alreadyChosen []cardZoneSelection, remainingCosts []cost.Additional, xValue int, sourceCardID id.ID, sourceZone zone.Type) []cardZoneSelection {
-	choice, ok := cardCostChoiceForCost(additional, sourceCardID)
+	choice, ok := cardCostChoiceForCost(additional, sourceCardID, xValue)
 	if !ok {
 		return nil
 	}
@@ -160,7 +160,7 @@ func preferredThresholdExileCards(s State, playerID game.PlayerID, additional co
 }
 
 func chooseExileCards(s State, playerID game.PlayerID, additional cost.Additional, amount int, alreadyChosen []cardZoneSelection, remainingCosts []cost.Additional, xValue int, sourceCardID id.ID, sourceZone zone.Type) []cardZoneSelection {
-	choice, ok := cardCostChoiceForCost(additional, sourceCardID)
+	choice, ok := cardCostChoiceForCost(additional, sourceCardID, xValue)
 	if !ok {
 		return nil
 	}
@@ -177,7 +177,10 @@ func preferredExileCards(s State, playerID game.PlayerID, additional cost.Additi
 	if prefs == nil || len(prefs.ExileChoices) == 0 {
 		return chooseExileCards(s, playerID, additional, amount, alreadyChosen, remainingCosts, xValue, sourceCardID, sourceZone)
 	}
-	selectionZone := additionalCostSourceZone(additional.Source)
+	choice, ok := cardCostChoiceForCost(additional, sourceCardID, xValue)
+	if !ok {
+		return nil
+	}
 	chosenIDs := make(map[id.ID]bool)
 	for _, chosen := range alreadyChosen {
 		chosenIDs[chosen.cardID] = true
@@ -185,11 +188,10 @@ func preferredExileCards(s State, playerID game.PlayerID, additional cost.Additi
 	var chosen []cardZoneSelection
 	var consumed int
 	for _, cardID := range prefs.ExileChoices {
-		card, ok := s.CardInstance(cardID)
-		if !ok || !zoneContainsCard(s, playerID, selectionZone, cardID) || chosenIDs[cardID] || !additionalCostMatchesCard(s, card, additional) || (additional.ExcludeSource && cardID == sourceCardID) {
+		if !zoneContainsCard(s, playerID, choice.domain, cardID) || chosenIDs[cardID] || !cardSatisfiesObjectCost(s, cardID, choice) {
 			return nil
 		}
-		chosen = append(chosen, cardZoneSelection{cardID: cardID, zone: selectionZone})
+		chosen = append(chosen, cardZoneSelection{cardID: cardID, zone: choice.domain})
 		chosenIDs[cardID] = true
 		consumed++
 		if len(chosen) == amount {
@@ -549,7 +551,7 @@ func preferredReturnPermanents(s State, playerID game.PlayerID, additional cost.
 }
 
 func chooseDiscardCards(s State, playerID game.PlayerID, additional cost.Additional, amount int, alreadyChosen []id.ID) []id.ID {
-	choice, ok := cardCostChoiceForCost(additional, 0)
+	choice, ok := cardCostChoiceForCost(additional, 0, 0)
 	if !ok {
 		return nil
 	}

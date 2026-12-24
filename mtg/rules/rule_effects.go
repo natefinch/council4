@@ -1708,11 +1708,13 @@ func independentCastPermissions(g *game.Game, playerID game.PlayerID, cardID id.
 	}
 	var permissions []payment.SpellCastPermission
 	card, cardOK := g.GetCardInstance(cardID)
-	if face == game.FaceFront && cardOK && cardHasFlashbackAlternative(card) {
-		permissions = append(permissions, payment.SpellCastPermissionFlashback)
-	}
-	if face == game.FaceFront && cardOK && cardHasJumpStartAlternative(card) {
-		permissions = append(permissions, payment.SpellCastPermissionFlashback)
+	var granted []cost.Alternative
+	if cardOK {
+		granted = grantedGraveyardCastAlternatives(g, playerID, cardID, cardFaceOrDefault(card, face))
+		if face == game.FaceFront && (cardHasFlashbackAlternative(card) || cardHasJumpStartAlternative(card)) ||
+			slices.ContainsFunc(granted, isFlashbackAlternative) {
+			permissions = append(permissions, payment.SpellCastPermissionFlashback)
+		}
 	}
 	if face == game.FaceFront && cardOK && cardHasEscapeAlternative(card) {
 		permissions = append(permissions, payment.SpellCastPermissionEscape)
@@ -1727,9 +1729,7 @@ func independentCastPermissions(g *game.Game, playerID game.PlayerID, cardID id.
 	}
 	if face == game.FaceFront && cardOK &&
 		!slices.Contains(permissions, payment.SpellCastPermissionEscape) &&
-		slices.ContainsFunc(grantedGraveyardCastAlternatives(g, playerID, cardFaceOrDefault(card, game.FaceFront)), func(alternative cost.Alternative) bool {
-			return !isSneakAlternative(alternative)
-		}) {
+		slices.ContainsFunc(granted, isEscapeAlternative) {
 		permissions = append(permissions, payment.SpellCastPermissionEscape)
 	}
 	if cardOK && graveyardSneakCastPermitted(g, playerID, card, cardFaceOrDefault(card, face)) {

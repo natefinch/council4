@@ -241,6 +241,11 @@ type Additional struct {
 	// payment to arbitrary card filters such as MatchHistoric.
 	TotalManaValueAtLeast int
 
+	// ManaValueEqualsX restricts a fixed one-card AdditionalExile cost from
+	// Source: zone.Hand to a card whose own mana value equals the announced X.
+	// It is not a count or a combined mana-value threshold (CR 107.3a, 202.3e).
+	ManaValueEqualsX bool
+
 	// ChoiceGroup tags this cost as one alternative within a numbered choice
 	// group printed as "<cost> or <cost>" (e.g. "sacrifice an artifact or
 	// discard a card"). Zero means a mandatory standalone cost. Costs sharing a

@@ -14,6 +14,12 @@ selected; an unpaid entry-to-zone replacement prevents battlefield publication.
 Entry choices run before publication of the permanent or its
 simultaneous cohort, and entering tapped/untapped is not a tap/untap event.
 
+For “Damage that would reduce your life total to less than 1 reduces it to 1
+instead,” use `game.DamageLifeFloorReplacement` in `ReplacementAbilities`. It
+limits the life-loss result of a damage event, not the damage dealt; damage
+triggers and lifelink still use the full amount. It isn't a prevention effect
+and doesn't change non-damage life loss or payments.
+
 For “This creature escapes with …”, declare the Escape alternative cost and
 use `game.EntersWithCountersIfReplacement` with
 `&game.Condition{EventPermanentWasEscaped: true}`. The condition tracks the
@@ -493,6 +499,12 @@ For costed Mayhem (CR 702.187b), declare `cost.MayhemAlternative(manaCost)`
 in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
 rules, and leaves the spell's normal stack destination unchanged.
+
+For “target instant or sorcery card in your graveyard gains flashback until
+end of turn” at its mana cost, declare a card target in `zone.Graveyard` with
+`RequiredTypesAny` (instant or sorcery) and `ControllerYou`. Resolve
+`game.GrantFlashbackUntilEndOfTurn` with that card target reference, not a
+`GrantCastPermission`: only the flashback alternative carries the exile rider.
 
 For “You may cast this spell as though it had flash if you pay {N} more to
 cast it,” set `CardFace.FlashSurcharge` to the extra generic mana (CR 601.3c).

@@ -26,9 +26,9 @@ const (
 	subjectEventPermanent
 	// subjectCastSpell reads a cast spell's card types from the event.
 	subjectCastSpell
-	// subjectCard reads printed characteristics from a card in a non-battlefield
-	// zone; its type line also reflects its own characteristic-defining abilities
-	// and type-changing effects that apply to cards its owner owns there.
+	// subjectCard reads a card's characteristics outside the battlefield and
+	// stack, including characteristic-defining abilities and applicable type-
+	// changing effects.
 	subjectCard
 )
 
@@ -70,6 +70,9 @@ type selectionSubject struct {
 	snapshot  *game.ObjectSnapshot
 	cardTypes []types.Card
 	card      *game.CardInstance
+
+	// Exact hand-card payments read both halves of a split card (CR 709.4).
+	offStackCardCharacteristics bool
 
 	// cardLine caches a subjectCard's effective type line, computed on first read
 	// (cardLineOK) so one match reads the card's type-changing effects once.
@@ -690,6 +693,9 @@ func (s *selectionSubject) hasColor(c color.Color) bool {
 		return slices.Contains(s.event.Colors, c)
 	}
 	if s.kind == subjectCard && s.card != nil && s.card.Def != nil {
+		if s.offStackCardCharacteristics {
+			return offStackCardHasColor(s.card, c)
+		}
 		return slices.Contains(s.card.Def.DefaultFace().Colors, c)
 	}
 	return false
@@ -1089,6 +1095,9 @@ func (s *selectionSubject) manaValue() (int, bool) {
 		return s.event.ManaValue.Val, s.event.ManaValue.Exists
 	}
 	if s.kind == subjectCard && s.card != nil && s.card.Def != nil {
+		if s.offStackCardCharacteristics {
+			return offStackCardManaValue(s.card), true
+		}
 		return s.card.Def.ManaValue(), true
 	}
 	if s.kind == subjectEventPermanent {
@@ -1287,24 +1296,26 @@ func (s *selectionSubject) sourceToughness() (int, bool) {
 	return snapshot.Toughness.Val, true
 }
 
-// cardFacePT reads a printed power or toughness from a card's default face for a
-// card-zone Selection comparison. A card with no defined value, or one defined
-// by a characteristic-defining ability (*), yields no value so the bound fails
-// closed rather than matching an undefined or variable characteristic (CR
-// 208.2).
-func cardFacePT(card *game.CardInstance, pick func(game.CardFace) opt.V[game.PT]) (int, bool) {
+// cardFacePT reads the default face, applying a declared CDA with the card's
+// owner as "you" (CR 108.4, 109.5, 208.2a). A zone card is not its former
+// permanent, so it has no permanent-scoped state to pass to the evaluator.
+func cardFacePT(g *game.Game, card *game.CardInstance, pick func(game.CardFace) (opt.V[game.PT], opt.V[game.DynamicValue])) (int, bool) {
 	if card == nil || card.Def == nil {
 		return 0, false
 	}
-	pt := pick(card.Def.DefaultFace())
-	if !pt.Exists || pt.Val.IsStar {
+	pt, dynamic := pick(card.Def.DefaultFace())
+	// A bare definition (used for some spell-face predicates) has no owner
+	// context, even though its zero-value Owner is a valid player ID.
+	if pt.Exists && pt.Val.IsStar && (g == nil || card.ID == 0) {
 		return 0, false
 	}
-	return pt.Val.Value, true
+	return ptValue(g, nil, card.Owner, ptPtr(pt), dynamicValuePtr(dynamic))
 }
 
 func cardPower(g *game.Game, card *game.CardInstance) (int, bool) {
-	value, ok := cardFacePT(card, func(face game.CardFace) opt.V[game.PT] { return face.Power })
+	value, ok := cardFacePT(g, card, func(face game.CardFace) (opt.V[game.PT], opt.V[game.DynamicValue]) {
+		return face.Power, face.DynamicPower
+	})
 	if ok && g != nil {
 		set := g.CardCounters[card.ID]
 		power, _ := set.PowerToughnessDelta()
@@ -1314,7 +1325,9 @@ func cardPower(g *game.Game, card *game.CardInstance) (int, bool) {
 }
 
 func cardToughness(g *game.Game, card *game.CardInstance) (int, bool) {
-	value, ok := cardFacePT(card, func(face game.CardFace) opt.V[game.PT] { return face.Toughness })
+	value, ok := cardFacePT(g, card, func(face game.CardFace) (opt.V[game.PT], opt.V[game.DynamicValue]) {
+		return face.Toughness, face.DynamicToughness
+	})
 	if ok && g != nil {
 		set := g.CardCounters[card.ID]
 		_, toughness := set.PowerToughnessDelta()

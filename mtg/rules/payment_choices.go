@@ -470,10 +470,13 @@ func counterChoiceLabel(permanentLabel string, kind counter.Kind) string {
 }
 
 func (e *Engine) additionalCostCardChoices(g *game.Game, playerID game.PlayerID, addCost cost.Additional, amount int, remainingCosts []cost.Additional, xValue int, sourceCardID id.ID, sourceZone zone.Type, agents [game.NumPlayers]PlayerAgent, log *TurnLog, excludedCardIDs ...id.ID) []id.ID {
-	if amount == 0 {
+	if amount <= 0 {
 		return nil
 	}
-	candidates := candidateAdditionalCostCards(g, playerID, addCost, excludedCardIDs...)
+	candidates := candidateAdditionalCostCards(g, playerID, addCost, xValue, excludedCardIDs...)
+	if addCost.ManaValueEqualsX && sourceZone == zone.Hand {
+		candidates = slices.DeleteFunc(candidates, func(cardID id.ID) bool { return cardID == sourceCardID })
+	}
 	if len(candidates) <= amount {
 		return candidates
 	}
@@ -505,7 +508,7 @@ func (e *Engine) collectEvidenceChoices(g *game.Game, playerID game.PlayerID, ad
 	if threshold <= 0 {
 		return nil
 	}
-	candidates := candidateAdditionalCostCards(g, playerID, addCost, excludedCardIDs...)
+	candidates := candidateAdditionalCostCards(g, playerID, addCost, xValue, excludedCardIDs...)
 	defaultSelection := evidenceDefaultSelection(g, playerID, candidates, threshold, remainingCosts, xValue, sourceCardID, sourceZone, excludedCardIDs...)
 	if len(defaultSelection) == 0 {
 		return nil
@@ -630,13 +633,13 @@ func remainingGraveyardPreferenceCostsPayable(g *game.Game, playerID game.Player
 			if amount <= 0 {
 				return false
 			}
-			candidates := candidateAdditionalCostCards(g, playerID, additional, reservedCardIDs(reserved)...)
+			candidates := candidateAdditionalCostCards(g, playerID, additional, xValue, reservedCardIDs(reserved)...)
 			return len(evidenceDefaultSelectionWithReserved(g, playerID, candidates, amount, remainingCosts[i+1:], xValue, sourceCardID, sourceZone, reserved)) > 0
 		case cost.AdditionalExile:
 			if amount == 0 || additionalCostSourceZone(additional) != zone.Graveyard {
 				continue
 			}
-			candidates := candidateAdditionalCostCards(g, playerID, additional, reservedCardIDs(reserved)...)
+			candidates := candidateAdditionalCostCards(g, playerID, additional, xValue, reservedCardIDs(reserved)...)
 			return len(exileDefaultSelectionWithReserved(g, playerID, candidates, additional, amount, remainingCosts[i+1:], xValue, sourceCardID, sourceZone, reserved)) == amount
 		case cost.AdditionalExileSource:
 			if amount != 1 || sourceCardID == 0 || sourceZone != zone.Graveyard {
@@ -721,12 +724,12 @@ func candidateSacrificePermanents(g *game.Game, playerID game.PlayerID, addCost 
 	return kept
 }
 
-func candidateAdditionalCostCards(g *game.Game, playerID game.PlayerID, addCost cost.Additional, excludedCardIDs ...id.ID) []id.ID {
+func candidateAdditionalCostCards(g *game.Game, playerID game.PlayerID, addCost cost.Additional, x int, excludedCardIDs ...id.ID) []id.ID {
 	// The choice layer never excludes the cost's own source card here (sourceCardID
 	// is zero): escape's "another" exclusion is enforced by the planner, and
 	// widening it to candidate presentation would change the offered set. Candidate
 	// enumeration otherwise shares the planner's reservation-aware engine.
-	return payment.CandidateCardsForCost(&rulesPaymentState{g: g}, playerID, addCost, 0, excludedCardIDs...)
+	return payment.CandidateCardsForCost(&rulesPaymentState{g: g}, playerID, addCost, x, 0, excludedCardIDs...)
 }
 
 func localAdditionalCostMatchesCard(g *game.Game, card *game.CardInstance, addCost cost.Additional) bool {
@@ -767,9 +770,10 @@ func cardMatchesCostSelection(g *game.Game, card *game.CardInstance, sel game.Se
 		return false
 	}
 	return matchSelection(&selectionSubject{
-		kind: subjectCard,
-		g:    g,
-		card: card,
+		kind:                        subjectCard,
+		g:                           g,
+		card:                        card,
+		offStackCardCharacteristics: sel.ManaValue.Exists,
 	}, &sel)
 }
 

@@ -289,8 +289,8 @@ func (r referenceResolver) object(ref game.ObjectReference) (resolvedObjectRefer
 		if !ok {
 			return resolvedObjectReference{}, false
 		}
-		// A card outside the battlefield has its printed characteristics plus
-		// any counters on it, read as the effect uses them (CR 608.2h).
+		// Read its current card-zone characteristics, including CDAs and
+		// counters, as the effect uses them (CR 608.2h).
 		power, powerOK := cardPower(r.g, card)
 		toughness, toughnessOK := cardToughness(r.g, card)
 		return resolvedObjectReference{snapshot: game.ObjectSnapshot{
@@ -316,8 +316,7 @@ func resolveLinkedObjectRef(g *game.Game, linked game.LinkedObjectRef) (resolved
 	}
 	// A card-only linked reference (ObjectID zero) names a card that was never a
 	// battlefield permanent. It carries no object snapshot, so resolve it to a
-	// card snapshot the printed-characteristic readers consult through the card
-	// instance.
+	// card snapshot using the instance's current card-zone characteristics.
 	if linked.ObjectID == 0 && linked.CardID != 0 {
 		if card, ok := linkedCardInstance(g, linked); ok && card.Def != nil {
 			power, powerOK := cardPower(g, card)

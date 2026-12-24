@@ -242,10 +242,9 @@ const (
 	RuleEffectMustAttack
 	RuleEffectGrantHandCardAbility
 	// RuleEffectGrantGraveyardCardKeyword grants GrantedKeyword to the affected
-	// player's graveyard cards that match CardSelection ("[During your turn,]
-	// nonland permanent cards in your graveyard have retrace.", Six, Wrenn and
-	// Six Emblem). RestrictedDuringControllerTurn scopes the grant to the
-	// controller's turn.
+	// player's graveyard cards that match CardSelection (Six, Wrenn and Six
+	// Emblem), optionally narrowed to AffectedCardID for a targeted grant.
+	// RestrictedDuringControllerTurn scopes the grant to the controller's turn.
 	RuleEffectGrantGraveyardCardKeyword
 	RuleEffectDoesntUntap
 	RuleEffectCantBeBlockedByMoreThanOne
@@ -1032,7 +1031,9 @@ type RuleEffect struct {
 	// matching spells. It is unused for every other kind.
 	GrantedKeyword Keyword
 
-	CastFromZone   zone.Type
+	CastFromZone zone.Type
+	// AffectedCardID optionally narrows a graveyard keyword grant to one
+	// card. Such a grant carries CastFromZone and is cleared on departure.
 	AffectedCardID id.ID
 	CastFace       opt.V[FaceIndex]
 	ExpiresFor     PlayerID

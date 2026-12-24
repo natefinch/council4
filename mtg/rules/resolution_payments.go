@@ -9,7 +9,7 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-func (e *Engine) resolveResolutionPaymentValue(g *game.Game, obj *game.StackObject, res *game.ResolutionPayment, agents [game.NumPlayers]PlayerAgent, log *TurnLog) (accepted, succeeded bool) {
+func (e *Engine) resolveResolutionPaymentValue(g *game.Game, obj *game.StackObject, res *game.ResolutionPayment, agents [game.NumPlayers]PlayerAgent, log *TurnLog, earlier ...game.PaymentDecision) (accepted, succeeded bool) {
 	resolved, ok := materializeResolutionPayment(g, obj, nil, res)
 	if !ok {
 		return false, false
@@ -31,7 +31,7 @@ func (e *Engine) resolveResolutionPaymentValue(g *game.Game, obj *game.StackObje
 		Cost:            manaCostPtr(res.ManaCost),
 		XValue:          res.XValue,
 		AdditionalCosts: res.AdditionalCosts,
-	}, prompt, agents, log)
+	}, prompt, agents, log, earlier...)
 	return accepted, succeeded
 }
 

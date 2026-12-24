@@ -2976,6 +2976,13 @@ func (p GrantCastPermission) validatePrimitive([]TargetSpec, bool) error {
 	return nil
 }
 
+func (p GrantFlashbackUntilEndOfTurn) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
+	if err := validateCardReference(p.Card); err != nil {
+		return err
+	}
+	return validateTargetCardReference(p.Card, targets, checkTargets)
+}
+
 func (p ExileForPlay) validatePrimitive([]TargetSpec, bool) error {
 	if !p.SelectFromBatch {
 		if err := validateCardReference(p.Card); err != nil {
@@ -3041,6 +3048,9 @@ func (p Sacrifice) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 }
 
 func (p SacrificePermanents) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
+	if p.UnlessPaysGenericMana < 0 {
+		return errors.New("SacrificePermanents requires a nonnegative UnlessPaysGenericMana")
+	}
 	if p.All && p.AnyNumber {
 		return errors.New("SacrificePermanents cannot set both All and AnyNumber")
 	}

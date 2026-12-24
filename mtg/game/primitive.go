@@ -395,10 +395,11 @@ const (
 	// PrimitivePrepare gives a permanent with a prepare spell the prepared
 	// designation (CR 723.3a).
 	PrimitivePrepare
+	PrimitiveGrantFlashbackUntilEndOfTurn
 )
 
 // primitiveKindCount is the number of supported primitive kinds.
-const primitiveKindCount = int(PrimitivePrepare) + 1
+const primitiveKindCount = int(PrimitiveGrantFlashbackUntilEndOfTurn) + 1
 
 // PrimitiveKindCount exposes primitiveKindCount to packages that need fixed-size tables.
 const PrimitiveKindCount = primitiveKindCount
@@ -1791,6 +1792,12 @@ type GrantCastPermission struct {
 	Duration EffectDuration
 }
 
+// GrantFlashbackUntilEndOfTurn gives the referenced instant or sorcery card in
+// the resolving controller's graveyard flashback equal to its mana cost.
+type GrantFlashbackUntilEndOfTurn struct {
+	Card CardReference
+}
+
 // ExileForPlay exiles a referenced card from a specific zone and grants the
 // resolving controller permission to play (or, when Cast is set, cast) it for a
 // bounded duration. The move and the permission grant happen atomically: the
@@ -1915,6 +1922,10 @@ type SacrificePermanents struct {
 	PlayerGroup PlayerGroupReference // opponents or all players; zero if Player is set
 	Amount      Quantity             // number of permanents to sacrifice
 	Selection   Selection            // eligible permanent filter; zero = any permanent
+	// UnlessPaysGenericMana offers each affected player this optional generic
+	// mana payment in APNAP order before the nonpayers choose and sacrifice.
+	// Zero means no payment offer.
+	UnlessPaysGenericMana int
 	// All, when set, sacrifices every permanent each affected player controls
 	// that matches Selection rather than a chosen Amount ("Each player sacrifices
 	// all permanents they control that are one or more colors." — All Is Dust).
