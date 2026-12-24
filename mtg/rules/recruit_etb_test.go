@@ -14,25 +14,24 @@ import (
 
 // Source review: pinned Oracle corpus SHA-256 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
 // Esgaroth Garrison, Oracle ID 84597236-2cfc-4654-b126-a8ee252f4d14, printing
-// 573f67b0-6ce8-4857-a703-4a5728640736. Scryfall JSON
+// 573f67b0-6ce8-4857-a703-4a5728640736. Pinned corpus and Scryfall JSON
 // https://api.scryfall.com/cards/573f67b0-6ce8-4857-a703-4a5728640736 fetched
-// 2026-12-23 confirms “Esgaroth Garrison's power is equal to the number of
+// 2026-12-24 confirm “Esgaroth Garrison's power is equal to the number of
 // creatures you control. / When this creature enters, recruit. (Draw a card,
 // then discard a card. If you discarded a nonland card, create a 1/1 white
 // Human Soldier creature token.)”; rulings at
 // https://api.scryfall.com/cards/573f67b0-6ce8-4857-a703-4a5728640736/rulings
-// returned two WotC rulings dated 2026-06-29: recruitment has no actions during
-// resolution, and the power-defining ability functions in all zones and counts
-// Esgaroth itself while it is a creature on the battlefield. Official WotC
-// Comprehensive Rules, effective 2026-11-06, PDF
-// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf
-// (verified local copy .cardwork/MagicCompRules-20261106.pdf), read 208.2a,
-// 109.5, 208.2a, 604.3a, 613.4a, 603.2-3, 603.6a, 608.2c, 121.2, and 701.70a.
+// returned two WotC rulings dated 2026-06-29: recruit resolves without player
+// actions between its instructions, and the power ability functions in every
+// zone and counts Esgaroth itself while it is a creature on the battlefield.
+// Official WotC Comprehensive Rules, effective 2026-11-06, TXT
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (local copy .cardwork/MagicCompRules-20261106.txt), read 109.5, 121.2,
+// 208.2a, 601.2f, 603.2-3, 603.6a, 604.3a, 608.2c, 613.4a, and 701.70a.
 // They require owner-relative “you” when the library card has no controller,
-// layer-7a characteristic-defining power in all zones, a self-entry trigger
-// placed on the stack, ordered draw then discard, and a Soldier token only
-// after discarding a nonland card.
-//
+// characteristic-defining power to function in all zones and layer 7a, exact
+// mana payment, a self-entry trigger resolved in text order (draw then discard),
+// and a Soldier token only after discarding a nonland card.
 // Source review: pinned Oracle corpus SHA-256 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
 // Long Lake Nuisance, Oracle ID a833fdf1-db0c-4846-8452-d3b2059c2355, printing
 // cd5af94d-6321-4834-8e5f-e5d0261b3ef3. Scryfall JSON
@@ -66,17 +65,29 @@ import (
 // and vigilance's rule that attacking does not tap the creature.
 func TestRecruitETBCardsOwnText(t *testing.T) {
 	tests := []struct {
-		name          string
-		oracleID      string
-		color         mana.Color
-		generic       int
-		drawnCardType types.Card
-		wantToken     bool
-		wantFlying    bool
-		wantVigilance bool
-		powerOnEntry  int
-		toughness     int
+		name                string
+		oracleID            string
+		color               mana.Color
+		generic             int
+		drawnCardType       types.Card
+		wantToken           bool
+		wantFlying          bool
+		wantVigilance       bool
+		powerOnEntry        int
+		toughness           int
+		creaturesBeforeCast int
 	}{
+		{
+			name:                "Esgaroth Garrison",
+			oracleID:            "84597236-2cfc-4654-b126-a8ee252f4d14",
+			color:               mana.W,
+			generic:             4,
+			drawnCardType:       types.Sorcery,
+			wantToken:           true,
+			powerOnEntry:        5,
+			toughness:           5,
+			creaturesBeforeCast: 4,
+		},
 		{
 			name:          "Long Lake Nuisance",
 			oracleID:      "a833fdf1-db0c-4846-8452-d3b2059c2355",
@@ -112,6 +123,9 @@ func TestRecruitETBCardsOwnText(t *testing.T) {
 			}
 
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+			for range test.creaturesBeforeCast {
+				addCreaturePermanent(g, game.Player1)
+			}
 			engine := NewEngine(nil)
 			drawnCardID := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
 				Name:  "Recruit test card",
