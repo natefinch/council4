@@ -6,6 +6,7 @@ import (
 
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/color"
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
@@ -2403,19 +2404,37 @@ func handleSacrifice(r *effectResolver, prim game.Sacrifice) effectResolved {
 
 func handleSacrificePermanents(r *effectResolver, prim game.SacrificePermanents) effectResolved {
 	res := effectResolved{accepted: true}
-	amount := r.quantity(prim.Amount)
+	var history sacrificeChoiceHistory
 	var players []game.PlayerID
 	if prim.PlayerGroup.Kind != game.PlayerGroupReferenceNone {
 		players = playersInAPNAPOrder(r.game, r.playerGroupMembers(prim.PlayerGroup))
 	} else if playerID, ok := r.resolvePlayer(prim.Player); ok {
 		players = []game.PlayerID{playerID}
 	}
+	if prim.UnlessPaysGenericMana > 0 {
+		manaCost := cost.Mana{cost.O(prim.UnlessPaysGenericMana)}
+		payment := game.ResolutionPayment{
+			Prompt:   "Pay " + manaCost.String() + "?",
+			ManaCost: opt.Val(manaCost),
+		}
+		// Finish the optional payments before gathering the simultaneous edict's
+		// choices: mana abilities used to pay can change the battlefield.
+		history.payments = make([]game.PaymentDecision, 0, len(players))
+		nonpayers := players[:0]
+		for _, playerID := range players {
+			payment.Payer = opt.Val(game.CapturedPlayerReference(playerID))
+			_, paid := r.engine.resolveResolutionPaymentValue(r.game, r.obj, &payment, r.agents, r.log, history.payments...)
+			history.payments = append(history.payments, game.PaymentDecision{Player: playerID, Paid: paid})
+			if !paid {
+				nonpayers = append(nonpayers, playerID)
+			}
+		}
+		players = nonpayers
+	}
+	amount := r.quantity(prim.Amount)
 	resolver := newReferenceResolver(r.game, r.obj)
 	var chosen []*game.Permanent
 	var cantSacrifice []game.PlayerID
-	// decisions records each earlier player's public choice so later players
-	// in APNAP order know it before choosing (CR 101.4b).
-	var decisions []game.SacrificeDecision
 	for _, playerID := range players {
 		if prim.All {
 			chosen = append(chosen, playerControlledMatchingSelection(r.game, resolver, playerID, prim.Selection)...)
@@ -2424,24 +2443,24 @@ func handleSacrificePermanents(r *effectResolver, prim game.SacrificePermanents)
 		var picked []*game.Permanent
 		switch {
 		case prim.AnyNumber:
-			picked = r.engine.chooseAnyNumberToSacrificeForPlayer(r.game, resolver, playerID, prim.Selection, decisions, r.agents, r.log)
+			picked = r.engine.chooseAnyNumberToSacrificeForPlayer(r.game, resolver, playerID, prim.Selection, history, r.agents, r.log)
 		case prim.Extremum != game.PermanentChoiceExtremumNone:
 			candidates := sacrificeExtremumCandidates(r.game, resolver, playerID, prim.Selection, prim.Extremum)
 			if len(candidates) == 0 && prim.Fallback.Kind != game.SacrificeFallbackNone {
 				cantSacrifice = append(cantSacrifice, playerID)
 			}
-			picked = r.engine.chooseSacrificeFromCandidates(r.game, playerID, amount, candidates, decisions, r.agents, r.log)
+			picked = r.engine.chooseSacrificeFromCandidates(r.game, playerID, amount, candidates, history, r.agents, r.log)
 		case prim.Fallback.Kind != game.SacrificeFallbackNone &&
 			!playerControlsSelection(r.game, resolver, playerID, prim.Selection):
 			cantSacrifice = append(cantSacrifice, playerID)
 		default:
-			picked = r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, amount, prim.Selection, decisions, r.agents, r.log)
+			picked = r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, amount, prim.Selection, history, r.agents, r.log)
 		}
 		decision := game.SacrificeDecision{Player: playerID}
 		for _, permanent := range picked {
 			decision.Permanents = append(decision.Permanents, permanent.ObjectID)
 		}
-		decisions = append(decisions, decision)
+		history.sacrifices = append(history.sacrifices, decision)
 		chosen = append(chosen, picked...)
 	}
 	if prim.PublishLinked != "" {
@@ -2652,7 +2671,7 @@ func (r *effectResolver) applyPunisherForPlayer(prim game.PunisherEachLoseLife, 
 	tookLoss := false
 	switch action {
 	case punisherSacrifice:
-		chosen := r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, 1, prim.SacrificeSelection, nil, r.agents, r.log)
+		chosen := r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, 1, prim.SacrificeSelection, sacrificeChoiceHistory{}, r.agents, r.log)
 		if len(chosen) == 0 {
 			loseLife(r.game, playerID, amount)
 			tookLoss = true

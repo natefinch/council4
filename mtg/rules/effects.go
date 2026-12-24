@@ -688,12 +688,16 @@ func (e *Engine) drawCards(g *game.Game, playerID game.PlayerID, amount int, age
 	return drew
 }
 
+// sacrificeChoiceHistory is the public APNAP record for a single resolving edict.
+type sacrificeChoiceHistory struct {
+	payments   []game.PaymentDecision
+	sacrifices []game.SacrificeDecision
+}
+
 // chooseSacrificePermanentsForPlayer makes playerID choose amount permanents that
 // satisfy sel from the battlefield. If there are fewer or equal eligible
-// permanents than amount, it chooses all of them without asking. earlier carries
-// the public choices already made by previous players in the same APNAP edict
-// (CR 101.4b).
-func (e *Engine) chooseSacrificePermanentsForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, amount int, sel game.Selection, earlier []game.SacrificeDecision, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
+// permanents than amount, it chooses all of them without asking.
+func (e *Engine) chooseSacrificePermanentsForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, amount int, sel game.Selection, history sacrificeChoiceHistory, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
 	var candidates []*game.Permanent
 	for _, permanent := range g.Battlefield {
 		if effectiveController(g, permanent) != playerID {
@@ -707,14 +711,13 @@ func (e *Engine) chooseSacrificePermanentsForPlayer(g *game.Game, resolver refer
 		}
 		candidates = append(candidates, permanent)
 	}
-	return e.chooseSacrificeFromCandidates(g, playerID, amount, candidates, earlier, agents, log)
+	return e.chooseSacrificeFromCandidates(g, playerID, amount, candidates, history, agents, log)
 }
 
 // chooseSacrificeFromCandidates makes playerID choose amount of the eligible
 // candidates to sacrifice. If there are fewer or equal candidates than amount,
-// it chooses all of them without asking. earlier carries the public choices
-// already made by previous players in the same APNAP edict (CR 101.4b).
-func (e *Engine) chooseSacrificeFromCandidates(g *game.Game, playerID game.PlayerID, amount int, candidates []*game.Permanent, earlier []game.SacrificeDecision, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
+// it chooses all of them without asking.
+func (e *Engine) chooseSacrificeFromCandidates(g *game.Game, playerID game.PlayerID, amount int, candidates []*game.Permanent, history sacrificeChoiceHistory, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
 	if len(candidates) == 0 || amount <= 0 {
 		return nil
 	}
@@ -733,7 +736,8 @@ func (e *Engine) chooseSacrificeFromCandidates(g *game.Game, playerID game.Playe
 		MinChoices:         amount,
 		MaxChoices:         amount,
 		DefaultSelection:   firstChoiceIndices(amount),
-		SacrificeDecisions: earlier,
+		PaymentDecisions:   history.payments,
+		SacrificeDecisions: history.sacrifices,
 	}
 	selected := e.chooseChoice(g, agents, request, log)
 	chosen := make([]*game.Permanent, 0, len(selected))
@@ -749,9 +753,8 @@ func (e *Engine) chooseSacrificeFromCandidates(g *game.Game, playerID game.Playe
 // to all) of the permanents they control that satisfy sel, modeling "sacrifice
 // any number of <permanents>". The controller may decline entirely, so the
 // choice's minimum is zero; the chosen permanents are returned for the caller to
-// sacrifice and count. earlier carries the public choices already made by
-// previous players in the same APNAP edict (CR 101.4b).
-func (e *Engine) chooseAnyNumberToSacrificeForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection, earlier []game.SacrificeDecision, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
+// sacrifice and count.
+func (e *Engine) chooseAnyNumberToSacrificeForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection, history sacrificeChoiceHistory, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
 	var candidates []*game.Permanent
 	for _, permanent := range g.Battlefield {
 		if effectiveController(g, permanent) != playerID {
@@ -780,7 +783,8 @@ func (e *Engine) chooseAnyNumberToSacrificeForPlayer(g *game.Game, resolver refe
 		MinChoices:         0,
 		MaxChoices:         len(candidates),
 		DefaultSelection:   nil,
-		SacrificeDecisions: earlier,
+		PaymentDecisions:   history.payments,
+		SacrificeDecisions: history.sacrifices,
 	}
 	selected := e.chooseChoice(g, agents, request, log)
 	chosen := make([]*game.Permanent, 0, len(selected))

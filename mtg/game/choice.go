@@ -180,6 +180,13 @@ type ScryDecision struct {
 	BottomCount     int
 }
 
+// PaymentDecision is a public APNAP payment outcome. It does not disclose
+// whether an unpaid player could have paid or which resources a payer used.
+type PaymentDecision struct {
+	Player PlayerID
+	Paid   bool
+}
+
 // SacrificeDecision is one earlier player's public choice within the same
 // APNAP edict, made before any chosen permanent is sacrificed (CR 101.4b).
 // Permanents lists the battlefield object IDs that player chose; it is empty
@@ -259,6 +266,9 @@ type ChoiceRequest struct {
 	// ScryDecisions exposes earlier public participation/placement decisions in
 	// the same simultaneous scry (CR 101.4b), before library changes commit.
 	ScryDecisions []ScryDecision
+	// PaymentDecisions exposes completed outcomes in APNAP order from the same
+	// pay-or-sacrifice effect (CR 101.4b).
+	PaymentDecisions []PaymentDecision
 	// SacrificeDecisions exposes earlier players' public choices in the same
 	// APNAP edict (CR 101.4b), before the simultaneous sacrifice.
 	SacrificeDecisions []SacrificeDecision
