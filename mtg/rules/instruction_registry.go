@@ -179,6 +179,7 @@ func newPrimitiveRegistry() *primitiveRegistry {
 	registerPrimitiveHandler(reg, handleReplaceLinkedExiledCard)
 	registerPrimitiveHandler(reg, handleMoveCommander)
 	registerPrimitiveHandler(reg, handleGrantCastPermission)
+	registerPrimitiveHandler(reg, handleGrantFlashbackUntilEndOfTurn)
 	registerPrimitiveHandler(reg, handleExileForPlay)
 	registerPrimitiveHandler(reg, handleExilePermanentForPlay)
 	registerPrimitiveHandler(reg, handlePlayChosenExiledCard)

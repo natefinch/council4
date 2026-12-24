@@ -500,6 +500,12 @@ in the face's `AlternativeCosts`. The Engine checks whether the caster
 discarded that graveyard object this turn, applies the usual timing and cost
 rules, and leaves the spell's normal stack destination unchanged.
 
+For “target instant or sorcery card in your graveyard gains flashback until
+end of turn” at its mana cost, declare a card target in `zone.Graveyard` with
+`RequiredTypesAny` (instant or sorcery) and `ControllerYou`. Resolve
+`game.GrantFlashbackUntilEndOfTurn` with that card target reference, not a
+`GrantCastPermission`: only the flashback alternative carries the exile rider.
+
 For “You may cast this spell as though it had flash if you pay {N} more to
 cast it,” set `CardFace.FlashSurcharge` to the extra generic mana (CR 601.3c).
 An exact `action.AnnounceSpell` selects it with `CastSpellAction.PayFlashSurcharge`.

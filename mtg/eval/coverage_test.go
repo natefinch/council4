@@ -150,7 +150,10 @@ import (
 // Prepare uses the default dynamic EffectUnknown: it makes a spell copy
 // available but neither casts it nor guarantees a payoff. The spell's value
 // depends on the permanent, its controller, and whether the copy can be cast.
-const knownPrimitiveCount = 151
+//
+// GrantFlashbackUntilEndOfTurn also uses the default dynamic EffectUnknown:
+// its payoff depends on the targeted card and whether it is cast this turn.
+const knownPrimitiveCount = 152
 
 // TestPrimitiveCountIsReconciled keeps a newly added resolution primitive from
 // silently falling through the translator: adding one trips this guard so its

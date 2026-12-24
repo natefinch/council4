@@ -2976,6 +2976,13 @@ func (p GrantCastPermission) validatePrimitive([]TargetSpec, bool) error {
 	return nil
 }
 
+func (p GrantFlashbackUntilEndOfTurn) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
+	if err := validateCardReference(p.Card); err != nil {
+		return err
+	}
+	return validateTargetCardReference(p.Card, targets, checkTargets)
+}
+
 func (p ExileForPlay) validatePrimitive([]TargetSpec, bool) error {
 	if !p.SelectFromBatch {
 		if err := validateCardReference(p.Card); err != nil {
