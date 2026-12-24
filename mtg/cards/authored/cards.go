@@ -175,6 +175,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, UnnaturalSelection, MistformMutant, Imagecrafter)
 	entries = append(entries, MistformStalker, MistformDreamer, MistformSkyreaver)
 	entries = append(entries, SlimyKavu, TidalWarrior, KavuRecluse)
+	entries = append(entries, BristlepackSentry, DrowsingTyrannodon)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}
