@@ -16,11 +16,12 @@ this directory (`artifact.go`, `creature.go`, `land.go`, and so on). `types.go`
 keeps the shared type definitions and consolidates the subtype lists into
 `KnownSubtypeForType`.
 
-The constants cover the Comprehensive Rules 205.3 subtype lists:
+The constants are grouped by Comprehensive Rules 205.3 subtype family:
 
 - artifact, enchantment, land, planeswalker, instant/sorcery spell, creature and
   kindred, plane, dungeon, and battle subtypes;
-- `types.Kindred` shares the creature subtype list;
+- `types.Kindred` shares the creature subtype list, which matches
+  [CR 205.3m effective November 6, 2026](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt);
 - `types.Instant` and `types.Sorcery` share the spell subtype list;
 - `types.Plane` subtypes may be multi-word values such as
   `types.BolassMeditationRealm`;
@@ -34,4 +35,5 @@ is disambiguated while preserving the same string value. For example,
 Use `KnownSubtypeForType` when code needs to confirm that a subtype is legal for
 a card type before generating a named constant reference. Use `SubtypesForType`
 to enumerate a card type's subtypes in deterministic (lexical) order, such as the
-candidates for an entry-time "choose a creature type" choice.
+candidates for a "choose a creature type" choice. Filter card-specific
+restrictions, such as "other than Wall", at the choice site.

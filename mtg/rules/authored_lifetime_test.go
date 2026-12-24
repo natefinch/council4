@@ -345,7 +345,7 @@ func TestNimDeathmantleSubtypeFamilyAndRepeatedDeaths(t *testing.T) {
 	equipment, creature := board.equipment, board.creature
 	card, _ := g.GetCardInstance(creature.CardInstanceID)
 	card.Def = &game.CardDef{CardFace: game.CardFace{
-		Name: "Artifact Goblin", Types: []types.Card{types.Artifact, types.Creature}, Subtypes: []types.Sub{types.Equipment, types.Goblin},
+		Name: "Artifact Aenar", Types: []types.Card{types.Artifact, types.Creature}, Subtypes: []types.Sub{types.Equipment, types.Aenar},
 		Colors: []color.Color{color.Red}, Power: opt.Val(game.PT{Value: 2}), Toughness: opt.Val(game.PT{Value: 2}),
 	}}
 	g.Players[game.Player1].ManaPool.Add(mana.C, 8)
@@ -353,7 +353,7 @@ func TestNimDeathmantleSubtypeFamilyAndRepeatedDeaths(t *testing.T) {
 	e.resolveTopOfStackWithChoices(g, agents, &TurnLog{})
 	firstReturn := permanentByCardID(g, creature.CardInstanceID)
 	if !permanentHasSubtype(g, firstReturn, types.Equipment) || !permanentHasSubtype(g, firstReturn, types.Zombie) ||
-		permanentHasSubtype(g, firstReturn, types.Goblin) {
+		permanentHasSubtype(g, firstReturn, types.Aenar) {
 		t.Fatal("Zombie setting removed a noncreature subtype or retained an old creature subtype")
 	}
 	movePermanentToZone(g, firstReturn, zone.Graveyard)
