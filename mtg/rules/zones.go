@@ -1053,6 +1053,8 @@ type simultaneousCardMoveOptions struct {
 	// graveyardOrder returns a permutation of the arrival indices, top first.
 	// It sees only actual graveyard arrivals, after replacement choices.
 	graveyardOrder func(owner game.PlayerID, arrivals []id.ID) []int
+	// onArrival reports committed zone changes in publication order.
+	onArrival func(game.Event)
 }
 
 // moveCardsBetweenZonesSimultaneously moves several cards, possibly owned by
@@ -1173,6 +1175,11 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 	}
 	for _, event := range events {
 		emitEvent(g, event)
+	}
+	if options.onArrival != nil {
+		for _, event := range events {
+			options.onArrival(event)
+		}
 	}
 	if options.libraryArrangement != nil {
 		for _, owner := range owners {

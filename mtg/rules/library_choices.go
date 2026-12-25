@@ -50,24 +50,43 @@ func millCardsWithResults(g *game.Game, playerID game.PlayerID, amount int, move
 	if !ok || amount <= 0 {
 		return nil
 	}
-	var milled []id.ID
-	batchID := g.IDGen.Next()
-	for range amount {
-		cardID, ok := player.Library.Top()
-		if !ok {
-			return milled
-		}
-		destination, ok := putLibraryCardIntoGraveyard(g, playerID, cardID, batchID)
-		if !ok {
-			return milled
-		}
-		if moved != nil && destination != zone.Library {
-			moved(cardID, destination)
-		}
-		if destination == zone.Graveyard {
-			milled = append(milled, cardID)
+	// Mill fixes the top set before applying replacements. A replacement can
+	// shuffle, but that must not change which other cards were milled. Process
+	// the set by ID, not hidden position (CR 401.2, 701.17a-b).
+	cards := peekLibrary(player, amount)
+	if len(cards) == 0 {
+		return nil
+	}
+	slices.Sort(cards)
+	moves := make([]simultaneousCardMove, 0, len(cards))
+	for _, cardID := range cards {
+		if card, ok := g.GetCardInstance(cardID); ok {
+			moves = append(moves, simultaneousCardMove{
+				card:     game.ZoneCardSnapshot{CardID: cardID, ZoneVersion: card.ZoneVersion},
+				fromZone: zone.Library, eventAmount: 1,
+			})
 		}
 	}
+	var milled []id.ID
+	options := simultaneousCardMoveOptions{
+		// Even redacted choices can correlate hidden batch members with
+		// arrivals. Keep the decisions in seat replay, not public traces.
+		unloggedReplacementChoices: len(moves) > 1,
+		onArrival: func(event game.Event) {
+			if moved != nil {
+				moved(event.CardID, event.ToZone)
+			}
+			if event.ToZone == zone.Graveyard {
+				milled = append(milled, event.CardID)
+			}
+		},
+	}
+	if ctx, ok := replacementChoiceContextFor(g); ok {
+		options.graveyardOrder = func(owner game.PlayerID, arrivals []id.ID) []int {
+			return ctx.engine.chooseUnloggedChoice(g, ctx.agents, hiddenLibraryGraveyardOrderRequest(g, owner, arrivals), ctx.log)
+		}
+	}
+	moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, g.IDGen.Next(), options)
 	return milled
 }
 
@@ -398,7 +417,7 @@ func (e *Engine) surveilMultipleCards(g *game.Game, agents [game.NumPlayers]Play
 	selected := e.chooseUnloggedChoice(g, agents, game.ChoiceRequest{
 		Kind: game.ChoiceSurveil, Player: playerID, Private: true,
 		Prompt:  "Surveil: choose cards to put into your graveyard.",
-		Options: surveilCardOptions(g, cards), MaxChoices: len(cards),
+		Options: libraryCardChoiceOptions(g, cards), MaxChoices: len(cards),
 	}, log)
 	bin := make([]bool, len(cards))
 	for _, choice := range selected {
@@ -413,7 +432,7 @@ func (e *Engine) surveilMultipleCards(g *game.Game, agents [game.NumPlayers]Play
 		}
 	}
 	if len(kept) > 1 {
-		request := orderChoiceRequest(playerID, "Order the cards on top of your library (first nearest the top).", surveilCardOptions(g, kept))
+		request := orderChoiceRequest(playerID, "Order the cards on top of your library (first nearest the top).", libraryCardChoiceOptions(g, kept))
 		request.Private = true
 		order := e.chooseUnloggedChoice(g, agents, request, log)
 		top := make([]id.ID, len(kept))
@@ -454,18 +473,22 @@ func (e *Engine) putSurveilledCardsIntoGraveyard(g *game.Game, agents [game.NumP
 	moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, g.IDGen.Next(), simultaneousCardMoveOptions{
 		unloggedReplacementChoices: true,
 		graveyardOrder: func(owner game.PlayerID, arrivals []id.ID) []int {
-			request := orderChoiceRequest(owner, "Order the cards entering your graveyard (first nearest the top).", surveilCardOptions(g, arrivals))
-			// The order in which these cards were in the library was private.
-			request.Private = true
-			for i := len(arrivals) - 1; i >= 0; i-- {
-				request.DefaultSelection = append(request.DefaultSelection, i)
-			}
-			return e.chooseUnloggedChoice(g, agents, request, log)
+			return e.chooseUnloggedChoice(g, agents, hiddenLibraryGraveyardOrderRequest(g, owner, arrivals), log)
 		},
 	})
 }
 
-func surveilCardOptions(g *game.Game, cards []id.ID) []game.ChoiceOption {
+func hiddenLibraryGraveyardOrderRequest(g *game.Game, owner game.PlayerID, arrivals []id.ID) game.ChoiceRequest {
+	request := orderChoiceRequest(owner, "Order the cards entering your graveyard (first nearest the top).", libraryCardChoiceOptions(g, arrivals))
+	request.Private = true
+	// By default, keep the batch's placement order, which prepends each card.
+	for i := len(arrivals) - 1; i >= 0; i-- {
+		request.DefaultSelection = append(request.DefaultSelection, i)
+	}
+	return request
+}
+
+func libraryCardChoiceOptions(g *game.Game, cards []id.ID) []game.ChoiceOption {
 	options := make([]game.ChoiceOption, len(cards))
 	for i, cardID := range cards {
 		options[i] = game.ChoiceOption{Index: i, Label: cardChoiceLabel(g, cardID), Card: cardChoiceInfo(g, cardID)}
