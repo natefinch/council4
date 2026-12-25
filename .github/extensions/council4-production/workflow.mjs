@@ -497,18 +497,26 @@ export function canPrepareNext(args, index, task, blockedCards) {
     task.taskType === "card" && !blockedCards.length;
 }
 
+async function renameAside(root, branch, signal) {
+  const names = (await git(root, ["branch", "--list", `${branch}-early*`, "--format=%(refname:short)"], signal)).split("\n");
+  let name = `${branch}-early`;
+  for (let n = 2; names.includes(name); n++) name = `${branch}-early-${n}`;
+  await git(root, ["branch", "-m", branch, name], signal);
+}
+
+// Creating a worktree makes the branch before the files, so an interruption can
+// leave a branch with no worktree. Git then refuses to create it again.
+async function clearStrayBranch(root, branch, signal) {
+  if (await git(root, ["branch", "--list", branch, "--format=%(refname:short)"], signal)) await renameAside(root, branch, signal);
+}
+
 // Set an unused draft and its branch aside, so its place is free and no later
 // unit can mistake it for a clean checkout.
 export async function retireDraft(root, directory, work, signal) {
   const base = path.join(directory, "early", path.basename(work.path));
   let retained = base;
   for (let n = 2; await realpath(retained).catch(() => null); n++) retained = `${base}-${n}`;
-  if (await git(work.path, ["branch", "--show-current"], signal) === work.branch) {
-    const names = (await git(root, ["branch", "--list", `${work.branch}-early*`, "--format=%(refname:short)"], signal)).split("\n");
-    let name = `${work.branch}-early`;
-    for (let n = 2; names.includes(name); n++) name = `${work.branch}-early-${n}`;
-    await git(work.path, ["branch", "-m", name], signal);
-  }
+  if (await git(work.path, ["branch", "--show-current"], signal) === work.branch) await renameAside(root, work.branch, signal);
   await mkdir(path.dirname(retained), { recursive: true });
   await git(root, ["worktree", "move", work.path, retained], signal);
   return retained;
@@ -528,9 +536,20 @@ export async function earlyWorkspace(root, directory, runId, index, head, signal
         await git(work.path, ["rev-parse", "HEAD"], signal) === head) return work;
     await retireDraft(root, directory, work, signal);
   }
+  await clearStrayBranch(root, work.branch, signal);
   await mkdir(path.dirname(work.path), { recursive: true });
   await git(root, ["worktree", "add", "-b", work.branch, work.path, head], signal);
   return work;
+}
+
+// Drafts already set aside for this unit. Part of an early start's journal keys,
+// so a replacement never reuses the claim or packets of the draft it replaced.
+export async function retiredDrafts(directory, index) {
+  const names = await readdir(path.join(directory, "early")).catch(error => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  return names.filter(name => name === String(index) || name.startsWith(`${index}-`)).length;
 }
 
 // A unit without an adopted draft must start from a clean commit on main. An
@@ -538,7 +557,10 @@ export async function earlyWorkspace(root, directory, runId, index, head, signal
 // entry, on a commit main does not have.
 export async function clearLeftover(root, directory, runId, index, signal) {
   const work = unitWork(directory, runId, index);
-  if (!await realpath(work.path).catch(() => null)) return null;
+  if (!await realpath(work.path).catch(() => null)) {
+    await clearStrayBranch(root, work.branch, signal);
+    return null;
+  }
   await git(root, ["fetch", "origin", "main"], signal);
   const head = await git(work.path, ["rev-parse", "HEAD"], signal);
   const main = await git(root, ["rev-parse", "refs/remotes/origin/main"], signal);
@@ -1409,7 +1431,7 @@ Return status complete or blocked (Engine implementation may instead return alre
     const startEarly = async (index, head) => {
       const work = await earlyWorkspace(root, directory, ctx.runId, index, head, ctx.signal);
       // A resumed landing can present a newer commit; its steps start afresh.
-      const slot = `${index}-early-${head.slice(0, 12)}`;
+      const slot = `${index}-early-${head.slice(0, 12)}-${await retiredDrafts(directory, index)}`;
       const discard = async reason => {
         ctx.log(`early-${index}: ${reason}; the unit will start after landing`);
         await removeLandedWorktree(root, work, ctx.signal);

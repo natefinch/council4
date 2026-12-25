@@ -11,7 +11,7 @@ import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } f
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, selectionReach, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, settleFamilies, alreadyValidated,
+import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -1859,6 +1859,24 @@ test("An interrupted early start never becomes the next unit's checkout", async 
     assert.equal(await git(moved.path, ["rev-parse", "HEAD"]), head);
     assert.deepEqual((await changes(moved.path)).files, []);
     assert.equal(await readFile(path.join(directory, "early", "1-2", "next.txt"), "utf8"), "older\n");
+    assert.equal(await retiredDrafts(directory, 1), 2);
+    assert.equal(await retiredDrafts(directory, 2), 0);
+  }
+});
+
+test("A branch left without its worktree does not block the next start", async t => {
+  const f = await repositoryFixture(t);
+  const directory = path.join(path.dirname(f.repo), "run"), branch = "council4-production/run/1";
+  for (const start of [() => earlyWorkspace(f.repo, directory, "run", 1, f.base),
+    async () => {
+      assert.equal(await clearLeftover(f.repo, directory, "run", 1), null);
+      return earlyWorkspace(f.repo, directory, "run", 1, f.base);
+    }]) {
+    await git(f.repo, ["branch", branch, f.base]);
+    const work = await start();
+    assert.equal(await git(work.path, ["branch", "--show-current"]), branch);
+    await git(f.repo, ["worktree", "remove", work.path]);
+    await git(f.repo, ["branch", "-D", branch]);
   }
 });
 
