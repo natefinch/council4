@@ -26,6 +26,7 @@ func verifiedEntries() []cardset.Entry {
 		MurderousRider, GumdropPoisoner, QuestingDruid, QuirionDryad)
 	entries = append(entries, Bedevil, Terminate, Vindicate, Disenchant, Naturalize, GleefulSabotage, BurnTrail, MemorySluice, GhastlyDiscovery, BarkshellBlessing)
 	entries = append(entries, BringDown, GangUp, WickedPact, RecklessSpite, BloodbornScoundrels, SpellweaverDuo, OutOfBounds)
+	entries = append(entries, TerminalCriticism, NoxiousGrasp)
 	entries = append(entries, ChargingBinox, MagmaHellion)
 	entries = append(entries, BlitzHellion, LightningShrieker)
 	entries = append(entries, RallyTheGaladhrim)
