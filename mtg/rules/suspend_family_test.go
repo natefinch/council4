@@ -488,3 +488,153 @@ func requireExileTimeCounterEvent(t *testing.T, g *game.Game, kind game.EventKin
 	t.Fatalf("no %v event for exiled card %v", kind, cardID)
 	return game.Event{}
 }
+
+// Source review: Oracle 1732cd31-1393-426f-a2fe-9b6b3f27136b, printing
+// dce39dd1-ca51-420f-a627-1511192d34c2; pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Scryfall
+// card https://api.scryfall.com/cards/dce39dd1-ca51-420f-a627-1511192d34c2 and
+// rulings https://api.scryfall.com/cards/dce39dd1-ca51-420f-a627-1511192d34c2/rulings
+// returned HTTP 200; full responses checked 2026-12-25 (14 WotC
+// rulings, all 2024-02-02) and retained under .cardwork/suspend-batch-sources;
+// current Oracle text matches the pin.
+// Official CR 2026-11-06 TXT
+// (https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829):
+// read 116.2f, 601.2b/f-h, 702.62a-d, 302.6 and 702.10a-b; paying {G} suspends
+// for five counters, then its free creature cast gains haste and can attack as
+// a 5/5.
+func TestDurkwoodBalothSuspendsAndAttacksAsFiveFive(t *testing.T) {
+	g, engine, cardID, _ := suspendFamilyCast(t, "Durkwood Baloth", "1732cd31-1393-426f-a2fe-9b6b3f27136b", 5, []mana.Color{mana.G}, nil)
+	engine.resolveTopOfStack(g, &TurnLog{})
+	baloth := suspendFamilyPermanent(t, g, cardID)
+	if got := effectivePower(g, baloth); got != 5 {
+		t.Fatalf("Durkwood Baloth power = %d, want 5", got)
+	}
+	if got, ok := effectiveToughness(g, baloth); !ok || got != 5 {
+		t.Fatalf("Durkwood Baloth toughness = %d, available=%t; want 5", got, ok)
+	}
+	if !canAttackWith(g, baloth, game.Player1) {
+		t.Fatal("Durkwood Baloth cast by suspend lacks haste")
+	}
+	suspendFamilyDeclareAttacks(t, g, engine, game.Player1, game.Player2, baloth)
+	if !baloth.Tapped {
+		t.Fatal("Durkwood Baloth could not attack immediately after its suspend cast")
+	}
+}
+
+// Source review: Oracle 2b8afa9f-4236-4c02-a8d5-3c145caecfd6, printing
+// 4ccd0ada-92b2-48f3-b5ae-96346fc138b6; pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Scryfall
+// card https://api.scryfall.com/cards/4ccd0ada-92b2-48f3-b5ae-96346fc138b6 and
+// rulings https://api.scryfall.com/cards/4ccd0ada-92b2-48f3-b5ae-96346fc138b6/rulings
+// returned HTTP 200; full responses checked 2026-12-25 (13 WotC
+// rulings, all 2024-02-02) and retained under .cardwork/suspend-batch-sources;
+// current Oracle text matches the pin.
+// Official CR 2026-11-06 TXT (URL and SHA-256 above): read 115.1a/115.4,
+// 116.2f, 120.1/120.3a, 601.2a-c/f-h, 608.2b, 307.1 and 702.62a-d; the
+// suspended sorcery's free cast chooses its any-target target then deals 3.
+func TestRiftBoltSuspendTargetsPlayerAndDealsThree(t *testing.T) {
+	target := game.PlayerTarget(game.Player3)
+	agent := &suspendTargetAgent{target: target}
+	g, engine, cardID, spell := suspendFamilyCast(t, "Rift Bolt", "2b8afa9f-4236-4c02-a8d5-3c145caecfd6", 1, []mana.Color{mana.R}, agent)
+	if len(spell.Targets) != 1 || spell.Targets[0] != target {
+		t.Fatalf("Rift Bolt targets = %v, want the chosen Player3", spell.Targets)
+	}
+	if agent.offered < 1 {
+		t.Fatal("Rift Bolt's target was not chosen during its suspend cast")
+	}
+	targetLife := g.Players[game.Player3].Life
+	otherLife := g.Players[game.Player2].Life
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if got := g.Players[game.Player3].Life; got != targetLife-3 {
+		t.Fatalf("target player's life = %d, want %d after 3 damage", got, targetLife-3)
+	}
+	if got := g.Players[game.Player2].Life; got != otherLife {
+		t.Fatalf("untargeted player's life = %d, want unchanged at %d", got, otherLife)
+	}
+	if !g.Players[game.Player1].Graveyard.Contains(cardID) {
+		t.Fatal("resolved Rift Bolt did not go to its owner's graveyard")
+	}
+}
+
+// Source review: Oracle 2f30ffd2-9910-4fbd-96f9-d66f1da506e9, printing
+// 9902b260-82cf-4b10-a353-321231824a3b; pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Scryfall
+// card https://api.scryfall.com/cards/9902b260-82cf-4b10-a353-321231824a3b and
+// rulings https://api.scryfall.com/cards/9902b260-82cf-4b10-a353-321231824a3b/rulings
+// returned HTTP 200; full responses checked 2026-12-25 (13 WotC
+// rulings, all 2024-02-02) and retained under .cardwork/suspend-batch-sources;
+// current Oracle text matches the pin.
+// Official CR 2026-11-06 TXT (URL and SHA-256 above): read 116.2f, 601.2b/f-h,
+// 119.3 and 702.62a-d; paying {W} suspends for ten counters, then the free
+// sorcery cast gains its controller 20 life.
+func TestHeroesRememberedSuspendGainsTwenty(t *testing.T) {
+	g, engine, cardID, _ := suspendFamilyCast(t, "Heroes Remembered", "2f30ffd2-9910-4fbd-96f9-d66f1da506e9", 10, []mana.Color{mana.W}, nil)
+	lifeBefore := g.Players[game.Player1].Life
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if got := g.Players[game.Player1].Life; got != lifeBefore+20 {
+		t.Fatalf("Heroes Remembered controller's life = %d, want %d", got, lifeBefore+20)
+	}
+	if !g.Players[game.Player1].Graveyard.Contains(cardID) {
+		t.Fatal("resolved Heroes Remembered did not go to its owner's graveyard")
+	}
+}
+
+// Source review: Oracle 2fdde5f7-a235-43a4-88a5-2faaf5900bd6, printing
+// 321ff631-54f0-4501-852a-569790d05cf1; pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Scryfall
+// card https://api.scryfall.com/cards/321ff631-54f0-4501-852a-569790d05cf1 and
+// rulings https://api.scryfall.com/cards/321ff631-54f0-4501-852a-569790d05cf1/rulings
+// returned HTTP 200; full responses checked 2026-12-25 (14 WotC
+// rulings, all 2024-02-02) and retained under .cardwork/suspend-batch-sources;
+// current Oracle text matches the pin.
+// Official CR 2026-11-06 TXT (URL and SHA-256 above): read 116.2f, 601.2b/f-h,
+// 302.6, 702.9a-b, 702.10a-b, 702.16a-f and 702.62a-d; its {1}{W} suspend
+// route yields a 3/3 flyer with protection from black and suspend haste.
+func TestDuskriderPeregrineSuspendFlyingProtectionAndHaste(t *testing.T) {
+	blackFlying := suspendFamilyCreatureDef(
+		"Black Flying Blocker", 2, 2, []types.Card{types.Creature}, []color.Color{color.Black}, game.Flying,
+	)
+	suspendFamilyBlockControl(t,
+		suspendFamilyCreatureDef("Unprotected Flying Attacker", 3, 3, []types.Card{types.Creature}, []color.Color{color.Blue}, game.Flying),
+		blackFlying,
+	)
+
+	g, engine, cardID, _ := suspendFamilyCast(
+		t, "Duskrider Peregrine", "2fdde5f7-a235-43a4-88a5-2faaf5900bd6", 3,
+		[]mana.Color{mana.C, mana.W}, nil,
+	)
+	engine.resolveTopOfStack(g, &TurnLog{})
+	peregrine := suspendFamilyPermanent(t, g, cardID)
+	if got := effectivePower(g, peregrine); got != 3 {
+		t.Fatalf("Duskrider Peregrine power = %d, want 3", got)
+	}
+	if got, ok := effectiveToughness(g, peregrine); !ok || got != 3 {
+		t.Fatalf("Duskrider Peregrine toughness = %d, available=%t; want 3", got, ok)
+	}
+	if !canAttackWith(g, peregrine, game.Player1) {
+		t.Fatal("Duskrider Peregrine cast by suspend lacks haste")
+	}
+
+	groundBlocker := addCombatPermanent(g, game.Player2, suspendFamilyCreatureDef(
+		"Ground Blocker", 2, 2, []types.Card{types.Creature}, []color.Color{color.Green},
+	))
+	blackBlocker := addCombatPermanent(g, game.Player2, blackFlying)
+	whiteFlyingBlocker := addCombatCreaturePermanentWithPower(g, game.Player2, 2, game.Flying)
+	suspendFamilyDeclareAttacks(t, g, engine, game.Player1, game.Player2, peregrine)
+	if suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: groundBlocker.ObjectID, Blocking: peregrine.ObjectID,
+	}) {
+		t.Fatal("a ground creature blocked Duskrider Peregrine")
+	}
+	if suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: blackBlocker.ObjectID, Blocking: peregrine.ObjectID,
+	}) {
+		t.Fatal("a black creature blocked Duskrider Peregrine despite protection from black")
+	}
+	if !suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: whiteFlyingBlocker.ObjectID, Blocking: peregrine.ObjectID,
+	}) {
+		t.Fatal("a nonblack flying creature could not block Duskrider Peregrine")
+	}
+}

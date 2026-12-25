@@ -107,6 +107,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, AncestralVision, SearchForTomorrow, VisceridDeepwalker,
 		KeldonHalberdier, CorpulentCorpse, ErrantEphemeron, MoxTantalite,
 		InfiltratorIlKor, IthHighArcanist, RiftSower)
+	entries = append(entries, DurkwoodBaloth, RiftBolt, HeroesRemembered, DuskriderPeregrine)
 	entries = append(entries, CommonBond, SeedsOfStrength, MartialGlory)
 	entries = append(entries, IgneousInspiration, EnthusiasticStudy, ArcaneSubtraction,
 		GuidingVoice, CramSession, StudyBreak, PopQuiz)
