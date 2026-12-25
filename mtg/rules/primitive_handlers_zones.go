@@ -2804,8 +2804,19 @@ func prepareStackSpellCopy(g *game.Game, original, copyObj *game.StackObject, se
 	if original == nil || copyObj == nil || original.Kind != game.StackSpell {
 		return nil, original != nil && copyObj != nil
 	}
-	def, ok := stackObjectSpellDef(g, original)
-	if !ok {
+	// CR 707.2, 708.2: face-down characteristics are copiable, the status
+	// isn't. The copy has its own stack ID; a physical source ID would let
+	// public choices and logs look up the concealed card (CR 707.10).
+	var def *game.CardDef
+	if original.FaceDown {
+		def = faceDownStackSpellDef(original)
+		copyObj.SourceTokenDef = def
+		copyObj.SourceID, copyObj.SourceCardID = 0, 0
+		copyObj.Face, copyObj.FaceDownFace = game.FaceFront, game.FaceFront
+		copyObj.FaceDown, copyObj.FaceDownKind = false, game.FaceDownNone
+	} else if printed, ok := stackObjectSpellDef(g, original); ok {
+		def = printed
+	} else {
 		return nil, setColors == nil
 	}
 	values := copyableValuesFromDef(def)

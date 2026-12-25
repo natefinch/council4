@@ -5,11 +5,13 @@ import (
 	"testing"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
+	"github.com/natefinch/council4/opt"
 )
 
 // Source review: issue #3374. CR 2026-09-25 (verified copy, effective
@@ -243,5 +245,96 @@ func TestFaceDownSpellObservationStillShowsControllerHiddenCard(t *testing.T) {
 		if viewer != game.Player1 && private.Exists {
 			t.Fatalf("opponent sees face-down card %+v", private.Val)
 		}
+	}
+}
+
+// Source review: https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// CR 702.37c, 702.168b, 707.2-3, 707.10f and 708.2,5: copy the anonymous
+// creature's characteristics (including disguise ward), not the hidden card
+// or face-down status. Scryfall /cards/{printing}/rulings, 2026-12-25:
+// Museum Nightwatch 37860682-4973-4a0f-a43a-3056037bd2dc confirms ward {2};
+// Slick Imitator 3e86ef50-4939-4e7c-853d-438f0f3e0411 copies at speed 4.
+func TestSlickImitatorCopiesDisguise(t *testing.T) {
+	g, e, card := faceDownCostGame(t, "Museum Nightwatch", mana.C, 4)
+	imitator := addCombatPermanent(g, game.Player1, registryCardDef(t, "Slick Imitator"))
+	g.Players[game.Player1].Speed = 4
+	original := castFaceDownPaying(t, e, g, card, game.FaceDownDisguise, 3)
+	if !e.applyAction(g, game.Player1, action.ActivateAbility(imitator.ObjectID, 0, []game.Target{game.StackObjectTarget(original.ID)}, 0)) {
+		t.Fatal("could not activate Slick Imitator")
+	}
+	e.resolveTopOfStack(g, &TurnLog{})
+	copySpell, ok := g.Stack.Peek()
+	if !ok || !copySpell.Copy || copySpell.FaceDown || !original.FaceDown {
+		t.Fatal("want a face-up copy and the original still face down")
+	}
+	e.resolveTopOfStack(g, &TurnLog{})
+	if len(g.Battlefield) != 1 {
+		t.Fatal("expected only the copy token")
+	}
+	token := g.Battlefield[0]
+	toughness, known := effectiveToughness(g, token)
+	if token.FaceDown || !hasKeyword(g, token, game.Ward) || effectivePower(g, token) != 2 ||
+		!known || toughness != 2 || permanentEffectiveName(g, token) != "" {
+		t.Fatal("copy did not enter as a nameless face-up 2/2 with ward")
+	}
+	assertEvent(t, g.Events, game.EventSpellResolved, func(event game.Event) bool {
+		return event.StackObjectID == copySpell.ID && event.CardID == 0 && event.CardCharacteristicsKnown &&
+			len(event.Colors) == 0 && len(event.CardSubtypes) == 0 && !event.FaceDown
+	})
+}
+
+func TestFaceDownCopyRetainsExceptionsNotHiddenCard(t *testing.T) {
+	g, e, original := castFaceDownForOpponentResponse(t, "Zoetic Cavern", game.FaceDownMorph)
+	target := original
+	for _, colors := range [][]color.Color{{color.Red}, nil} {
+		addEffectSpellToStack(g, game.Player2, game.CopyStackObject{
+			Object: game.TargetStackObjectReference(0), SetColors: colors,
+		}, []game.Target{game.StackObjectTarget(target.ID)})
+		e.resolveTopOfStack(g, &TurnLog{})
+		copied, ok := g.Stack.Peek()
+		if !ok || !copied.Copy || copied.ID == target.ID {
+			t.Fatal("missing spell copy")
+		}
+		view := NewObservation(g, game.Player2).stackObjectView(copied)
+		if view.FaceDownCard.Exists || view.FaceDown || view.Name != "" || view.ManaValue != 0 ||
+			!slices.Equal(view.Types, []types.Card{types.Creature}) || !slices.Equal(view.Colors, []color.Color{color.Red}) {
+			t.Fatalf("opponent's copy view = %+v", view)
+		}
+		assertEvent(t, g.Events, game.EventSpellCopied, func(event game.Event) bool {
+			return event.StackObjectID == copied.ID && event.CardID == 0 && event.CardCharacteristicsKnown &&
+				slices.Equal(event.CardTypes, []types.Card{types.Creature}) && slices.Equal(event.Colors, view.Colors)
+		})
+		target = copied
+	}
+	choices := preventionSourceCandidates(g, nil, nil, nil)
+	if len(choices) != 3 || choices[0].objectID != target.ID || choices[0].card.Val.CardID != 0 || choices[1].card.Val.CardID != 0 {
+		t.Fatal("prevention choice exposed the original card")
+	}
+	log := &TurnLog{}
+	e.resolveTopOfStack(g, log)
+	if len(log.Resolves) != 1 || log.Resolves[0].SourceID != 0 || log.Resolves[0].SourceName != "" {
+		t.Fatal("copy resolution log exposed the original card")
+	}
+	if len(g.Battlefield) != 1 || !slices.Equal(g.Battlefield[0].TokenDef.Colors, []color.Color{color.Red}) || hasKeyword(g, g.Battlefield[0], game.Ward) {
+		t.Fatal("copy of copy lost its red exception or gained ward")
+	}
+}
+
+func TestStormCopiesFaceDownValuesFromLastKnownSpell(t *testing.T) {
+	g, e, original := castFaceDownForOpponentResponse(t, "Zoetic Cavern", game.FaceDownMorph)
+	trigger := &game.StackObject{Controller: game.Player1, HasTriggerEvent: true, TriggerSpellLKI: original,
+		TriggerEvent: game.Event{StackObjectID: original.ID, SpellsCastBeforeThisTurn: opt.Val(1)}}
+	if !counterStackObject(g, original.ID) {
+		t.Fatal("original not countered")
+	}
+	e.resolveStormTriggeredAbility(g, trigger, simPassPolicies(), &TurnLog{})
+	copied, ok := g.Stack.Peek()
+	if !ok || !copied.Copy || copied.FaceDown {
+		t.Fatal("storm did not make a face-up copy")
+	}
+	e.resolveTopOfStack(g, &TurnLog{})
+	if len(g.Battlefield) != 1 || !permanentHasType(g, g.Battlefield[0], types.Creature) ||
+		permanentHasType(g, g.Battlefield[0], types.Land) || !g.Players[game.Player1].Graveyard.Contains(original.SourceID) {
+		t.Fatal("storm copied the hidden land or moved the countered card")
 	}
 }
