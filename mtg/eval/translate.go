@@ -129,6 +129,10 @@ func appendPrimitiveAtoms(atoms []EffectAtom, primitive game.Primitive) []Effect
 		return append(atoms, quantityAtom(EffectLifeGained, p.Amount, affectedFromPlayer(p.Player)))
 	case game.LoseLife:
 		return append(atoms, quantityAtom(EffectLifeLost, p.Amount, affectedFromPlayer(p.Player)))
+	case game.SetAllLifeTotals:
+		// The destination total does not say who gains or loses life, or by
+		// how much. That depends on everyone's life total at resolution.
+		return append(atoms, EffectAtom{Kind: EffectUnknown, IsDynamic: true})
 	case game.ExchangeLifeTotalWithSourceCharacteristic:
 		// The exchange can gain or lose life and raises or lowers a source
 		// characteristic depending on runtime values, so it has no stable atom.
