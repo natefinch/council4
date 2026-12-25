@@ -356,10 +356,6 @@ func dynamicReferenceResolver(g *game.Game, obj opt.V[*game.StackObject], contro
 // zero (CR 800.4a removes only players who have left the game).
 func fewestAmongPlayers(g *game.Game, obj opt.V[*game.StackObject], controller game.PlayerID, dynamic *game.DynamicAmount, groupMember opt.V[game.PlayerID]) int {
 	resolver := dynamicReferenceResolver(g, obj, controller, groupMember)
-	var source *game.Permanent
-	if obj.Exists && obj.Val != nil {
-		source, _ = sourcePermanent(g, obj.Val)
-	}
 	sel := game.Selection{}
 	if dynamic.Selection != nil {
 		sel = *dynamic.Selection
@@ -373,7 +369,7 @@ func fewestAmongPlayers(g *game.Game, obj opt.V[*game.StackObject], controller g
 		if dynamic.Kind == game.DynamicAmountFewestCardsInHand {
 			count = cardInstanceCount(g, g.Players[playerID].Hand.All())
 		} else {
-			count = len(playerControlledSelectionCandidates(g, resolver, source, playerID, sel))
+			count = len(playerControlledSelectionCandidates(g, resolver, playerID, sel))
 		}
 		if fewest < 0 || count < fewest {
 			fewest = count

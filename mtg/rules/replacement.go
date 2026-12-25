@@ -1119,12 +1119,13 @@ func applyEntryCopyValues(ctx enterBattlefieldContext, g *game.Game, permanent *
 	controller := effectiveController(g, permanent)
 	obj := &game.StackObject{Controller: controller, SourceID: permanent.ObjectID}
 	resolver := newReferenceResolverWithSource(g, obj, permanent)
+	matches := resolver.permanentSelectionMatcher(replacement.EntersAsCopySelection)
 	var candidates []*game.Permanent
 	for _, candidate := range g.Battlefield {
 		if candidate.ObjectID == permanent.ObjectID {
 			continue
 		}
-		if !resolver.permanentMatchesGroupSelection(replacement.EntersAsCopySelection, permanent, candidate) {
+		if !matches(candidate) {
 			continue
 		}
 		if replacement.EntersAsCopyMaxManaValueFromManaSpent {
@@ -1676,12 +1677,12 @@ func entersWithCountersGroupMatches(g *game.Game, replacement *game.ReplacementE
 	}
 	sourcePermanent, _ := permanentByObjectID(g, replacement.SourceObjectID)
 	controller := replacementCurrentController(g, replacement)
-	resolver := newReferenceResolver(g, &game.StackObject{
+	resolver := newReferenceResolverWithSource(g, &game.StackObject{
 		SourceID:     replacement.SourceObjectID,
 		SourceCardID: replacement.SourceCardID,
 		Controller:   controller,
-	})
-	return resolver.permanentMatchesGroupSelection(replacement.EntersWithCountersRecipient, sourcePermanent, permanent)
+	}, sourcePermanent)
+	return resolver.permanentSelectionMatcher(replacement.EntersWithCountersRecipient)(permanent)
 }
 
 func tokenCreationReplacementMatches(g *game.Game, replacement *game.ReplacementEffect, event game.Event, token *game.CardDef) bool {

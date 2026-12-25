@@ -22,7 +22,6 @@ import (
 // several type slots, so the kept set is the union of the chosen permanents.
 func handleKeepOnePerType(r *effectResolver, prim game.KeepOnePerType) effectResolved {
 	res := effectResolved{accepted: true}
-	source, _ := sourcePermanent(r.game, r.obj)
 	resolver := newReferenceResolver(r.game, r.obj)
 	players := playersInAPNAPOrder(r.game, r.playerGroupMembers(prim.Players))
 
@@ -34,7 +33,7 @@ func handleKeepOnePerType(r *effectResolver, prim game.KeepOnePerType) effectRes
 		// and type so control and type changes are honored). A can't-be-sacrificed
 		// permanent stays in the pool so it remains eligible to be the kept one of
 		// its type, but is filtered out of the sacrifice set below.
-		pool := playerControlledSelectionCandidates(r.game, resolver, source, playerID, prim.AffectedSelection)
+		pool := playerControlledSelectionCandidates(r.game, resolver, playerID, prim.AffectedSelection)
 		if len(pool) == 0 {
 			continue
 		}
@@ -44,7 +43,7 @@ func handleKeepOnePerType(r *effectResolver, prim game.KeepOnePerType) effectRes
 		}
 		kept := make(map[game.ObjectID]bool)
 		for _, cardType := range prim.Types {
-			candidates := keepCandidatesOfType(resolver, source, pool, cardType)
+			candidates := keepCandidatesOfType(resolver, pool, cardType)
 			if len(candidates) == 0 {
 				continue
 			}
@@ -72,11 +71,12 @@ func handleKeepOnePerType(r *effectResolver, prim game.KeepOnePerType) effectRes
 // keepCandidatesOfType filters pool to the permanents that have cardType,
 // evaluated through effective permanent values so a permanent whose types have
 // changed, or a token, is matched by its current types.
-func keepCandidatesOfType(resolver referenceResolver, source *game.Permanent, pool []*game.Permanent, cardType types.Card) []*game.Permanent {
+func keepCandidatesOfType(resolver referenceResolver, pool []*game.Permanent, cardType types.Card) []*game.Permanent {
 	sel := game.Selection{RequiredTypesAny: []types.Card{cardType}}
+	matches := resolver.permanentSelectionMatcher(&sel)
 	var candidates []*game.Permanent
 	for _, permanent := range pool {
-		if resolver.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if matches(permanent) {
 			candidates = append(candidates, permanent)
 		}
 	}

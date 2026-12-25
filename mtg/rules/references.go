@@ -497,9 +497,10 @@ func (r referenceResolver) playerGroup(ref game.PlayerGroupReference) []game.Pla
 	if ref.ControlsMatching == nil {
 		return base
 	}
+	matches := r.permanentSelectionMatcher(ref.ControlsMatching)
 	filtered := base[:0]
 	for _, playerID := range base {
-		if r.playerControlsMatchingPermanent(playerID, ref.ControlsMatching) {
+		if r.playerControlsMatchingPermanent(playerID, matches) {
 			filtered = append(filtered, playerID)
 		}
 	}
@@ -545,15 +546,14 @@ func (r referenceResolver) playerGroupBase(ref game.PlayerGroupReference) []game
 // per-member conditional on a player group ("Each player who controls an
 // artifact or enchantment creates a token"). Control is read through
 // effectiveController, so a control change taking effect as the group effect
-// resolves is honored. Unlike playerControlsSelection, it applies no
-// sacrifice-eligibility exclusion: the conditional turns on mere control of a
-// qualifying permanent, not on whether it could be sacrificed.
-func (r referenceResolver) playerControlsMatchingPermanent(playerID game.PlayerID, sel *game.Selection) bool {
+// resolves is honored. The conditional turns on mere control of a qualifying
+// permanent, not on whether it could be sacrificed.
+func (r referenceResolver) playerControlsMatchingPermanent(playerID game.PlayerID, matches func(*game.Permanent) bool) bool {
 	for _, permanent := range r.g.Battlefield {
 		if effectiveController(r.g, permanent) != playerID {
 			continue
 		}
-		if r.permanentMatchesGroupSelection(sel, nil, permanent) {
+		if matches(permanent) {
 			return true
 		}
 	}
@@ -832,12 +832,12 @@ func (r referenceResolver) saddleContributorGroupMembers(ref game.GroupReference
 		return []id.ID{}
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
+	matches := r.permanentSelectionMatcher(&sel)
 	members := make([]id.ID, 0, len(contributorIDs))
 	for _, contributorID := range contributorIDs {
 		permanent, ok := permanentByObjectID(r.g, contributorID)
 		if !ok || !activeBattlefieldPermanent(permanent) ||
-			!r.permanentMatchesGroupSelection(&sel, source, permanent) {
+			!matches(permanent) {
 			continue
 		}
 		members = append(members, contributorID)
@@ -847,7 +847,7 @@ func (r referenceResolver) saddleContributorGroupMembers(ref game.GroupReference
 
 func (r referenceResolver) attackedThisTurnGroupMembers(ref game.GroupReference) []id.ID {
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
+	matches := r.permanentSelectionMatcher(&sel)
 	seen := make(map[id.ID]bool)
 	var members []id.ID
 	for _, event := range eventsThisTurnWindow(r.g) {
@@ -857,7 +857,7 @@ func (r referenceResolver) attackedThisTurnGroupMembers(ref game.GroupReference)
 		seen[event.PermanentID] = true
 		permanent, ok := permanentByObjectID(r.g, event.PermanentID)
 		if !ok || !activeBattlefieldPermanent(permanent) ||
-			!r.permanentMatchesGroupSelection(&sel, source, permanent) {
+			!matches(permanent) {
 			continue
 		}
 		members = append(members, event.PermanentID)
@@ -939,12 +939,12 @@ func (r referenceResolver) attachmentsGroupMembers(ref game.GroupReference) []id
 	}
 	anchorID := resolved.permanent.ObjectID
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
+	matches := r.permanentSelectionMatcher(&sel)
 	members := []id.ID{}
 	for _, permanent := range r.g.Battlefield {
 		if !permanent.AttachedTo.Exists || permanent.AttachedTo.Val != anchorID ||
 			!activeBattlefieldPermanent(permanent) ||
-			!r.permanentMatchesGroupSelection(&sel, source, permanent) {
+			!matches(permanent) {
 			continue
 		}
 		members = append(members, permanent.ObjectID)
@@ -954,8 +954,8 @@ func (r referenceResolver) attachmentsGroupMembers(ref game.GroupReference) []id
 
 func (r referenceResolver) battlefieldGroupMembers(ref game.GroupReference) []id.ID {
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
-	if sel.ExcludeSource && source == nil {
+	matches := r.groupSelectionMatcher(&sel)
+	if matches == nil {
 		return []id.ID{}
 	}
 	excludedID := r.exclusionObjectID(ref)
@@ -964,7 +964,7 @@ func (r referenceResolver) battlefieldGroupMembers(ref game.GroupReference) []id
 		if excludedID != 0 && permanent.ObjectID == excludedID {
 			continue
 		}
-		if !r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		members = append(members, permanent.ObjectID)
@@ -989,7 +989,7 @@ func (r referenceResolver) triggeringAttackersGroupMembers(ref game.GroupReferen
 		return []id.ID{}
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
+	matches := r.permanentSelectionMatcher(&sel)
 	defenderFilter := ref.AttackedDefenderFilter()
 	members := make([]id.ID, 0)
 	for _, objectID := range triggeringAttackerObjectIDs(r.g, r.obj.TriggerEvent) {
@@ -997,7 +997,7 @@ func (r referenceResolver) triggeringAttackersGroupMembers(ref game.GroupReferen
 		if !ok {
 			continue
 		}
-		if !r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		if defenderFilter != game.TriggerControllerAny {
@@ -1083,8 +1083,8 @@ func (r referenceResolver) sameNameGroupMembers(ref game.GroupReference) []id.ID
 		return []id.ID{}
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
-	if sel.ExcludeSource && source == nil {
+	matches := r.groupSelectionMatcher(&sel)
+	if matches == nil {
 		return []id.ID{}
 	}
 	members := make([]id.ID, 0, len(r.g.Battlefield))
@@ -1093,7 +1093,7 @@ func (r referenceResolver) sameNameGroupMembers(ref game.GroupReference) []id.ID
 		if !ok || name != anchorName {
 			continue
 		}
-		if !r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		members = append(members, permanent.ObjectID)
@@ -1130,8 +1130,8 @@ func (r referenceResolver) objectControlledGroupMembers(ref game.GroupReference)
 		return []id.ID{}
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
-	if sel.ExcludeSource && source == nil {
+	matches := r.groupSelectionMatcher(&sel)
+	if matches == nil {
 		return []id.ID{}
 	}
 	excludedID := r.exclusionObjectID(ref)
@@ -1143,7 +1143,7 @@ func (r referenceResolver) objectControlledGroupMembers(ref game.GroupReference)
 		if effectiveController(r.g, permanent) != controller {
 			continue
 		}
-		if !r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		members = append(members, permanent.ObjectID)
@@ -1167,8 +1167,8 @@ func (r referenceResolver) playerControlledGroupMembers(ref game.GroupReference)
 		return []id.ID{}
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
-	if sel.ExcludeSource && source == nil {
+	matches := r.groupSelectionMatcher(&sel)
+	if matches == nil {
 		return []id.ID{}
 	}
 	excludedID := r.exclusionObjectID(ref)
@@ -1180,7 +1180,7 @@ func (r referenceResolver) playerControlledGroupMembers(ref game.GroupReference)
 		if effectiveController(r.g, permanent) != controller {
 			continue
 		}
-		if !r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		members = append(members, permanent.ObjectID)
@@ -1198,8 +1198,8 @@ func (r referenceResolver) playerGroupControlledGroupMembers(ref game.GroupRefer
 		controllers[player] = true
 	}
 	sel := ref.Selection()
-	source, _ := r.sourcePermanent()
-	if sel.ExcludeSource && source == nil {
+	matches := r.groupSelectionMatcher(&sel)
+	if matches == nil {
 		return []id.ID{}
 	}
 	excludedID := r.exclusionObjectID(ref)
@@ -1211,34 +1211,54 @@ func (r referenceResolver) playerGroupControlledGroupMembers(ref game.GroupRefer
 		if !controllers[effectiveController(r.g, permanent)] {
 			continue
 		}
-		if r.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if matches(permanent) {
 			members = append(members, permanent.ObjectID)
 		}
 	}
 	return members
 }
 
-// permanentMatchesGroupSelection reports whether permanent satisfies the group's
-// Selection. Callers hoist the source-exclusion divergence (an ExcludeSource
-// group with no source permanent matches nothing) out of the enumeration loop.
-func (r referenceResolver) permanentMatchesGroupSelection(sel *game.Selection, source, permanent *game.Permanent) bool {
-	values := effectivePermanentValues(r.g, permanent)
+// permanentSelectionMatcher binds the source once before enumerating a
+// selection. Only the live resolving object can be excluded: a card that left
+// and returned has a new ObjectID, so it is not the source of the old ability.
+func (r referenceResolver) permanentSelectionMatcher(sel *game.Selection) func(*game.Permanent) bool {
+	return r.newPermanentSelectionMatcher(sel, false)
+}
+
+// groupSelectionMatcher returns nil for group references that require a live
+// source for a top-level ExcludeSource when the source is missing. Ordinary
+// selection choices do not have this requirement.
+func (r referenceResolver) groupSelectionMatcher(sel *game.Selection) func(*game.Permanent) bool {
+	return r.newPermanentSelectionMatcher(sel, sel.ExcludeSource)
+}
+
+func (r referenceResolver) newPermanentSelectionMatcher(sel *game.Selection, requireSource bool) func(*game.Permanent) bool {
+	source, found := r.sourcePermanent()
+	if requireSource && !found {
+		return nil
+	}
 	subject := selectionSubject{
-		kind:              subjectPermanent,
-		g:                 r.g,
-		permanent:         permanent,
-		values:            values,
-		viewer:            r.resolvingController(),
-		resolutionChoices: r.obj.ResolutionChoices,
-		obj:               r.obj,
+		kind:   subjectPermanent,
+		g:      r.g,
+		viewer: r.resolvingController(),
+		obj:    r.obj,
 	}
-	if selectionReadsController(sel) {
-		subject.controller = effectiveController(r.g, permanent)
+	if r.obj != nil {
+		subject.resolutionChoices = r.obj.ResolutionChoices
 	}
-	if source != nil {
+	if found {
 		subject.sourceObjectID = source.ObjectID
 	}
-	return matchSelection(&subject, sel)
+	readsController := selectionReadsController(sel)
+	return func(permanent *game.Permanent) bool {
+		candidate := subject
+		candidate.permanent = permanent
+		candidate.values = effectivePermanentValues(r.g, permanent)
+		if readsController {
+			candidate.controller = effectiveController(r.g, permanent)
+		}
+		return matchSelection(&candidate, sel)
+	}
 }
 
 // exclusionObjectID resolves the group's excluded object to its identity object

@@ -16,11 +16,10 @@ func handleOptionalCounterForEachPlayer(r *effectResolver, prim game.OptionalCou
 		return res
 	}
 
-	source, _ := sourcePermanent(r.game, r.obj)
 	resolver := newReferenceResolver(r.game, r.obj)
 	members := playersInAPNAPOrder(r.game, r.playerGroupMembers(prim.Players))
 	for _, member := range members {
-		candidates := playerControlledSelectionCandidates(r.game, resolver, source, member, prim.Selection)
+		candidates := playerControlledSelectionCandidates(r.game, resolver, member, prim.Selection)
 		if len(candidates) == 0 ||
 			!r.engine.chooseMay(r.game, r.agents, member, "Put counters on a permanent you control?", r.log) {
 			continue
@@ -41,7 +40,6 @@ func handleOptionalCounterForEachPlayer(r *effectResolver, prim game.OptionalCou
 		if !ok || !permanentStillEligibleForPlayer(
 			r.game,
 			resolver,
-			source,
 			member,
 			prim.Selection,
 			permanent,
@@ -63,7 +61,6 @@ func handleOptionalCounterForEachPlayer(r *effectResolver, prim game.OptionalCou
 func permanentStillEligibleForPlayer(
 	g *game.Game,
 	resolver referenceResolver,
-	source *game.Permanent,
 	player game.PlayerID,
 	selection game.Selection,
 	permanent *game.Permanent,
@@ -71,5 +68,5 @@ func permanentStillEligibleForPlayer(
 	if permanent == nil || !activeBattlefieldPermanent(permanent) || effectiveController(g, permanent) != player {
 		return false
 	}
-	return resolver.permanentMatchesGroupSelection(&selection, source, permanent)
+	return resolver.permanentSelectionMatcher(&selection)(permanent)
 }

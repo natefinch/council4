@@ -156,11 +156,10 @@ func resolutionChoiceOptions(g *game.Game, obj *game.StackObject, playerID game.
 		if choice.Selection == nil {
 			break
 		}
-		resolver := referenceResolver{g: g, obj: obj}
+		matches := newReferenceResolver(g, obj).permanentSelectionMatcher(choice.Selection)
 		index := 0
 		for _, permanent := range g.Battlefield {
-			if permanent == nil ||
-				!resolver.permanentMatchesGroupSelection(choice.Selection, nil, permanent) {
+			if permanent == nil || !matches(permanent) {
 				continue
 			}
 			name := permanentEffectiveName(g, permanent)
