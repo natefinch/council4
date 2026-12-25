@@ -860,6 +860,10 @@ triggers, while face-down spells record creature type and mana value zero.
 This covers priority, free, paid resolution, madness, prepared-copy and
 face-down routes. Storm records the prior cast count on the event and copies
 the spell (or its LKI) when its trigger resolves, allowing new targets.
+Copies of face-down spells use the anonymous creature's copiable values,
+including disguise ward, rather than the printed face or face-down status.
+They resolve as face-up tokens. Their stack ID identifies the spell without
+linking public events, choices or logs to the hidden card.
 
 `pushAbilityToStack(g, obj)` pushes a non-costed ability object and emits its
 target events, notably for triggered abilities. Compatibility stack-push helpers
