@@ -33,8 +33,10 @@ func newSkyshroudCondor() *game.CardDef {
 			Toughness:  opt.Val(game.PT{Value: 2}),
 			StaticAbilities: []game.StaticAbility{
 				{
-					Text:                                     skyshroudCondorCastRestriction,
-					CastOnlyAfterCastingAnotherSpellThisTurn: true,
+					Text: skyshroudCondorCastRestriction,
+					CastRestriction: opt.Val(game.Condition{EventHistory: opt.Val(game.EventHistoryCondition{
+						Pattern: game.TriggerPattern{Event: game.EventSpellCast, Controller: game.TriggerControllerYou},
+					})}),
 				},
 				game.FlyingStaticBody,
 			},

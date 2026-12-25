@@ -1375,6 +1375,9 @@ func (p ApplyRule) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 		if !effect.Kind.Valid() {
 			return errors.New("rule effect has an unsupported kind")
 		}
+		if effect.RestrictedDuringControllerTurn && !effect.honorsControllerTurnScope() {
+			return errors.New("rule effect does not honor RestrictedDuringControllerTurn")
+		}
 		if effect.Duration == DurationUntilEndOfYourNextUpkeep {
 			return errors.New("rule effects do not support an until-the-end-of-your-next-upkeep duration")
 		}

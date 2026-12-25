@@ -85,7 +85,11 @@ func priorSpellCreature(name string) *game.CardDef {
 	def := vanillaCreature(name, 4, 4, game.Flying)
 	def.ColorIdentity = color.NewIdentity(color.Blue)
 	def.ManaCost = opt.Val(cost.Mana{cost.O(2), cost.U})
-	def.StaticAbilities = append(def.StaticAbilities, game.StaticAbility{CastOnlyAfterCastingAnotherSpellThisTurn: true})
+	def.StaticAbilities = append(def.StaticAbilities, game.StaticAbility{
+		CastRestriction: opt.Val(game.Condition{EventHistory: opt.Val(game.EventHistoryCondition{
+			Pattern: game.TriggerPattern{Event: game.EventSpellCast, Controller: game.TriggerControllerYou},
+		})}),
+	})
 	return def
 }
 
