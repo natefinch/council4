@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/cost"
@@ -66,56 +67,83 @@ func gorillaWarCryTimingFixture() *game.CardDef {
 	}, cost.Mana{cost.O(1), cost.R})
 }
 
-// Source review: Gorilla War Cry, Oracle ID 60a7f61c-41ad-4dce-b556-a99bf38c3d73,
-// printing 7f738b12-8664-4f27-a006-c4574a71885a and its 2013-09-20 ruling;
-// retained source and initial probe are in the #4353 handoff. Official CR
-// 2026-11-06 rules 503.1, 603.7a-d, 611.2a,c, and 702.111a-c govern the
-// one-shot upkeep draw, resolution-time group, and until-end-of-turn menace.
+// Source review: pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
+// Gorilla War Cry Oracle ID 60a7f61c-41ad-4dce-b556-a99bf38c3d73, printing
+// 7f738b12-8664-4f27-a006-c4574a71885a (ME4 #124), {1}{R} Instant. Oracle:
+// "Cast this spell only during combat before blockers are declared. All
+// creatures gain menace until end of turn. (They can't be blocked except by
+// two or more creatures.) Draw a card at the beginning of the next turn's
+// upkeep."
+//
+// Scryfall rulings URI
+// https://api.scryfall.com/cards/7f738b12-8664-4f27-a006-c4574a71885a/rulings,
+// retrieved 2026-12-25; its single WotC ruling dated 2013-09-20 states:
+// "If a turn has multiple combat phases, this spell can be cast during any of
+// them as long as it's before the beginning of that phase's Declare Blockers
+// Step."
+//
+// Official Wizards Comprehensive Rules effective 2026-11-06, linked from
+// https://magic.wizards.com/en/rules and read at
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829).
+// Read CR 117.1a, 503.1, 503.1a, 506.8b, 506.8c, 506.8e, 508.8, 603.7a-d,
+// 611.2a/c and 702.111a-c: the spell is cast with priority in any combat before blockers,
+// its resolution grants menace to the affected creature set until end of turn,
+// and creates a one-shot draw trigger for its controller at the next upkeep.
 func TestGorillaWarCryPaidCombatAndNextUpkeep(t *testing.T) {
-	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-	g.Turn.ActivePlayer, g.Turn.PriorityPlayer = game.Player1, game.Player1
-	beginCombatPosition.set(g)
-	e := NewEngine(nil)
-	ally, opponent := addCreaturePermanent(g, game.Player1), addCreaturePermanent(g, game.Player2)
-	drawn := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Next upkeep draw"}})
-	def := gorillaWarCryTimingFixture()
-	def.SpellAbility = opt.Val(game.Mode{Sequence: []game.Instruction{
-		{Primitive: game.ApplyContinuous{
-			ContinuousEffects: []game.ContinuousEffect{{
-				Layer: game.LayerAbility, Group: game.BattlefieldGroup(game.Selection{RequiredTypes: []types.Card{types.Creature}}),
-				AddKeywords: []game.Keyword{game.Menace},
-			}},
-			Duration: game.DurationUntilEndOfTurn,
-		}},
-		{Primitive: game.CreateDelayedTrigger{Trigger: game.DelayedTriggerDef{
-			Timing: game.DelayedAtBeginningOfNextUpkeep,
-			Content: game.Mode{Sequence: []game.Instruction{{
-				Primitive: game.Draw{Amount: game.Fixed(1), Player: game.ControllerReference()},
-			}}}.Ability(),
-		}}},
-	}}.Ability())
-	card := addCardToHand(g, game.Player1, def)
-	pool := &g.Players[game.Player1].ManaPool
-	pool.Add(mana.C, 1)
-	pool.Add(mana.R, 1)
-	if !e.applyAction(g, game.Player1, action.CastSpell(card, nil, 0, nil)) || !pool.IsEmpty() {
-		t.Fatal("could not cast Gorilla War Cry for {1}{R} in beginning of combat")
-	}
-	e.resolveTopOfStack(g, &TurnLog{})
-	if !hasKeyword(g, ally, game.Menace) || !hasKeyword(g, opponent, game.Menace) ||
-		g.Players[game.Player1].Hand.Contains(drawn) {
-		t.Fatal("resolution should give both creatures menace without drawing yet")
-	}
-	e.runEndingPhase(g, allPassAgents())
-	if hasKeyword(g, ally, game.Menace) || hasKeyword(g, opponent, game.Menace) ||
-		g.Players[game.Player1].Hand.Contains(drawn) {
-		t.Fatal("menace should expire through cleanup without drawing")
-	}
-	e.advanceToNextTurn(g)
-	e.runUpkeepStep(g, allPassAgents(), &TurnLog{})
-	if g.Turn.ActivePlayer != game.Player2 || !g.Players[game.Player1].Hand.Contains(drawn) {
-		t.Fatal("Gorilla War Cry should draw for its caster during the next player's upkeep")
-	}
+	t.Run("Gorilla War Cry", func(t *testing.T) {
+		def, err := cards.NewDefaultRegistry().LookupOracleID("60a7f61c-41ad-4dce-b556-a99bf38c3d73")
+		if err != nil {
+			t.Fatalf("lookup Gorilla War Cry by Oracle ID: %v", err)
+		}
+		if def.Name != "Gorilla War Cry" {
+			t.Fatalf("Oracle identity resolved to %q, want Gorilla War Cry", def.Name)
+		}
+
+		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+		g.Turn.ActivePlayer, g.Turn.PriorityPlayer = game.Player1, game.Player1
+		beginCombatPosition.set(g)
+		e := NewEngine(nil)
+		ally, opponent := addCreaturePermanent(g, game.Player1), addCreaturePermanent(g, game.Player2)
+		drawn := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Next upkeep draw"}})
+		card := addCardToHand(g, game.Player1, def)
+		pool := &g.Players[game.Player1].ManaPool
+		pool.Add(mana.C, 1)
+		pool.Add(mana.R, 1)
+		cast := action.CastSpell(card, nil, 0, nil)
+		for _, tc := range []struct {
+			name string
+			pos  timingPosition
+		}{
+			{name: "precombat main", pos: precombatPosition},
+			{name: "declare blockers", pos: blockPosition},
+		} {
+			probe := g.Clone()
+			tc.pos.set(probe)
+			if containsAction(e.legalActions(probe, game.Player1), cast) {
+				t.Fatalf("Gorilla War Cry was castable during %s", tc.name)
+			}
+		}
+		if !e.applyAction(g, game.Player1, cast) || !pool.IsEmpty() {
+			t.Fatal("could not cast Gorilla War Cry for {1}{R} in beginning of combat")
+		}
+		e.resolveTopOfStack(g, &TurnLog{})
+		if !hasKeyword(g, ally, game.Menace) || !hasKeyword(g, opponent, game.Menace) ||
+			g.Players[game.Player1].Hand.Contains(drawn) {
+			t.Fatal("resolution should give both creatures menace without drawing yet")
+		}
+		e.runEndingPhase(g, allPassAgents())
+		if hasKeyword(g, ally, game.Menace) || hasKeyword(g, opponent, game.Menace) ||
+			g.Players[game.Player1].Hand.Contains(drawn) {
+			t.Fatal("menace should expire through cleanup without drawing")
+		}
+		e.advanceToNextTurn(g)
+		e.runUpkeepStep(g, allPassAgents(), &TurnLog{})
+		if g.Turn.ActivePlayer != game.Player2 || !g.Players[game.Player1].Hand.Contains(drawn) {
+			t.Fatal("Gorilla War Cry should draw for its caster during the next player's upkeep")
+		}
+	})
 }
 
 func TestGorillaWarCryBeforeBlockersCastRoutes(t *testing.T) {
