@@ -3711,6 +3711,7 @@ func handleTurnFaceDown(r *effectResolver, prim game.TurnFaceDown) effectResolve
 	permanent.FaceDownFace = permanent.Face
 	permanent.FaceDown = true
 	permanent.FaceDownKind = game.FaceDownEffect
+	refreshStickerTimestamps(r.game, permanent.Stickers)
 	if prim.Characteristics.Exists {
 		characteristics := prim.Characteristics.Val
 		characteristics.Colors = slices.Clone(characteristics.Colors)

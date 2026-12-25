@@ -354,6 +354,10 @@ type Context interface {
 	CastRevealedCardsForFree(game.PlayerReference, []FoundCard) error
 	// ControlNextTurn schedules control using captured identities, not agents.
 	ControlNextTurn(game.PlayerReference) (bool, error)
+	// PutSticker lets the named player optionally place a sticker on a permanent
+	// they own from within the group. This is a resolution choice, not a target.
+	// The Engine supplies accessible, unused stickers and pays the chosen cost.
+	PutSticker(game.PlayerReference, game.GroupReference) (bool, error)
 	// Clash makes the source's controller clash with an opponent (CR 701.30).
 	// An unset opponent is chosen by the controller among living opponents; a
 	// set reference names that opponent.

@@ -55,6 +55,8 @@ type PlayerConfig struct {
 	// commanders. It normally has 99 cards, or 98 with two commanders.
 	Deck []*CardDef
 
+	Stickers StickerSetup
+
 	// PowerBracket is optional deck metadata for future simulations/reports.
 	PowerBracket string
 
@@ -202,6 +204,10 @@ type Game struct {
 	// reevaluates the departing object's abilities (CR 400.7, 122.2).
 	// Battlefield counters live only on Permanent.Counters.
 	CardCounters map[id.ID]counter.Set
+
+	// CardStickers holds stickers on objects outside the battlefield, keyed by
+	// physical card ID (or a departing token's ID until it ceases to exist).
+	CardStickers map[id.ID][]PlacedSticker
 
 	// ExileCounterExiledBy records, for each card that carries a named exile
 	// marker counter, the player who controlled the ability that exiled it. It
@@ -459,6 +465,7 @@ func NewGameWithRand(configs [NumPlayers]PlayerConfig, rng *rand.Rand) *Game {
 		p := NewPlayer(pid, cfg.Name)
 		p.PowerBracket = cfg.PowerBracket
 		p.PowerLevel = cfg.PowerLevel
+		p.StickerSheets = cfg.Stickers.selectSheets(rng)
 
 		// Create commander CardInstances and place them in the command zone.
 		for _, commander := range cfg.CommanderDefs() {

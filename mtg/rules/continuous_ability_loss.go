@@ -9,6 +9,9 @@ import (
 )
 
 func needsAbilityLayerEvaluation(g *game.Game, sources []staticAbilitySource) bool {
+	if hasGroupStaticSticker(g) {
+		return true
+	}
 	for index := range g.ContinuousEffects {
 		effect := &g.ContinuousEffects[index]
 		if effect.Layer == game.LayerAbility && (abilityEffectMayDepend(effect) || grantsBoardDependentStatic(effect)) {
@@ -151,6 +154,9 @@ func continuousBoardLayer(g *game.Game, recipient *game.Permanent, sources []sta
 	if layer == game.LayerAbility {
 		for _, permanent := range permanents {
 			for _, effect := range keywordCounterEffects(permanent) {
+				remaining = append(remaining, abilityLayerEffect{landTypeEffect: landTypeEffect{effect: effect}})
+			}
+			for _, effect := range permanentStickerEffects(permanent, layer, false) {
 				remaining = append(remaining, abilityLayerEffect{landTypeEffect: landTypeEffect{effect: effect}})
 			}
 		}

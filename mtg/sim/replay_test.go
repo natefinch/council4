@@ -9,6 +9,8 @@ import (
 	"github.com/natefinch/council4/mtg/agent"
 	"github.com/natefinch/council4/mtg/cardprogram"
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/cost"
+	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
 	"github.com/natefinch/council4/mtg/rules"
@@ -124,6 +126,69 @@ func TestRecordCapturesChoices(t *testing.T) {
 	}
 	if !captured {
 		t.Error("expected at least one recorded scry choice")
+	}
+}
+
+type stickerReplayAgent struct{ agent.SimpleCaster }
+
+func (stickerReplayAgent) ChooseChoice(_ rules.PlayerObservation, request game.ChoiceRequest) []int {
+	if len(request.Options) > 0 {
+		return []int{0}
+	}
+	return nil
+}
+
+func TestUnfinityStickerChoicesReplay(t *testing.T) {
+	ref := game.ProgramReference{ID: "test/sticker-replay", Version: "1"}
+	controller := game.ControllerReference()
+	catalog, err := cardprogram.NewCatalog([]cardprogram.Program{{Reference: ref, Resolve: func(ctx cardprogram.Context) error {
+		if _, err := ctx.Execute(game.AddPlayerCounter{
+			Amount: game.Fixed(1), Player: controller, CounterKind: counter.Ticket,
+		}); err != nil {
+			return err
+		}
+		_, err := ctx.PutSticker(controller, game.BattlefieldGroup(game.Selection{ExcludedTypes: []types.Card{types.Land}}))
+		return err
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	probe := &game.CardDef{CardFace: game.CardFace{
+		Name: "Replay sticker probe", ManaCost: opt.Val(cost.Mana{}), Types: []types.Card{types.Creature},
+		Power: opt.Val(game.PT{Value: 2}), Toughness: opt.Val(game.PT{Value: 2}),
+		TriggeredAbilities: []game.TriggeredAbility{{
+			Trigger: game.TriggerCondition{Type: game.TriggerWhen, Pattern: game.TriggerPattern{
+				Event: game.EventPermanentEnteredBattlefield, Source: game.TriggerSourceSelf,
+			}},
+			Content: game.Mode{Program: ref}.Ability(),
+		}},
+	}}
+	configs := scryDeckConfigs()
+	for i := range configs[0].Deck {
+		configs[0].Deck[i] = probe
+	}
+	for i := range 10 {
+		configs[0].Stickers.Sheets = append(configs[0].Stickers.Sheets, game.StickerSheet{
+			ID: string(rune('A' + i)),
+			Stickers: []game.Sticker{{
+				Kind: game.StickerPowerToughness, TicketCost: 2, Power: 2 + i, Toughness: 3,
+			}},
+		})
+	}
+	policies := genericAgents(0)
+	policies[0] = stickerReplayAgent{}
+	result, record := recordedRunWithLimits(configs, 42, policies, &catalog, 1, 0)
+	if !slices.ContainsFunc(result.Events, func(event game.Event) bool {
+		return event.Kind == game.EventCountersRemoved && event.CounterKind == counter.Ticket && event.Amount == 2
+	}) || !slices.ContainsFunc(result.Turns, func(turn rules.TurnLog) bool {
+		return slices.ContainsFunc(turn.Choices, func(choice game.ChoiceDecision) bool {
+			return choice.Request.Prompt == "Choose a sticker to place, or decline." && len(choice.Selected) == 1
+		})
+	}) {
+		t.Fatal("recorded game did not make and pay for a sticker choice")
+	}
+	if replayed := Replay(configs, record, catalog); !reflect.DeepEqual(replayed, result) {
+		t.Fatal("replay changed the selected sticker, payment, or game result")
 	}
 }
 

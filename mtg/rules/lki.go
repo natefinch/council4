@@ -2,6 +2,7 @@ package rules
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/color"
@@ -70,6 +71,10 @@ func snapshotPermanent(g *game.Game, permanent *game.Permanent, zoneType zone.Ty
 				break
 			}
 		}
+	}
+	if slices.ContainsFunc(permanent.Stickers, func(p game.PlacedSticker) bool { return p.Sticker.Kind == game.StickerAbility }) {
+		snapshot.StickeredAbilities = append([]game.Ability{}, values.abilities...)
+		snapshot.StickeredOrigins = maps.Clone(values.triggerOrigins)
 	}
 	if !permanent.Token {
 		if card, ok := g.GetCardInstance(permanent.CardInstanceID); ok {
@@ -148,6 +153,7 @@ func snapshotStackSpell(g *game.Game, obj *game.StackObject) game.ObjectSnapshot
 		Controller: obj.Controller,
 	}
 	if def, ok := stackSpellCharacteristicsDef(g, obj); ok {
+		snapshot.Name = def.Name
 		var keywords keywordSet
 		for index := range def.AbilityCount() {
 			addBodyKeywords(&keywords, def.BodyAt(index))

@@ -971,6 +971,9 @@ func continuousEffectsForLayer(g *game.Game, permanent *game.Permanent, values *
 		}
 	}
 	effects = appendStaticAbilityContinuousEffectsForLayer(effects, g, permanent, values, layer, sources)
+	if len(permanent.Stickers) != 0 {
+		effects = append(effects, permanentStickerEffects(permanent, layer, slices.Contains(values.types, types.Creature))...)
+	}
 	if layer == game.LayerAbility {
 		effects = append(effects, keywordCounterEffects(permanent)...)
 	}
@@ -1696,6 +1699,9 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 	case game.LayerText:
 		if effect.SetName != "" {
 			values.name = effect.SetName
+		}
+		if effect.InsertName != "" {
+			values.name = insertStickerName(values.name, effect.InsertName, effect.InsertNamePosition)
 		}
 		if choice, ok := sourceEntryChoice(g, effect, effect.SetNameFromSourceChoice); ok &&
 			choice.Kind == game.ResolutionChoiceCardName &&

@@ -47,6 +47,7 @@ func attachPermanentWithChoices(g *game.Game, attachment, target *game.Permanent
 // CR 704.5z.
 func refreshAttachmentTimestamp(g *game.Game, attachment *game.Permanent) {
 	attachment.AttachmentTimestamp = game.Timestamp(g.IDGen.Next())
+	refreshStickerTimestamps(g, attachment.Stickers)
 }
 
 func attachmentChoices(g *game.Game, attachment *game.Permanent, choiceCtx *replacementChoiceContext) (map[game.ChoiceKey]game.ResolutionChoiceResult, bool) {

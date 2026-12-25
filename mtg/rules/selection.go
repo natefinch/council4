@@ -1134,15 +1134,13 @@ func (s *selectionSubject) name() (string, bool) {
 		if s.card == nil || s.card.Def == nil {
 			return "", false
 		}
-		return s.card.Def.Name, true
+		name := s.card.Def.Name
+		if s.g != nil {
+			name = cardStickerName(name, s.g.CardStickers[s.card.ID])
+		}
+		return name, name != ""
 	case subjectPermanent:
-		if s.permanent != nil && s.permanent.FaceDown {
-			return "", false
-		}
-		if _, ok := permanentCardDef(s.g, s.permanent); !ok {
-			return "", false
-		}
-		return permanentEffectiveName(s.g, s.permanent), true
+		return permanentComparisonName(s.g, s.permanent)
 	case subjectEventPermanent:
 		if s.snapshot != nil {
 			return s.snapshot.Name, s.snapshot.Name != ""
@@ -1303,7 +1301,19 @@ func cardFacePT(g *game.Game, card *game.CardInstance, pick func(game.CardFace) 
 	if card == nil || card.Def == nil {
 		return 0, false
 	}
-	pt, dynamic := pick(card.Def.DefaultFace())
+	face := card.Def.DefaultFace()
+	if g != nil && (slices.Contains(face.Types, types.Creature) || slices.Contains(face.Subtypes, types.Vehicle)) {
+		placed := g.CardStickers[card.ID]
+		for i := len(placed) - 1; i >= 0; i-- {
+			sticker := placed[i].Sticker
+			if sticker.Kind == game.StickerPowerToughness {
+				face.Power = opt.Val(game.PT{Value: sticker.Power})
+				face.Toughness = opt.Val(game.PT{Value: sticker.Toughness})
+				break
+			}
+		}
+	}
+	pt, dynamic := pick(face)
 	// A bare definition (used for some spell-face predicates) has no owner
 	// context, even though its zero-value Owner is a valid player ID.
 	if pt.Exists && pt.Val.IsStar && (g == nil || card.ID == 0) {

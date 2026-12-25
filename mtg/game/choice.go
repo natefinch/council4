@@ -138,6 +138,9 @@ type ChoiceOption struct {
 	Index int
 	Label string
 
+	// Sticker identifies an available sticker, including its printed cost.
+	Sticker opt.V[StickerInfo]
+
 	// Card carries the public characteristics of the card or permanent this
 	// option selects, when the option represents one. It is unset for options
 	// that are not a specific card (e.g. "top"/"bottom" or "Pay 2 life").
