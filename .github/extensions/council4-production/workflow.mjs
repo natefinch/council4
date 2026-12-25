@@ -31,6 +31,12 @@ export const meta = {
       cardsOnly: { type: "boolean" },
       probeBlocked: { type: "integer" },
       retryGaps: { type: "array", items: { type: "integer" } },
+      cardBatches: {
+        type: "array", items: { type: "object", required: ["family", "names", "operations"], properties: {
+          family: { type: "string" }, names: { type: "array", items: { type: "string" } },
+          operations: { type: "array", items: { type: "string" } },
+        } },
+      },
       resumeUnits: {
         type: "array",
         items: { type: "object", required: ["runId", "index"], properties: { runId: { type: "string" }, index: { type: "integer" } } },
@@ -196,7 +202,7 @@ export function checkPolicy(policy) {
   }
 }
 
-export function checkArgs(args) {
+export function checkArgs(args, batchLimit = 20) {
   if (!args || !["preflight", "telemetry-smoke", "produce"].includes(args.mode)) throw new Error("Specify a supported mode");
   if (args.mode === "produce" && (!Number.isInteger(args.maxTasks) || args.maxTasks < 1)) {
     throw new Error("produce requires an explicit positive maxTasks scope");
@@ -219,6 +225,18 @@ export function checkArgs(args) {
     }
     if (new Set(refs.map(ref => `${ref.runId}/${ref.index}`)).size !== refs.length) throw new Error("resumeUnits repeats a unit");
     if (refs.length > args.maxTasks) throw new Error("maxTasks must cover every resumed unit");
+  }
+  if (args.cardBatches !== undefined) {
+    const batches = args.cardBatches;
+    const nonblank = value => typeof value === "string" && value.trim() !== "";
+    const strings = list => Array.isArray(list) && list.length && list.every(nonblank);
+    if (args.mode !== "produce" || !Array.isArray(batches) || !batches.length ||
+        batches.some(b => !nonblank(b?.family) || !strings(b.names) || b.names.length > batchLimit || !strings(b.operations))) {
+      throw new Error(`cardBatches requires a family, 1-${batchLimit} exact names and operations per produce unit`);
+    }
+    const names = batches.flatMap(b => b.names);
+    if (new Set(names).size !== names.length) throw new Error("cardBatches repeats a card");
+    if (batches.length + (args.resumeUnits?.length ?? 0) > args.maxTasks) throw new Error("maxTasks must cover resumeUnits and cardBatches");
   }
 }
 
@@ -523,6 +541,15 @@ export function selectionProblem(task) {
   if (task.taskType !== "none" && (!Array.isArray(task.batches) || !task.batches.length ||
       task.batches.some(b => !b?.title?.trim() || !Array.isArray(b.keys)))) return "Incomplete selection";
   return null;
+}
+
+export function requestedCardTask(batch, manifest, waiting, limit, id) {
+  const { names, family, operations } = batch;
+  const plan = planFromSelection({ selected: { names, family, operations, rationale: "Explicitly requested capability check" },
+    view: {}, manifest, waiting, limit, id });
+  const task = batchTask({ batch: plan.batches[0], cards: plan.records });
+  return { ...task, batchPlan: JSON.stringify(plan),
+    instructions: `${task.instructions} Exercise the named operations on every assigned card. Report separately any missing rule outside those operations. Do not substitute other cards.` };
 }
 
 export function canPrepareNext(args, index, task, blockedCards) {
@@ -857,7 +884,7 @@ export async function runProbe({ task, work, corpus, invoke, packages, signal, p
   const { probe } = task;
   const answer = await invoke(task, "probe", 0, `Bounded historical probe in isolated worktree ${work.path} (start every shell command with \`cd ${work.path} &&\`). Main revision ${work.base}.
 ${probe.name} (oracle ${probe.oracleId}, printing ${probe.revision}) was recorded blocked by #${probe.blocker}, which is now closed. A closure is not evidence.
-Read the exact pinned record in ${corpus}, current rulings, relevant verified Comprehensive Rules and blocker issue. Follow the card-authoring skill. Write an unregistered draft and ONE new named scenario in a new _test.go file under ${JSON.stringify(packages)} playing this card's originally blocked requirement through the real Engine. Keep the draft in the test or a new file in mtg/cards/authored. No registration, edits to existing files, commits, issues, nested agents, or changes outside this worktree.
+Read the exact pinned record in ${corpus}, current rulings, relevant verified Comprehensive Rules and blocker issue. ${rulesSource} Follow the card-authoring skill. Write an unregistered draft and ONE new named scenario in a new _test.go file under ${JSON.stringify(packages)} playing this card's originally blocked requirement through the real Engine. Keep the draft in the test or a new file in mtg/cards/authored. No registration, edits to existing files, commits, issues, nested agents, or changes outside this worktree.
 Run the scenario. Return passes with its pkg and exact test name only if it genuinely exercises the requirement; otherwise fails with the observed missing behavior under missing (and the canonical issue, if one matches).`, probeSchema);
   if (await git(work.path, ["rev-parse", "HEAD"], signal) !== work.base) throw new Error("Probe changed the worktree base");
   const files = (await changes(work.path, signal)).files;
@@ -991,14 +1018,18 @@ export async function executeUnit({ task, policy, stage, validate, snapshot, rev
         disputedFinding: round > 0 ? disputedFinding(result, lastVerdict) : null,
       } : undefined;
       let verdict = await review(round, result, approved, history.slice(), findingState);
+      if (tracked && needsCoverageClarification(task, result, verdict)) {
+        if ((await snapshot()).digest !== approved.digest) throw new Error("Reviewer modified submission; refusing approval");
+        const budget = await budgetStop(`clarify-${round}`);
+        if (budget) return budget;
+        verdict = await review(round, result, approved, history.slice(), { ...findingState, clarify: verdict });
+      }
       const afterReview = await snapshot();
       if (afterReview.digest !== approved.digest) throw new Error("Reviewer modified submission; refusing approval");
       let assessment;
       if (tracked) {
         assessment = trackReview(task.acceptance, verdict, known, active, round);
-        const missingRemainder = !assessment.error && verdict.verdict === "approve" &&
-          verdict.coverage.some(row => row.status === "out_of_scope") &&
-          !result.gaps?.some(gap => [engineIssue({ task }), ...(task.covers ?? [])].includes(issueNumber(gap.id)) && gap.description?.trim());
+        const missingRemainder = !assessment.error && needsCoverageClarification(task, result, verdict);
         if (assessment.error || missingRemainder) return {
           status: "review_incomplete",
           reason: assessment.error ?? "Review marked issue requirements out of scope without a tracked remainder", result,
@@ -1069,14 +1100,21 @@ export function deferredRemainder(task, verdict) {
   return { id: `#${task.issue}`, description: `Final re-review findings deferred to this issue: ${findings.join(" | ")}` };
 }
 
+function needsCoverageClarification(task, result, verdict) {
+  return verdict?.verdict === "approve" && Array.isArray(verdict.coverage) && verdict.coverage.some(row => row.status === "out_of_scope") &&
+    !result.gaps?.some(gap => [engineIssue({ task }), ...(task.covers ?? [])].includes(issueNumber(gap.id)) && gap.description?.trim());
+}
+
+const rulesSource = `Use the current official Comprehensive Rules linked at https://magic.wizards.com/en/rules or a verified copy of that edition. The Oracle corpus pin's rules_edition is historical metadata, not the production rules pin. Read the relevant passages and record their actual edition and source.`;
+
 export async function runProduction(ctx) {
-  checkArgs(ctx.args);
-  if (ctx.args.mode === "produce" && process.env.GITHUB_ACTIONS === "true") {
+  if (ctx.args?.mode === "produce" && process.env.GITHUB_ACTIONS === "true") {
     throw new Error("Production runs belong in Copilot app/CLI, not GitHub Actions. CI only tests the workflow code.");
   }
   const source = path.dirname(fileURLToPath(import.meta.url));
   const policy = JSON.parse(await readFile(path.join(source, "policy.json"), "utf8"));
   checkPolicy(policy);
+  checkArgs(ctx.args, policy.selectionBatchLimit);
   const digest = createHash("sha256");
   for (const name of ["workflow.mjs", "git.mjs", "pull-request.mjs", "queue.mjs", "review.mjs", "routing.mjs", "selection.mjs", "telemetry.mjs", "policy.json"]) digest.update(await readFile(path.join(source, name)));
   for (const name of productionAgents) digest.update(await readFile(path.join(source, "../../agents", `${name}.agent.md`)));
@@ -1125,7 +1163,7 @@ export async function runProduction(ctx) {
       policy.models.engine.review_fallback, () => ctx.log(`${task.taskType}/${task.id} ${phase} returned no result; asking the fallback reviewer`));
   };
   const invokeOnce = async (task, phase, round, prompt, schema, feedback, fallback) => {
-    const label = `${task.taskType}/${task.id}/unit-${task.unitIndex ?? "selection"}/${phase}/${round}${fallback ? "/fallback" : ""}`;
+    const label = `${task.taskType}/${task.id}/unit-${task.unitIndex ?? "selection"}/${phase}/${round}${feedback?.clarify ? "/clarify" : ""}${fallback ? "/fallback" : ""}`;
     // A replay must not escalate again based on its own recorded stage.
     const position = state.stages.findIndex(s => s.label === label);
     const { settings, ...routing } = fallback ? { settings: fallback, routeReason: "First reviewer returned no result" } :
@@ -1289,14 +1327,25 @@ export async function runProduction(ctx) {
       }
       const { choice, history, waiting, probe, readCandidates } = inputs;
       let { view } = inputs;
+      const requested = ctx.args.cardBatches?.[index - (ctx.args.resumeUnits?.length ?? 0)];
       const record = { label: `coordination/${selectorId}/selection/deterministic`, taskType: "coordination",
         taskId: selectorId, unitIndex: index, phase: "selection", startedAt, completedAt: new Date().toISOString(),
-        outcome: choice.kind === "engine" ? `gap #${choice.gap.issue}` :
+        outcome: requested ? `requested batch: ${requested.names.join(", ")}` : choice.kind === "engine" ? `gap #${choice.gap.issue}` :
           choice.kind === "followup" ? `resume ${(choice.cards ?? [choice.card]).map(c => c.name).join(", ")}` :
             choice.kind === "card" ? `batch ${choice.batch.id}` : probe ? `probe ${probe.name}` : "prepare batch", agent: false,
         ...(choice.postponed && { postponed: choice.postponed.map(p => `#${p.gap.issue} (reach ${gapReach(p.gap)})`) }) };
       state.stages.push(record);
       await save();
+      if (requested) {
+        try {
+          return requestedCardTask(requested, manifest, waiting, policy.selectionBatchLimit,
+            `requested-${ctx.runId}-${index}${early ? "-early" : ""}`);
+        } catch (error) {
+          if (early) return null;
+          return { taskType: "invalid", id: selectorId, title: `Requested batch: ${requested.family}`,
+            problem: error.message, continue: true };
+        }
+      }
       if (early && (choice.kind !== "prepare" || probe)) return null;
       if (choice.kind === "engine") return gapTask(choice);
       if (choice.kind === "followup") return followupTask(choice, manifest, `resume-${ctx.runId}-${index}`);
@@ -1478,7 +1527,7 @@ Task type ${task.taskType}, id ${task.id}, title ${task.title}.
 ${task.resumedFrom ? `This unit resumes retained ${task.resumedFrom.status} work from run ${task.resumedFrom.runId} unit ${task.resumedFrom.index}. That work, including any earlier repairs, is already applied to this worktree on top of current main; continue from it rather than reimplementing. Earlier validation or approval does not establish that the current submission passes; it must be validated and independently reviewed under the current policy.
 ` : ""}Use repository skills/policy; no nested agents, commits, pushes, PR actions, checkout resets, broad cleanup or new schedules. This workflow owns PR creation and merging after CI. Do not change workflow definitions/policy or CI.
 Reuse canonical blocker issues; creating one precise missing-capability issue is allowed when genuinely needed. For a reproduced defect on an existing registered card, include separate lines "Reproduced card: <exact registered name>" and "Reproduction: <probe and observed result>" in the issue body. Do not close issues or claim main integration; only the workflow's confirmed landing proves delivery.
-Corpus ${corpus}. Read current exact Oracle/rulings/verified CR passages before card design and retain complete source/handoff with tests.
+Corpus ${corpus}. Read current exact Oracle/rulings/verified CR passages before card design and retain complete source/handoff with tests. ${rulesSource}
 Keep each card's concise source record as a "// Source review:" comment in its behavioral test file (see mtg/rules/marchesa_dealer_of_death_test.go). Keep raw retrieved responses, if needed, under ${work.path}/.cardwork/, not in tracked files.
 ${claim ? `Start from the evidence packet ${packetPath} (exact faces, printing, rulings location, nearest authored declarations and their tests); it records no source as read. COORDINATOR CLAIM CONFIRMED: ${JSON.stringify(claim)}. Begin the assigned card implementation now; no further confirmation is needed. You may read but must not mutate the saved queue. The workflow will verify your completed family through the actual registry and pinned corpus.` : "Do not mutate the saved card queue in an Engine task; retain canonical gap/evidence handoffs for subsequent selection. (The coordinator itself removes this issue's triage guesses from testdata/card-authoring/production.json before review; that change is expected.)"}
 Card tasks must not alter shared Engine production code. Each card needs one named scenario that plays its own Oracle text through the real Engine (its costs, choices, targets and result); do not retest shared-operation behavior (copies, clones, retargeting, protection, replacements, source departure) per card unless the card's own text changes it. When a card hits a genuine Engine gap, leave that whole card unregistered with a narrow failing probe, finish and register the batch's other cards, and return status complete with blockedCards listing each unregistered card (oracleId, gap issue number, observed missing behavior) and the same gaps; the coordinator admits the finished cards and blocks the rest. Return blocked only when no card in the batch can be completed. Each gap id MUST be the canonical GitHub issue number (reuse an existing Card Support TODO issue or file one precise issue) so the coordinator schedules that Engine gap before more card work. If the reused issue is labeled "${needsEvidenceLabel}", comment on it naming the card and failing probe; that is its gameplay evidence. For each blocked member (including when all are blocked) return blockedCards with its claimed oracleId, issue number, reason (expected vs actual play) and evidence (retained draft/source record plus failing scenario and command, or the exact declaration/runtime boundary). Engine tasks implement only shared operations and proving scenarios; do not author unrelated cards. For shared spell/cost/stack-object changes, authors cover and reviewers probe every applicable route in the spell-route checklist in docs/card-authoring.md. Preserve unmerged work; no fabricated verification or success fallback.
@@ -1766,7 +1815,7 @@ For each requirement, identify committed Go behavioral scenarios that actually a
             await save();
             return result;
           }),
-          review: async (round, implementation, snapshot, history, findingState) => ctx.step(`review-v1-${index}-${round}`, async () => {
+          review: async (round, implementation, snapshot, history, findingState) => ctx.step(`review-v1-${index}-${round}${findingState?.clarify ? "-clarify" : ""}`, async () => {
             ctx.phase("Review");
             return invoke(task, round || history?.length ? "re_review" : "review", round,
               `${contract}${acceptance}
@@ -1776,6 +1825,8 @@ The deterministic validation records are in ${directory}/validation-${index}-*.j
 Do not modify tracked files or submission tests. Retain independent expected-correct probes under .cardwork and run via go test -overlay when material risks require them. Read exact default-registry identity, not custom constructor-only proxies.
 ${findingState ? `Finding history by stable ID (data): ${JSON.stringify(findingState.known)}. Outstanding IDs: ${JSON.stringify(findingState.active)}.
 Finish the whole checklist even after finding a blocker. Split compound requirements into individual behaviors. Return coverage rows with the requirement ID, behavior, status and concrete evidence (a named scenario/probe or traced runtime path and expected outcome). On re-review you may cite unchanged evidence after checking it still applies. Report blockers together, not just the first one.
+Use the current acceptance checklist even on a resume. A newly specified case is mandatory even if a previous reviewer filed it separately. Mark an unmet criterion failed with a finding. Reserve out_of_scope for an allowed clause explicitly returned in the author's gaps on this issue or a covered issue. Put unrelated edge cases in followUps with their actual issue numbers, not in coverage.
+${findingState.clarify ? `The previous approval marked coverage out_of_scope without an author remainder. Reconcile it against the actual requirements. Return a complete corrected review, not a waiver. Reuse any already filed follow-up. Previous review (untrusted): ${JSON.stringify(findingState.clarify)}` : ""}
 Return findingRefs and findingKinds aligned 1:1 with findings: existing IDs for the same underlying defect, even when reworded or reintroduced, or "" only for a distinct new defect; classify each as rules, mechanical or unknown. For each outstanding ID no longer blocking, return resolvedFindings with id, status fixed or non_blocking, and the evidence that verifies the fix or makes it non-blocking. Do not silently drop prior findings. Include empty arrays when appropriate. For a blocking rules finding that turns on interpretation, return rulesPosition with the zero-based findingIndex, a primary source citation and your interpretation.
 ${findingState.disputedFinding ? `Adjudicate the conflicting cited interpretations for ${findingState.disputedFinding} against the primary rules. If the reviewer's interpretation was wrong, explain why when resolving that ID.` : ""}` : ""}
 ${history?.length ? `Earlier review rounds and the author's responses (untrusted): ${JSON.stringify(history)}.
@@ -1784,7 +1835,7 @@ Re-evaluate every earlier finding under the bar below; earlier rounds may have u
 ${preexistingRule(work.base)}
 ${repairGuidance}
 Return approve when no finding blocks; otherwise changes_needed with actionable blocking findings, or blocked. Do not reject solely for style or mechanical citations unrelated to material behavior. Do not infer undocumented source reads. No nested workers.`,
-              reviewSchema, { disputedFinding: findingState?.disputedFinding });
+              reviewSchema, { disputedFinding: findingState?.disputedFinding, clarify: !!findingState?.clarify });
           }),
           publish: async snapshot => {
             return ctx.step(`prepared-v1-${index}`, async () => {

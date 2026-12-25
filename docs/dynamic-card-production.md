@@ -259,10 +259,26 @@ Only a complete set of observed passes on unchanged main earns `already_supporte
 missing, skipped or failing scenarios leave the unit `blocked`. Neither outcome
 opens a PR or closes an issue. An empty fresh submission is reported without
 landing, and the run can continue.
-Card units cannot be resumed because their queue claim would need to be
-re-established. `maxTasks` must cover every resumed unit; any remaining units
-select work normally. This explicit recovery does not resume or modify the
-old run, or bypass its workflow-revision guard.
+Card drafts cannot be resumed. To retry an exact family or test held-out cards,
+pass `cardBatches` in produce mode, for example:
+
+```json
+{"mode":"produce","maxTasks":1,"cardBatches":[{"family":"morph","names":["Segmented Krotiq"],"operations":["Megamorph cast and turn face up"]}]}
+```
+
+Each batch uses one unit after `resumeUnits`, before normal selection. Use
+distinct exact names (up to `selectionBatchLimit` per batch). The coordinator
+looks up the printing in the current queue and obtains a fresh claim. It
+reports stale, blocked or ambiguous selections instead of substituting cards.
+`maxTasks` must cover both lists; any remaining units select work normally.
+This explicit recovery does not modify old runs or bypass their revision guard.
+
+Authors and reviewers use the [current official rules](card-authoring.md#required-comprehensive-rules-read),
+not the historical edition in the preservation corpus. A resumed review uses
+the current issue criteria. If an approval marks a criterion out of scope
+without a corresponding author remainder, the coordinator asks once for a
+corrected review within the Engine budget. Separately filed edge cases belong
+in `followUps`. Missing coverage or an unresolved contradiction still prevents landing.
 
 ### Gap checks
 

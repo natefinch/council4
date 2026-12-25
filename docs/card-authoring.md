@@ -351,12 +351,14 @@ or rules and says so; examples are search hints, not behavior.
 ### Required Comprehensive Rules read
 
 This is a required input to implementation, not a citation task performed after
-the tests pass. Use an official rules document or a verified local copy, confirm
-its effective edition against the run's rules pin, and read the relevant
-sections before designing the card. If no verified copy was supplied, obtain
-the TXT or PDF from the [official Magic rules page](https://magic.wizards.com/en/rules);
-do not guess dated download URLs or silently substitute a different edition.
-Read the relevant passages, not just search-result snippets or a table of
+the tests pass. For production, use the current Comprehensive Rules linked from
+the [official Magic rules page](https://magic.wizards.com/en/rules) or a
+verified local copy of that edition. The `rules_edition` in the preservation
+corpus describes the historical snapshot, not the rules for new work. Keep the
+Oracle identity and printing pinned. If a task explicitly requests a historical
+rules edition, verify that edition instead; do not guess dated download URLs
+or silently substitute another edition. Before design, read the relevant
+passages, not just search-result snippets or a table of
 contents. Reading the entire document for each card is unnecessary.
 
 For each nontrivial clause, identify which rules govern its implementation and
@@ -398,7 +400,7 @@ from the author's explanation alone.
 
 ### Independent reviewer contract
 
-Review the whole printed card against the pinned rules, not just the changed
+Review the whole printed card against the applicable rules edition, not just the changed
 Go or the author's passing tests. The author's handoff is evidence to inspect,
 not an acceptance verdict. Record the baseline and exact patch reviewed, and
 keep your initial verdict separate from any later guided repair.
