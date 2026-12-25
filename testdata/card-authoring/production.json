@@ -2298,6 +2298,13 @@
    ]
   },
   {
+   "issue": 4400,
+   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
+   "oracle_ids": [
+    "564ffd21-bffb-488d-a496-cca29f344cdc"
+   ]
+  },
+  {
    "issue": 2372,
    "reason": "Backlog triage: needs #2372 (Card Support: variable-X look-at-top-X dig-to-hand (Seismic Sense, Nessian Game Warden))",
    "oracle_ids": [
@@ -2391,6 +2398,13 @@
    "reason": "Missing chosen own-as-though-flash cast provenance/next-cleanup consequence and plain-enchantment-to-linked-Aura ETB transition. Existing flash and inline Animate Dead do not supply this; copied enchant restrictions separately #3227. WotC 2022-12-08/2008-04-01/2005-08-01; CR 601/603.7/514/400.7.",
    "oracle_ids": [
     "699b192c-f3f2-4ac5-9ca9-e35bcf08ad8a"
+   ]
+  },
+  {
+   "issue": 4400,
+   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
+   "oracle_ids": [
+    "69bf79c3-87d1-4244-8d58-989307c91a12"
    ]
   },
   {
@@ -2651,6 +2665,13 @@
    ]
   },
   {
+   "issue": 4401,
+   "reason": "Expected only a creature controlled by the active opponent to be targetable; actual legal actions include a creature controlled by a different opponent.",
+   "oracle_ids": [
+    "a00e5eb6-b916-4cd6-8ff2-c02f4929abc7"
+   ]
+  },
+  {
    "issue": 2331,
    "reason": "Backlog triage: needs #2331 (Card Support: unsupported trigger pattern blocks Fecund Greenshell (conditional look-at-top battlefield))",
    "oracle_ids": [
@@ -2788,27 +2809,6 @@
    "reason": "Backlog triage: needs #2281 (Card Support: reflexive \"you may pay … When you do, deal N damage\" (damage-spell consumer))",
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
-   ]
-  },
-  {
-   "issue": 4400,
-   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
-   "oracle_ids": [
-    "564ffd21-bffb-488d-a496-cca29f344cdc"
-   ]
-  },
-  {
-   "issue": 4400,
-   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
-   "oracle_ids": [
-    "69bf79c3-87d1-4244-8d58-989307c91a12"
-   ]
-  },
-  {
-   "issue": 4401,
-   "reason": "Expected only a creature controlled by the active opponent to be targetable; actual legal actions include a creature controlled by a different opponent.",
-   "oracle_ids": [
-    "a00e5eb6-b916-4cd6-8ff2-c02f4929abc7"
    ]
   }
  ]
