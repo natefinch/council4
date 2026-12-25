@@ -11,7 +11,7 @@ import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } f
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, selectionReach, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, recheckGaps, finishedIssues, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
+import { askReviewer, recheckGaps, finishedIssues, requestedCardTask, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -763,6 +763,36 @@ test("Tracked review fails closed on insufficient coverage or a silently dropped
     const result = await executeUnit(f);
     assert.equal(result.status, index === 2 ? "review_rejected" : "review_incomplete");
     assert.match(result.reason, /coverage|account for every prior finding|made no changes/);
+  }
+});
+
+test("An ambiguous approval gets one clarification, never an automatic waiver", async () => {
+  for (const outcome of ["clarified", "repair", "unresolved", "budget", "remainder"]) {
+    const { f } = trackedReviewFixture((round, state) => {
+      if (outcome !== "repair") return {};
+      if (round) return { fixed: state.active };
+      return state.clarify ? { findings: ["missed the second upkeep"] } : {};
+    }, {
+      observedAic: key => outcome === "budget" && key === "clarify-0" ? policy.engineReviewAicCeiling : 0,
+      repair: () => ({ gaps: outcome === "remainder" ? [{ id: "#3740", description: "other route" }] : [] }),
+    });
+    const original = f.review;
+    let calls = 0;
+    f.review = async (...args) => {
+      const verdict = await original(...args);
+      calls++;
+      if (outcome === "repair" && calls > 1) return verdict;
+      if (calls === 2) {
+        assert.equal(args[4].clarify.coverage.at(-1).status, "out_of_scope");
+        if (outcome === "clarified") return { ...verdict, followUps: [{ issue: 44, description: "other route" }] };
+      }
+      verdict.coverage.push({ requirement: 3, behavior: "other route", status: "out_of_scope", evidence: "separate issue" });
+      return verdict;
+    };
+    const result = await executeUnit(f);
+    assert.equal(calls, outcome === "repair" ? 3 : ["budget", "remainder"].includes(outcome) ? 1 : 2);
+    assert.equal(result.status, outcome === "budget" ? "budget_exhausted" :
+      outcome === "unresolved" ? "review_incomplete" : "accepted");
   }
 });
 
@@ -2388,6 +2418,21 @@ const candidateQueue = { corpus_sha256: "pin", records: [
   { oracle_id: "o", revision: "ro", name: "Outside", status: "unclaimed" },
   { oracle_id: "t", revision: "rt", name: "Tolaria", status: "blocked", blocker: 1446 },
 ] };
+
+test("Named batches reserve units after resumes and use fresh exact unclaimed records", () => {
+  const batch = { family: "pair", names: ["Beta", "Alpha"], operations: ["existing operation"] };
+  const args = { mode: "produce", maxTasks: 2, resumeUnits: [{ runId: "old", index: 0 }], cardBatches: [batch] };
+  checkArgs(args, 2);
+  assert.throws(() => checkArgs(args, 1), /exact names/);
+  assert.throws(() => checkArgs({ ...args, maxTasks: 1 }), /maxTasks/);
+  assert.throws(() => checkArgs({ ...args, cardBatches: [batch, batch] }), /repeats/);
+  const pick = (names, waiting = new Set()) => requestedCardTask({ ...batch, names }, candidateQueue, waiting, 2, "retry");
+  const task = pick(batch.names);
+  assert.deepEqual(JSON.parse(task.batchPlan).records.map(r => [r.oracle_id, r.revision]), [["b", "rb"], ["a", "ra"]]);
+  assert.deepEqual(task, JSON.parse(JSON.stringify(task)));
+  assert.throws(() => pick(["Alpha", "Tolaria"]), /not an unbatched/);
+  assert.throws(() => pick(batch.names, new Set(["b"])), /already waiting/);
+});
 
 test("The selector chooses short keys and the coordinator rebuilds exact reviewed plans", () => {
   const packet = selectorPacket(candidateView, 4);
