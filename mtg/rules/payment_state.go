@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"slices"
+
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/cost"
@@ -170,6 +172,25 @@ func (s *rulesPaymentState) CardMatchesSelection(card *game.CardInstance, sel ga
 
 func (s *rulesPaymentState) GraveyardCastGrantedAlternatives(playerID game.PlayerID, cardID id.ID, card *game.CardDef) []cost.Alternative {
 	return grantedGraveyardCastAlternatives(s.g, playerID, cardID, card)
+}
+
+func (s *rulesPaymentState) StaticSpellAlternativeManaCosts(playerID game.PlayerID) []cost.Mana {
+	var costs []cost.Mana
+	effects := activeRuleEffects(s.g)
+	for i := range effects {
+		effect := &effects[i]
+		if effect.Kind != game.RuleEffectGrantSpellAlternativeManaCost || effect.Controller != playerID {
+			continue
+		}
+		// Identical grants have no source-dependent payment or other rider.
+		price := effect.GrantedAlternativeManaCost
+		if len(price) != 0 && !slices.ContainsFunc(costs, func(previous cost.Mana) bool {
+			return slices.Equal(previous, price)
+		}) {
+			costs = append(costs, price)
+		}
+	}
+	return costs
 }
 
 func (s *rulesPaymentState) ActivationConditionSatisfied(playerID game.PlayerID, permanent *game.Permanent, condition opt.V[game.Condition]) bool {

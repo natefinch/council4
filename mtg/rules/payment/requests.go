@@ -297,11 +297,12 @@ type PreparedSpellCost struct {
 type SpellPaymentResult struct {
 	// AlternativeIndex retains the original alternative-cost identity even when
 	// optional additional costs expand the presented payment option indices.
-	AlternativeIndex    int
-	BuybackPaid         bool
-	ConspirePaid        int
-	AdditionalCostsPaid []string
-	PaidCostSubjects    []game.PaidCostSubject
+	AlternativeIndex       int
+	GrantedAlternativeCost cost.Mana
+	BuybackPaid            bool
+	ConspirePaid           int
+	AdditionalCostsPaid    []string
+	PaidCostSubjects       []game.PaidCostSubject
 	// SacrificedIDs are the object IDs of permanents sacrificed to pay the
 	// spell's additional costs, in plan order, so a resolution effect can read a
 	// sacrificed permanent's last-known information ("the sacrificed creature's

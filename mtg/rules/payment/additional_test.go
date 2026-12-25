@@ -313,6 +313,7 @@ func (fakePaymentState) CardMatchesSelection(*game.CardInstance, game.Selection)
 func (fakePaymentState) GraveyardCastGrantedAlternatives(game.PlayerID, id.ID, *game.CardDef) []cost.Alternative {
 	return nil
 }
+func (fakePaymentState) StaticSpellAlternativeManaCosts(game.PlayerID) []cost.Mana { return nil }
 func (s fakePaymentState) PermanentHasKeyword(p *game.Permanent, keyword game.Keyword) bool {
 	for _, ability := range s.PermanentEffectiveAbilities(p) {
 		if game.BodyHasKeyword(ability, keyword) {
