@@ -20,15 +20,20 @@ func (e *Engine) drawOpeningHands(g *game.Game) {
 }
 
 func (*Engine) drawCard(g *game.Game, playerID game.PlayerID, firstInDrawStep bool) (id.ID, bool) {
+	event, drew := drawCardEvent(g, playerID, firstInDrawStep)
+	return event.CardID, drew
+}
+
+func drawCardEvent(g *game.Game, playerID game.PlayerID, firstInDrawStep bool) (game.Event, bool) {
 	if playerID < 0 || int(playerID) >= len(g.Players) {
-		return 0, false
+		return game.Event{}, false
 	}
 	player := g.Players[playerID]
 
 	cardID, ok := player.Library.Top()
 	if !ok {
 		g.FailedDraws[playerID] = true
-		return 0, false
+		return game.Event{}, false
 	}
 
 	event := game.Event{
@@ -41,7 +46,7 @@ func (*Engine) drawCard(g *game.Game, playerID game.PlayerID, firstInDrawStep bo
 	}
 	destination, moved := moveCardBetweenZonesWithEvent(g, event, zoneMoveOptions{})
 	if !moved || destination != zone.Hand {
-		return cardID, false
+		return event, false
 	}
 	card, _ := g.GetCardInstance(cardID)
 	event.CardZoneVersion = card.ZoneVersion
@@ -49,5 +54,5 @@ func (*Engine) drawCard(g *game.Game, playerID game.PlayerID, firstInDrawStep bo
 	event.PlayerEventOrdinalThisTurn = nextPlayerEventOrdinalThisTurn(g, game.EventCardDrawn, playerID)
 	event.FirstInDrawStep = firstInDrawStep
 	emitEvent(g, event)
-	return cardID, true
+	return event, true
 }

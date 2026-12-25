@@ -16,6 +16,14 @@ func attackerLandwalkUnblockableBy(g *game.Game, attacker, blocker *game.Permane
 		return false
 	}
 	defender := effectiveController(g, blocker)
+	ignoreIslandwalk := false
+	for _, effect := range activeRuleEffects(g) {
+		if effect.Kind == game.RuleEffectCanBeBlockedAsThoughNoIslandwalk &&
+			ruleEffectMatchesPermanent(g, &effect, attacker) {
+			ignoreIslandwalk = true
+			break
+		}
+	}
 	for i := range values.abilities {
 		body, ok := values.abilities[i].(*game.StaticAbility)
 		if !ok {
@@ -23,6 +31,9 @@ func attackerLandwalkUnblockableBy(g *game.Game, attacker, blocker *game.Permane
 		}
 		landwalk, ok := game.StaticBodyLandwalkKeyword(body)
 		if !ok {
+			continue
+		}
+		if ignoreIslandwalk && landwalk == (game.LandwalkKeyword{Subtype: types.Island}) {
 			continue
 		}
 		if defenderControlsLandwalkLand(g, defender, landwalk) {

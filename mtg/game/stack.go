@@ -100,6 +100,10 @@ type StackObject struct {
 	// (CR 707.10).
 	SuspendUpkeep bool
 
+	// Miracle links a hand-origin trigger to the reveal at SourceCardID and
+	// SourceZoneVersion. Copies can cast the card but do not extend the reveal.
+	Miracle bool
+
 	// Rebound identifies rebound's delayed triggered ability (CR 702.88a): its
 	// controller may cast the captured card (CapturedCardID at
 	// CapturedCardZoneVersion) from exile without paying its mana cost. A copy
@@ -598,6 +602,16 @@ func (s *Stack) Objects() []*StackObject {
 	result := make([]*StackObject, len(s.objects))
 	copy(result, s.objects)
 	return result
+}
+
+// Iter yields the stack objects from bottom to top. Callers must not mutate
+// the stack during iteration.
+func (s *Stack) Iter(yield func(*StackObject) bool) {
+	for _, object := range s.objects {
+		if !yield(object) {
+			return
+		}
+	}
 }
 
 // RemoveControlledBy removes stack objects controlled by playerID.

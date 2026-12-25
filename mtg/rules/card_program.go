@@ -198,6 +198,20 @@ func (c *programContext) ActivePlayer() (game.PlayerID, error) {
 	return c.game.Turn.ActivePlayer, nil
 }
 
+func (c *programContext) DrawChoiceMaximum(player game.PlayerID, maximum int) (int, error) {
+	if err := c.valid(); err != nil {
+		return 0, err
+	}
+	if !isPlayerAlive(c.game, player) || maximum < 0 {
+		return 0, errors.New("draw choice has an invalid player or maximum")
+	}
+	if limit, limited := playerDrawLimitThisTurn(c.game, player); limited {
+		remaining := max(0, limit-cardsDrawnThisTurn(c.game, player))
+		maximum = min(maximum, remaining)
+	}
+	return maximum, nil
+}
+
 func (c *programContext) Permanents(group game.GroupReference) ([]game.ObjectSnapshot, error) {
 	if err := c.valid(); err != nil {
 		return nil, err

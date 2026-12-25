@@ -74,8 +74,7 @@ type ObjectSnapshot struct {
 	ZoneOrderIndex   int
 }
 
-// ZoneCardSnapshot identifies one exact card incarnation produced when a
-// permanent leaves the battlefield.
+// ZoneCardSnapshot identifies one exact incarnation of a card in a zone.
 type ZoneCardSnapshot struct {
 	CardID      id.ID
 	ZoneVersion uint64

@@ -114,7 +114,11 @@ func (o PlayerObservation) AnnouncedCards() []CardView {
 			continue
 		}
 		if card, ok := o.g.GetCardInstance(event.CardID); ok {
-			view := o.cardViewForDef(card.ID, card.Owner, cardFaceOrDefault(card, event.Face))
+			def := event.RevealedCardDef
+			if def == nil {
+				def = cardFaceOrDefault(card, event.Face)
+			}
+			view := o.cardViewForDef(card.ID, card.Owner, def)
 			if event.Unidentified && !o.g.CanSeePlayerInformation(o.viewer, event.Player) {
 				view.CardInstanceID = 0
 			}
@@ -298,19 +302,25 @@ func (o PlayerObservation) Hand() []CardView {
 // HandOf exposes only a hand the viewer may see, including controlled players
 // and a hand the viewer is searching. A controlled player never gains
 // reciprocal access to their controller's hand. A hand an effect is revealing
-// to every player (CR 701.20a) shows its cards without CardInstanceIDs to a
-// viewer who can't otherwise see it, so they can't be tracked into a later
+// to every player (CR 701.20a), including an individual miracle reveal, shows
+// its revealed cards without CardInstanceIDs to a viewer who can't otherwise
+// see it, so they can't be tracked into a later
 // hidden object (CR 406.3).
 func (o PlayerObservation) HandOf(player game.PlayerID) []CardView {
 	if o.g.LookingAtHand(o.viewer, player) {
 		return o.cardViews(&o.g.Players[player].Hand)
 	}
-	if !o.g.HandRevealedToAll(player) {
-		return nil
+	if o.g.HandRevealedToAll(player) {
+		views := o.cardViews(&o.g.Players[player].Hand)
+		for index := range views {
+			views[index].CardInstanceID = 0
+		}
+		return views
 	}
-	views := o.cardViews(&o.g.Players[player].Hand)
-	for index := range views {
-		views[index].CardInstanceID = 0
+	var views []CardView
+	for _, cardID := range revealedMiracleCards(o.g, player) {
+		card, _ := o.g.GetCardInstance(cardID)
+		views = append(views, o.cardViewForDef(0, player, card.Def))
 	}
 	return views
 }
@@ -669,6 +679,8 @@ func (o PlayerObservation) stackObjectName(obj *game.StackObject) string {
 		if def, ok := stackObjectSpellDef(o.g, obj); ok {
 			return def.Name
 		}
+	} else if obj.Miracle && obj.TriggerEvent.RevealedCardDef != nil {
+		return obj.TriggerEvent.RevealedCardDef.Name
 	} else if o.hiddenFaceDownPermanent(obj.SourceID) {
 		return ""
 	} else if name, ok := abilitySourceEffectiveName(o.g, obj.SourceID); ok {

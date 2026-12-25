@@ -817,6 +817,10 @@ const (
 	// RuleEffectReduceMaximumHandSize subtracts MaximumHandSizeAmount from the
 	// affected player's finite maximum hand size in timestamp order.
 	RuleEffectReduceMaximumHandSize
+	// RuleEffectCanBeBlockedAsThoughNoIslandwalk ignores only islandwalk when
+	// checking whether affected creatures can be blocked (Undertow). It does
+	// not remove the ability or change any other blocking restriction.
+	RuleEffectCanBeBlockedAsThoughNoIslandwalk
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -902,7 +906,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectSuppressCreatureEnteringTriggers,
 		RuleEffectCantBeBlockedWhileDefenderControlsArtifact,
 		RuleEffectSetMaximumHandSize,
-		RuleEffectReduceMaximumHandSize:
+		RuleEffectReduceMaximumHandSize,
+		RuleEffectCanBeBlockedAsThoughNoIslandwalk:
 		return true
 	default:
 		return false

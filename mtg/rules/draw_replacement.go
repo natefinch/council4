@@ -78,8 +78,11 @@ func (e *Engine) replacePendingDraw(g *game.Game, playerID game.PlayerID, agents
 			labels = append(labels, "Dredge")
 		}
 		if len(labels) == 0 {
-			cardID, drew := e.drawCard(g, playerID, firstInDrawStep)
-			log.addDraw(DrawLog{Player: playerID, CardID: cardID, Failed: cardID == 0 && !drew})
+			draw, drew := drawCardEvent(g, playerID, firstInDrawStep)
+			log.addDraw(DrawLog{Player: playerID, CardID: draw.CardID, Failed: draw.CardID == 0 && !drew})
+			if drew {
+				e.offerMiracleReveal(g, draw, agents, log)
+			}
 			return drew
 		}
 		chosen := 0

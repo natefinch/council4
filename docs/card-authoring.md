@@ -567,6 +567,15 @@ Record exact identities/revisions, implemented/blocked outcomes, reused
 operations, meaningful shared changes, scenario references and changed files.
 Report observed effort only; omit guesses about time, popularity and coverage.
 
+### Miracle
+
+Declare a front face's printed miracle mana cost with
+`CardFace.MiracleCost: opt.Val(cost.Mana{...})`, not `AlternativeCosts`.
+Declare the normal spell's targets, modes and resolution body as usual. The
+Engine owns the private first-draw reveal choice, linked hand trigger and
+resolution-only cast permission. The miracle cost replaces only the base mana
+cost; ordinary additional costs, modifiers and target restrictions still apply.
+
 ### Spell-route checklist for shared Engine changes
 
 When a shared change adds or alters state on a spell, its costs or its stack

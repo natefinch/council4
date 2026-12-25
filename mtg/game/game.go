@@ -163,6 +163,10 @@ type Game struct {
 	// RevealedHands are the players whose whole hand an effect is currently
 	// showing to every player (CR 701.20a), innermost last.
 	RevealedHands []PlayerID
+	// MiracleRevealScopes hold exact hand objects before their original trigger
+	// is stacked and during its resolution. While it waits on the stack, the
+	// original trigger itself maintains the reveal (CR 702.94b).
+	MiracleRevealScopes []ZoneCardSnapshot
 	// ManaPaymentScopes grant mana activation, never ordinary priority.
 	ManaPaymentScopes []PlayerID
 	// LibraryTopWindows are the open CR 401.5 windows, outermost first.

@@ -140,6 +140,7 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 	}
 	hasAbilities := face.SpellAbility.Exists ||
 		face.Overload.Exists ||
+		face.MiracleCost.Exists ||
 		face.Prototype.Exists ||
 		face.EntersPrepared ||
 		len(face.ActivatedAbilities) > 0 ||
@@ -179,6 +180,11 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 	}
 
 	v.validatePrototype(faceName, path, face)
+	if face.MiracleCost.Exists && (path != "" || face.HasType(types.Land) || len(face.MiracleCost.Val) == 0 ||
+		!face.IsPermanent() && !face.HasType(types.Instant) && !face.HasType(types.Sorcery)) {
+		v.add(faceName, appendPath(path, "MiracleCost"), CardDefIssueInvalidAlternativeCost,
+			"miracle requires an explicit mana cost on a castable front face")
+	}
 	if face.Overload.Exists {
 		if !face.SpellAbility.Exists {
 			v.add(faceName, appendPath(path, "Overload"), CardDefIssueInvalidAlternativeCost, "overload requires a normal spell ability")

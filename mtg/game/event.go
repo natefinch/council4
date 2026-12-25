@@ -220,6 +220,7 @@ type EventTriggeredAbility struct {
 	SiegeDefeat               bool
 	SuspendCast               bool
 	SuspendUpkeep             bool
+	Miracle                   bool
 	EntryChoices              map[ChoiceKey]ResolutionChoiceResult
 }
 
@@ -282,6 +283,9 @@ type Event struct {
 	// so the card can't be tracked into a later hidden object (CR 406.3), such
 	// as a card of a revealed hand later foretold face down.
 	Unidentified bool
+	// RevealedCardDef can freeze an announcement's public characteristics
+	// without consulting the identity of a subsequent hidden object.
+	RevealedCardDef *CardDef `json:",omitempty"`
 	// ManaTriggersResolved keeps immediately resolved CR 605.1b abilities out
 	// of the later ordinary-trigger stack-placement pass.
 	ManaTriggersResolved bool

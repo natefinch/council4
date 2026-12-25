@@ -98,6 +98,10 @@ type CardFace struct {
 	// AlternativeCosts replace this face's ManaCost when one is selected.
 	AlternativeCosts []cost.Alternative
 
+	// MiracleCost declares the linked draw-time reveal and cast ability
+	// (CR 702.94). It is not an alternative available at ordinary priority.
+	MiracleCost opt.V[cost.Mana] `json:",omitzero"`
+
 	// AdditionalCostChoices are printed "pay A or pay B" choices among
 	// alternative additional costs to cast this face as a spell (Redirect
 	// Lightning: "pay 5 life or pay {2}"). The caster pays exactly one option of
@@ -744,6 +748,7 @@ func (f *CardFace) DredgeCount() (int, bool) {
 // ClearAbilities removes every categorized ability from this face.
 func (f *CardFace) ClearAbilities() {
 	f.SpellAbility = opt.V[AbilityContent]{}
+	f.MiracleCost = opt.V[cost.Mana]{}
 	f.ActivatedAbilities = nil
 	f.ManaAbilities = nil
 	f.LoyaltyAbilities = nil
@@ -787,6 +792,7 @@ func (f *CardFace) clone() CardFace {
 		ManaCost:              f.ManaCost,
 		AdditionalCosts:       append([]cost.Additional(nil), f.AdditionalCosts...),
 		AlternativeCosts:      cloneAlternativeCosts(f.AlternativeCosts),
+		MiracleCost:           f.MiracleCost,
 		AdditionalCostChoices: cloneAdditionalCostChoices(f.AdditionalCostChoices),
 		FlashSurcharge:        f.FlashSurcharge,
 		Colors:                append([]color.Color(nil), f.Colors...),
