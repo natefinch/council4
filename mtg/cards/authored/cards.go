@@ -48,6 +48,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre, MaliciousMalfunction, FlayingTendrils)
 	entries = append(entries, DeepwoodLegate, KyrenLegate, ChoArrimLegate, SaprazzanLegate, RushwoodLegate)
 	entries = append(entries, Reiterate, Allay, Capsize)
+	entries = append(entries, DemonicCollusion, Forbid)
 	entries = append(entries, Wurmcalling)
 	entries = append(entries, ReapingTheRewards, ConstantMists, PegasusStampede)
 	entries = append(entries, Conversion, Glaciers)
