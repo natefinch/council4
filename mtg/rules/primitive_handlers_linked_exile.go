@@ -60,7 +60,8 @@ func handlePutLinkedExiledCardsInLibrary(r *effectResolver, prim game.PutLinkedE
 		arrange = randomLibraryArrivals(r.engine.rng)
 	}
 	if len(moves) > 0 {
-		res.succeeded = moveCardsBetweenZonesSimultaneously(r.game, moves, zone.Library, prim.Bottom, r.game.IDGen.Next(), arrange)
+		res.succeeded = moveCardsBetweenZonesSimultaneously(r.game, moves, zone.Library, r.game.IDGen.Next(),
+			simultaneousCardMoveOptions{bottom: prim.Bottom, libraryArrangement: arrange})
 	}
 	if prim.LinkedProducer == "" {
 		clearLinkedObjects(r.game, key)

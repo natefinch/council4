@@ -143,7 +143,7 @@ func (e *Engine) returnUntilSourceLeavesExiles(g *game.Game, agents [game.NumPla
 			e.setReplacementChoiceContext(g, agents, log)
 			defer g.SetChoiceContext(previous)
 		}
-		moveCardsBetweenZonesSimultaneously(g, toHand, zone.Hand, false, options.SimultaneousID, nil)
+		moveCardsBetweenZonesSimultaneously(g, toHand, zone.Hand, options.SimultaneousID, simultaneousCardMoveOptions{})
 	}
 	if len(resolved) > 0 {
 		r := newEffectResolver(e, g, nil, agents, log)

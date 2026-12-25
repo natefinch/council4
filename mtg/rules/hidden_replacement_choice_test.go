@@ -251,7 +251,7 @@ func TestHiddenReplacementChoiceSimultaneousBatchPerCard(t *testing.T) {
 	var requests []game.ChoiceRequest
 	log := &TurnLog{}
 	engine.setReplacementChoiceContext(g, hiddenReplacementAgents(t, game.Player2, false, &requests), log)
-	if !moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, false, g.IDGen.Next(), nil) {
+	if !moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, g.IDGen.Next(), simultaneousCardMoveOptions{}) {
 		t.Fatal("the batch did not move")
 	}
 	g.ClearChoiceContext()

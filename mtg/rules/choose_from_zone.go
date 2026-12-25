@@ -139,8 +139,8 @@ func (r *effectResolver) chooseFromZoneMoveGroup(env game.ChooseFromZone, picks 
 			fromZone: env.SourceZone,
 		})
 	}
-	if len(moves) == 0 || !moveCardsBetweenZonesSimultaneously(r.game, moves, env.Destination.Zone,
-		env.Riders.DestinationBottom, r.game.IDGen.Next(), r.ownerOrdersLibraryArrivals(env.Riders.DestinationBottom)) {
+	if len(moves) == 0 || !moveCardsBetweenZonesSimultaneously(r.game, moves, env.Destination.Zone, r.game.IDGen.Next(),
+		simultaneousCardMoveOptions{bottom: env.Riders.DestinationBottom, libraryArrangement: r.ownerOrdersLibraryArrivals(env.Riders.DestinationBottom)}) {
 		return false
 	}
 	for _, move := range moves {

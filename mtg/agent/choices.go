@@ -54,18 +54,16 @@ func (s GenericStrategy) ChooseChoice(obs rules.PlayerObservation, request game.
 			}
 		}
 		return []int{best}
-	case game.ChoiceScry:
+	case game.ChoiceScry, game.ChoiceSurveil:
 		if request.MinChoices == 0 {
-			var bottom []int
+			var move []int
 			for _, option := range request.Options {
 				if !keepOnTop(obs, option.Card) {
-					bottom = append(bottom, option.Index)
+					move = append(move, option.Index)
 				}
 			}
-			return bottom
+			return move
 		}
-		return placementChoice(obs, request)
-	case game.ChoiceSurveil:
 		return placementChoice(obs, request)
 	case game.ChoicePayment:
 		if selection, ok := loseLeastValuable(request); ok {

@@ -289,22 +289,30 @@ func commanderPermanent(g *game.Game, commanderID id.ID) (*game.Permanent, bool)
 }
 
 func commanderReplacementDestination(g *game.Game, cardID id.ID, destination zone.Type) zone.Type {
+	return commanderReplacementDestinationWithPrivacy(g, cardID, destination, false)
+}
+
+func commanderReplacementDestinationWithPrivacy(g *game.Game, cardID id.ID, destination zone.Type, unlogged bool) zone.Type {
 	if !isCommanderCardID(g, cardID) || (destination != zone.Hand && destination != zone.Library) {
 		return destination
 	}
-	if chooseCommanderCommandZone(g, cardID) {
+	if chooseCommanderCommandZoneWithPrivacy(g, cardID, unlogged) {
 		return zone.Command
 	}
 	return destination
 }
 
 func chooseCommanderCommandZone(g *game.Game, cardID id.ID) bool {
+	return chooseCommanderCommandZoneWithPrivacy(g, cardID, false)
+}
+
+func chooseCommanderCommandZoneWithPrivacy(g *game.Game, cardID id.ID, unlogged bool) bool {
 	card, ok := g.GetCardInstance(cardID)
 	if !ok || !isPlayerAlive(g, card.Owner) {
 		return false
 	}
 	if ctx, ok := replacementChoiceContextFor(g); ok {
-		selected := ctx.engine.chooseChoice(g, ctx.agents, game.ChoiceRequest{
+		selected, _ := ctx.choose(g, game.ChoiceRequest{
 			Kind: game.ChoiceMay, Player: card.Owner,
 			Prompt:  "Put your commander into the command zone?",
 			Subject: cardChoiceInfo(g, cardID),
@@ -314,7 +322,7 @@ func chooseCommanderCommandZone(g *game.Game, cardID id.ID) bool {
 				{Index: 1, Label: "Put " + card.Def.Name + " into the command zone"},
 			},
 			MinChoices: 1, MaxChoices: 1, DefaultSelection: []int{1},
-		}, ctx.log)
+		}, unlogged)
 		return selected[0] == 1
 	}
 	return true

@@ -19,6 +19,10 @@ const (
 	ChoiceOrder
 	ChoicePayment
 	ChoiceScry
+	// ChoiceSurveil asks privately which looked-at cards to put into the
+	// graveyard. For one card, Subject identifies it and the options are
+	// top/graveyard. For multiple cards, each option identifies one card and
+	// the player selects any subset; separate ChoiceOrder requests order groups.
 	ChoiceSurveil
 	ChoiceZoneSelection
 	ChoiceSearch

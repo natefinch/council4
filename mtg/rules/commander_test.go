@@ -221,11 +221,12 @@ func TestCommanderCardZoneChangesArriveBeforeCommandZoneSBA(t *testing.T) {
 		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 		engine := NewEngine(nil)
 		commanderID := addCommanderCardToLibrary(g, game.Player1)
-		agents := [game.NumPlayers]PlayerAgent{game.Player1: &choiceOnlyAgent{choices: [][]int{{1}}}}
+		other := addCardToLibrary(g, game.Player1, vanillaCreature("Other surveilled card", 2, 2))
+		agents := [game.NumPlayers]PlayerAgent{game.Player1: &choiceOnlyAgent{choices: [][]int{{0, 1}, {0, 1}}}}
 
-		engine.surveilCards(g, agents, &TurnLog{}, game.Player1, 1)
-		if !g.Players[game.Player1].Graveyard.Contains(commanderID) {
-			t.Fatal("surveilled commander did not enter graveyard")
+		engine.surveilCards(g, agents, &TurnLog{}, game.Player1, 2)
+		if !g.Players[game.Player1].Graveyard.Contains(commanderID) || !g.Players[game.Player1].Graveyard.Contains(other) {
+			t.Fatal("surveilled batch did not enter the graveyard before the next SBA")
 		}
 		engine.applyStateBasedActions(g)
 
