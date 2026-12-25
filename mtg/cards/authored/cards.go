@@ -187,6 +187,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, AnnihilatingGlare, DeadlyPrecision)
 	entries = append(entries, ThunderousWrath)
 	entries = append(entries, Vanishment, EntreatTheAngels, Zephyrim, ReforgeTheSoul, RedressFate)
+	entries = append(entries, ArmsOfHadar, NightDay)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}
