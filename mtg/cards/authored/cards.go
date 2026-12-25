@@ -63,6 +63,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, EagleVision)
 	entries = append(entries, ControlledInstincts, EncaseInIce, EntanglingVines, GlimmerdustNap,
 		GiftOfParadise, ShelteredAerie, NewHorizons, MindHarness)
+	entries = append(entries, StopCold, FloodTheEngine)
 	entries = append(entries, Roots, TrappedInTheTower)
 	entries = append(entries, HewedStoneRetainers)
 	entries = append(entries, SearingTouch, SeethingAnger, MindPeel, ElvishFury)
