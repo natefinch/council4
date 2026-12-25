@@ -39,10 +39,59 @@ package rules
 // 601.2b,f-h and 702.34a (flashback alternative casting/payment/exile),
 // and 701.24a,c,d (randomize; shuffle even when no or zero objects move).
 
+// Source review: Game Plan, pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// Oracle ID 02746b0e-3ef9-46c0-9517-6c52c2905d0b, printing
+// bc068891-c251-4eee-b5ca-342d9df33bdc: {5}{U} Sorcery; exact Oracle text
+// "Assist (Another player can pay up to {5} of this spell's cost.)\nEach
+// player shuffles their hand and graveyard into their library, then draws
+// seven cards. Exile Game Plan." Full rulings response retrieved 2026-12-25
+// from https://api.scryfall.com/cards/bc068891-c251-4eee-b5ca-342d9df33bdc/rulings
+// is retained in
+// .cardwork/source-review-select-63de576f-3e44-425f-bf7f-55767489d34e-39/game-plan-rulings.json;
+// it contains four WotC rulings (2018-06-08): targets precede helper choice,
+// Assist pays generic mana only, color-flexible mana does not make colored
+// costs generic, and the helper limit follows the actual modified generic cost.
+// Official Wizards Comprehensive Rules effective 2026-09-25 (the pinned
+// corpus edition), TXT
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt,
+// SHA-256 8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca,
+// retained in
+// .cardwork/source-review-select-63de576f-3e44-425f-bf7f-55767489d34e-39/MagicCompRules-20260925.txt.
+// Read 307.1 and 601.2a-i (sorcery timing, cast, locked total cost and paying
+// it); 702.132a (helper mana window and generic-only contribution); 121.1-.2c
+// (individual draws and APNAP order); 400.1-3, 400.12, 401.2 (each player's
+// zones, all cards in a shuffled zone, and hidden library order); 404.1 and
+// 608.2m-n (a resolving spell continues after leaving the stack and ordinarily
+// goes to its owner's graveyard after finishing); and 701.24a,c,d
+// (randomization, including an empty set). These require each player's hand
+// and graveyard to be shuffled before seven individual draws, preserve the
+// colored cost for the caster under Assist, and exile this resolving spell
+// only after its effect.
+
+// Source review: Time Reversal, pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// Oracle ID 9a63f6fc-dcf8-4529-a598-ca3d511f29e2, printing
+// 2d6500a1-5aea-4b83-b4dc-560fe547590d: {3}{U}{U} Sorcery; exact Oracle text
+// "Each player shuffles their hand and graveyard into their library, then
+// draws seven cards. Exile Time Reversal." Full rulings response retrieved
+// 2026-12-25 from
+// https://api.scryfall.com/cards/2d6500a1-5aea-4b83-b4dc-560fe547590d/rulings
+// is retained in
+// .cardwork/source-review-select-63de576f-3e44-425f-bf7f-55767489d34e-39/time-reversal-rulings.json
+// and returned an empty list. The same verified official Wizards CR edition,
+// URL, SHA-256, and retained local path above were read for 307.1, 601.2a-i,
+// 121.1-.2c, 400.1-3, 400.12, 401.2, 404.1, 608.2m-n, and 701.24a,c,d. They
+// require all players' hands and graveyards to enter their respective
+// randomized libraries before each player draws seven cards; this sorcery
+// stays on the stack until its instructions finish, then its printed exile
+// instruction overrides the ordinary graveyard destination.
+
 import (
 	"fmt"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/cards/authored"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
@@ -205,4 +254,127 @@ func TestTimetwister(t *testing.T) {
 			t.Fatal("Timetwister was shuffled into a library before it finished resolving")
 		}
 	})
+}
+
+const (
+	gamePlanShuffleDrawOracleID     = "02746b0e-3ef9-46c0-9517-6c52c2905d0b"
+	timeReversalShuffleDrawOracleID = "9a63f6fc-dcf8-4529-a598-ca3d511f29e2"
+)
+
+func TestGamePlan(t *testing.T) {
+	t.Parallel()
+	t.Run("AssistCastAndResolution", func(t *testing.T) {
+		def := registeredShuffleDrawSpell(t, gamePlanShuffleDrawOracleID, "Game Plan")
+		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+		engine := NewEngine(nil)
+		setMainPhasePriority(g, game.Player1)
+
+		fixtures := addShuffleDrawFixtures(g, 8)
+		spellID := addCardToHand(g, game.Player1, def)
+		g.Players[game.Player1].ManaPool.Add(mana.U, 1)
+		g.Players[game.Player2].ManaPool.Add(mana.C, 5)
+
+		agent := &gamePlanAssistChoiceAgent{}
+		agents := simPassPolicies()
+		agents[game.Player1], agents[game.Player2] = agent, agent
+		if !engine.applyActionWithChoices(
+			g, game.Player1, action.CastSpell(spellID, nil, 0, nil), agents, &TurnLog{},
+		) {
+			t.Fatal("Game Plan could not be cast with Player 2 paying its generic cost using Assist")
+		}
+		if agent.helper != game.Player2 || agent.contribution != 5 {
+			t.Fatalf("Assist chose player %d and contribution %d, want Player 2 and all five generic mana",
+				agent.helper, agent.contribution)
+		}
+		if !g.Players[game.Player1].ManaPool.IsEmpty() || !g.Players[game.Player2].ManaPool.IsEmpty() {
+			t.Fatalf("Game Plan did not charge the caster's {U} and helper's {5}: caster=%v helper=%v",
+				g.Players[game.Player1].ManaPool, g.Players[game.Player2].ManaPool)
+		}
+		if top, ok := g.Stack.Peek(); !ok || top.Kind != game.StackSpell || top.SourceID != spellID {
+			t.Fatalf("cast stack object = %+v, want Game Plan spell", top)
+		}
+
+		shuffleVersions := libraryShuffleVersions(g)
+		engine.resolveTopOfStack(g, &TurnLog{})
+		assertShuffleDrawResult(t, g, fixtures, shuffleVersions, 3)
+		if !g.Players[game.Player1].Exile.Contains(spellID) ||
+			g.Players[game.Player1].Graveyard.Contains(spellID) ||
+			g.Players[game.Player1].Library.Contains(spellID) ||
+			g.Players[game.Player1].Hand.Contains(spellID) {
+			t.Fatal("resolved Game Plan was not exiled after shuffling every player's hand and graveyard and drawing seven")
+		}
+	})
+}
+
+func TestTimeReversal(t *testing.T) {
+	t.Parallel()
+	t.Run("CastAndResolution", func(t *testing.T) {
+		def := registeredShuffleDrawSpell(t, timeReversalShuffleDrawOracleID, "Time Reversal")
+		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+		engine := NewEngine(nil)
+		setMainPhasePriority(g, game.Player1)
+
+		fixtures := addShuffleDrawFixtures(g, 8)
+		spellID := addCardToHand(g, game.Player1, def)
+		g.Players[game.Player1].ManaPool.Add(mana.C, 3)
+		g.Players[game.Player1].ManaPool.Add(mana.U, 2)
+		if !engine.applyAction(g, game.Player1, action.CastSpell(spellID, nil, 0, nil)) {
+			t.Fatal("Time Reversal could not be cast for its {3}{U}{U} mana cost")
+		}
+		if !g.Players[game.Player1].ManaPool.IsEmpty() {
+			t.Fatalf("Time Reversal cast left %d mana, want all five paid", g.Players[game.Player1].ManaPool.Total())
+		}
+		if top, ok := g.Stack.Peek(); !ok || top.Kind != game.StackSpell || top.SourceID != spellID {
+			t.Fatalf("cast stack object = %+v, want Time Reversal spell", top)
+		}
+
+		shuffleVersions := libraryShuffleVersions(g)
+		engine.resolveTopOfStack(g, &TurnLog{})
+		assertShuffleDrawResult(t, g, fixtures, shuffleVersions, 3)
+		if !g.Players[game.Player1].Exile.Contains(spellID) ||
+			g.Players[game.Player1].Graveyard.Contains(spellID) ||
+			g.Players[game.Player1].Library.Contains(spellID) ||
+			g.Players[game.Player1].Hand.Contains(spellID) {
+			t.Fatal("resolved Time Reversal was not exiled after shuffling every player's hand and graveyard and drawing seven")
+		}
+	})
+}
+
+func registeredShuffleDrawSpell(t *testing.T, oracleID, name string) *game.CardDef {
+	t.Helper()
+	def, err := cards.NewDefaultRegistry().LookupOracleID(oracleID)
+	if err != nil {
+		t.Fatalf("lookup exact %s Oracle identity: %v", name, err)
+	}
+	if def.Name != name {
+		t.Fatalf("Oracle ID %s resolved to %q, want %q", oracleID, def.Name, name)
+	}
+	return def
+}
+
+type gamePlanAssistChoiceAgent struct {
+	simPassPolicy
+	helper       game.PlayerID
+	contribution int
+}
+
+func (a *gamePlanAssistChoiceAgent) ChooseChoice(_ PlayerObservation, request game.ChoiceRequest) []int {
+	switch request.Prompt {
+	case assistPlayerPrompt:
+		for _, option := range request.Options {
+			for _, target := range option.Targets {
+				if target.Kind == game.TargetPlayer && target.PlayerID == game.Player2 {
+					a.helper = target.PlayerID
+					return []int{option.Index}
+				}
+			}
+		}
+	case assistContributionPrompt:
+		if request.Player != game.Player2 {
+			return request.DefaultSelection
+		}
+		a.contribution = request.NumberRange.Val.Maximum.Val
+		return []int{a.contribution}
+	}
+	return request.DefaultSelection
 }
