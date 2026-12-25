@@ -26,6 +26,22 @@ const (
 	enragingLicidOracleID = "5ec9f317-887a-4e08-a165-e7cf15eb071d"
 	enragingLicidText     = "{R}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {R} to end this effect."
 	enragingLicidHaste    = "Enchanted creature has haste."
+
+	glidingLicidOracleID = "a07b8619-224d-46d0-a17a-38d04aba574e"
+	glidingLicidText     = "{U}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
+	glidingLicidFlying   = "Enchanted creature has flying."
+
+	dominatingLicidOracleID = "ae2804c6-fb38-4845-ae21-7f41a766cbba"
+	dominatingLicidText     = "{1}{U}{U}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect."
+	dominatingLicidControl  = "You control enchanted creature."
+
+	calmingLicidOracleID   = "93d20859-249f-47ae-8f6d-095228e7b6e9"
+	calmingLicidText       = "{W}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {W} to end this effect."
+	calmingLicidCantAttack = "Enchanted creature can't attack."
+
+	convulsingLicidOracleID  = "893c88cb-72ba-4f54-809c-bfac4d6efb74"
+	convulsingLicidText      = "{R}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {R} to end this effect."
+	convulsingLicidCantBlock = "Enchanted creature can't block."
 )
 
 var TemptingLicid = cardset.Entry{
@@ -188,6 +204,184 @@ func newEnragingLicid() *game.CardDef {
 			ActivatedAbilities: []game.ActivatedAbility{
 				licidTransformationAbility(
 					enragingLicidText,
+					cost.Mana{cost.R},
+					cost.Mana{cost.R},
+					target,
+					enchant,
+				),
+			},
+		},
+	}
+}
+
+var GlidingLicid = cardset.Entry{
+	OracleID: glidingLicidOracleID,
+	Name:     "Gliding Licid",
+	New:      newGlidingLicid,
+	Verification: "mtg/rules/licid_aura_transform_test.go: " +
+		"TestLicidAuraTransforms/Gliding_Licid",
+}
+
+var DominatingLicid = cardset.Entry{
+	OracleID: dominatingLicidOracleID,
+	Name:     "Dominating Licid",
+	New:      newDominatingLicid,
+	Verification: "mtg/rules/licid_aura_transform_test.go: " +
+		"TestLicidAuraTransforms/Dominating_Licid",
+}
+
+var CalmingLicid = cardset.Entry{
+	OracleID: calmingLicidOracleID,
+	Name:     "Calming Licid",
+	New:      newCalmingLicid,
+	Verification: "mtg/rules/licid_aura_transform_test.go: " +
+		"TestLicidAuraTransforms/Calming_Licid",
+}
+
+var ConvulsingLicid = cardset.Entry{
+	OracleID: convulsingLicidOracleID,
+	Name:     "Convulsing Licid",
+	New:      newConvulsingLicid,
+	Verification: "mtg/rules/licid_aura_transform_test.go: " +
+		"TestLicidAuraTransforms/Convulsing_Licid",
+}
+
+func newGlidingLicid() *game.CardDef {
+	target := licidCreatureTarget()
+	enchant := game.EnchantStaticAbility(&target)
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Blue),
+		CardFace: game.CardFace{
+			Name:       "Gliding Licid",
+			ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.U}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Licid},
+			Colors:     []color.Color{color.Blue},
+			Power:      opt.Val(game.PT{Value: 2}),
+			Toughness:  opt.Val(game.PT{Value: 2}),
+			OracleText: glidingLicidText + "\n" + glidingLicidFlying,
+			StaticAbilities: []game.StaticAbility{
+				enchant,
+				licidAttachedKeyword(glidingLicidFlying, game.Flying),
+			},
+			ActivatedAbilities: []game.ActivatedAbility{
+				licidTransformationAbility(
+					glidingLicidText,
+					cost.Mana{cost.U},
+					cost.Mana{cost.U},
+					target,
+					enchant,
+				),
+			},
+		},
+	}
+}
+
+func newDominatingLicid() *game.CardDef {
+	target := licidCreatureTarget()
+	enchant := game.EnchantStaticAbility(&target)
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Blue),
+		CardFace: game.CardFace{
+			Name:       "Dominating Licid",
+			ManaCost:   opt.Val(cost.Mana{cost.O(1), cost.U, cost.U}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Licid},
+			Colors:     []color.Color{color.Blue},
+			Power:      opt.Val(game.PT{Value: 1}),
+			Toughness:  opt.Val(game.PT{Value: 1}),
+			OracleText: dominatingLicidText + "\n" + dominatingLicidControl,
+			StaticAbilities: []game.StaticAbility{
+				enchant,
+				{
+					Text: dominatingLicidControl,
+					ContinuousEffects: []game.ContinuousEffect{{
+						Duration:      game.DurationPermanent,
+						Group:         game.AttachedObjectGroup(game.SourcePermanentReference()),
+						Layer:         game.LayerControl,
+						NewController: opt.Val(game.Player1),
+					}},
+				},
+			},
+			ActivatedAbilities: []game.ActivatedAbility{
+				licidTransformationAbility(
+					dominatingLicidText,
+					cost.Mana{cost.O(1), cost.U, cost.U},
+					cost.Mana{cost.U},
+					target,
+					enchant,
+				),
+			},
+		},
+	}
+}
+
+func newCalmingLicid() *game.CardDef {
+	target := licidCreatureTarget()
+	enchant := game.EnchantStaticAbility(&target)
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.White),
+		CardFace: game.CardFace{
+			Name:       "Calming Licid",
+			ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.W}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Licid},
+			Colors:     []color.Color{color.White},
+			Power:      opt.Val(game.PT{Value: 2}),
+			Toughness:  opt.Val(game.PT{Value: 2}),
+			OracleText: calmingLicidText + "\n" + calmingLicidCantAttack,
+			StaticAbilities: []game.StaticAbility{
+				enchant,
+				{
+					Text: calmingLicidCantAttack,
+					RuleEffects: []game.RuleEffect{{
+						Kind:             game.RuleEffectCantAttack,
+						AffectedAttached: true,
+						Duration:         game.DurationPermanent,
+					}},
+				},
+			},
+			ActivatedAbilities: []game.ActivatedAbility{
+				licidTransformationAbility(
+					calmingLicidText,
+					cost.Mana{cost.W},
+					cost.Mana{cost.W},
+					target,
+					enchant,
+				),
+			},
+		},
+	}
+}
+
+func newConvulsingLicid() *game.CardDef {
+	target := licidCreatureTarget()
+	enchant := game.EnchantStaticAbility(&target)
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Red),
+		CardFace: game.CardFace{
+			Name:       "Convulsing Licid",
+			ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.R}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Licid},
+			Colors:     []color.Color{color.Red},
+			Power:      opt.Val(game.PT{Value: 2}),
+			Toughness:  opt.Val(game.PT{Value: 2}),
+			OracleText: convulsingLicidText + "\n" + convulsingLicidCantBlock,
+			StaticAbilities: []game.StaticAbility{
+				enchant,
+				{
+					Text: convulsingLicidCantBlock,
+					RuleEffects: []game.RuleEffect{{
+						Kind:             game.RuleEffectCantBlock,
+						AffectedAttached: true,
+						Duration:         game.DurationPermanent,
+					}},
+				},
+			},
+			ActivatedAbilities: []game.ActivatedAbility{
+				licidTransformationAbility(
+					convulsingLicidText,
 					cost.Mana{cost.R},
 					cost.Mana{cost.R},
 					target,
