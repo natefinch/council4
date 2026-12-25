@@ -18,7 +18,7 @@ func handleChampionExile(r *effectResolver, prim game.ChampionExile) effectResol
 		return res
 	}
 	resolver := newReferenceResolver(r.game, r.obj)
-	candidates := playerControlledSelectionCandidates(r.game, resolver, source, r.obj.Controller, prim.Selection)
+	candidates := playerControlledSelectionCandidates(r.game, resolver, r.obj.Controller, prim.Selection)
 	if len(candidates) == 0 {
 		if sacrificePermanent(r.game, source) {
 			res.succeeded = true

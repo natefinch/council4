@@ -105,6 +105,9 @@ func dynamicAmountValueBeforeLayerWithGroupMember(g *game.Game, obj opt.V[*game.
 		}
 	case game.DynamicAmountFewestPermanentsControlled, game.DynamicAmountFewestCardsInHand:
 		amount = fewestAmongPlayers(g, obj, controller, &dynamic, groupMember)
+	case game.DynamicAmountLifeExtremum:
+		amount = comparePlayers(g, conditionContext{controller: controller},
+			game.PlayerComparison{Measure: game.PlayerLife, Extremum: dynamic.LifeExtremum}).value
 	case game.DynamicAmountDevotion:
 		// ColorFrom binds devotion to the color chosen as the ability resolves
 		// (Nykthos, Shrine to Nyx's "devotion to that color"); otherwise the
@@ -356,10 +359,6 @@ func dynamicReferenceResolver(g *game.Game, obj opt.V[*game.StackObject], contro
 // zero (CR 800.4a removes only players who have left the game).
 func fewestAmongPlayers(g *game.Game, obj opt.V[*game.StackObject], controller game.PlayerID, dynamic *game.DynamicAmount, groupMember opt.V[game.PlayerID]) int {
 	resolver := dynamicReferenceResolver(g, obj, controller, groupMember)
-	var source *game.Permanent
-	if obj.Exists && obj.Val != nil {
-		source, _ = sourcePermanent(g, obj.Val)
-	}
 	sel := game.Selection{}
 	if dynamic.Selection != nil {
 		sel = *dynamic.Selection
@@ -373,7 +372,7 @@ func fewestAmongPlayers(g *game.Game, obj opt.V[*game.StackObject], controller g
 		if dynamic.Kind == game.DynamicAmountFewestCardsInHand {
 			count = cardInstanceCount(g, g.Players[playerID].Hand.All())
 		} else {
-			count = len(playerControlledSelectionCandidates(g, resolver, source, playerID, sel))
+			count = len(playerControlledSelectionCandidates(g, resolver, playerID, sel))
 		}
 		if fewest < 0 || count < fewest {
 			fewest = count

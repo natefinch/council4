@@ -120,7 +120,7 @@ func (a *balanceAgent) ChooseChoice(obs PlayerObservation, request game.ChoiceRe
 }
 
 func countControlled(g *game.Game, playerID game.PlayerID, sel game.Selection) int {
-	return len(playerControlledSelectionCandidates(g, newReferenceResolver(g, &game.StackObject{Controller: playerID}), nil, playerID, sel))
+	return len(playerControlledSelectionCandidates(g, newReferenceResolver(g, &game.StackObject{Controller: playerID}), playerID, sel))
 }
 
 func eventBatch(g *game.Game, kind game.EventKind) (ids []id.ID, first, last int) {

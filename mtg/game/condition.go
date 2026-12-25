@@ -39,6 +39,9 @@ type Condition struct {
 	// addition to the other predicates. An empty slice disables this predicate.
 	AnyAggregates []AggregateComparison `json:",omitempty"`
 
+	// PlayerComparison compares live public quantities across players.
+	PlayerComparison opt.V[PlayerComparisonCondition]
+
 	// AnyPlayerLifeAtMost checks every non-eliminated player. Zero disables it.
 	AnyPlayerLifeAtMost int
 
@@ -449,6 +452,7 @@ func (c *Condition) Empty() bool {
 	return !c.ControlsMatching.Exists &&
 		len(c.Aggregates) == 0 &&
 		len(c.AnyAggregates) == 0 &&
+		!c.PlayerComparison.Exists &&
 		c.AnyOpponentPoisonAtLeast == 0 &&
 		c.AnyPlayerLifeAtMost == 0 &&
 		!c.ControllerHandEmpty &&

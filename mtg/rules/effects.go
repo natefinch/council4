@@ -694,16 +694,16 @@ type sacrificeChoiceHistory struct {
 	sacrifices []game.SacrificeDecision
 }
 
-// chooseSacrificePermanentsForPlayer makes playerID choose amount permanents that
-// satisfy sel from the battlefield. If there are fewer or equal eligible
-// permanents than amount, it chooses all of them without asking.
-func (e *Engine) chooseSacrificePermanentsForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, amount int, sel game.Selection, history sacrificeChoiceHistory, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
+// sacrificeCandidatesForPlayer returns every permanent the player can
+// sacrifice that satisfies sel, in battlefield order.
+func sacrificeCandidatesForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection) []*game.Permanent {
+	matches := resolver.permanentSelectionMatcher(&sel)
 	var candidates []*game.Permanent
 	for _, permanent := range g.Battlefield {
 		if effectiveController(g, permanent) != playerID {
 			continue
 		}
-		if !resolver.permanentMatchesGroupSelection(&sel, nil, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		if permanentCantBeSacrificed(g, permanent) {
@@ -711,7 +711,7 @@ func (e *Engine) chooseSacrificePermanentsForPlayer(g *game.Game, resolver refer
 		}
 		candidates = append(candidates, permanent)
 	}
-	return e.chooseSacrificeFromCandidates(g, playerID, amount, candidates, history, agents, log)
+	return candidates
 }
 
 // chooseSacrificeFromCandidates makes playerID choose amount of the eligible
@@ -755,19 +755,7 @@ func (e *Engine) chooseSacrificeFromCandidates(g *game.Game, playerID game.Playe
 // choice's minimum is zero; the chosen permanents are returned for the caller to
 // sacrifice and count.
 func (e *Engine) chooseAnyNumberToSacrificeForPlayer(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection, history sacrificeChoiceHistory, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []*game.Permanent {
-	var candidates []*game.Permanent
-	for _, permanent := range g.Battlefield {
-		if effectiveController(g, permanent) != playerID {
-			continue
-		}
-		if !resolver.permanentMatchesGroupSelection(&sel, nil, permanent) {
-			continue
-		}
-		if permanentCantBeSacrificed(g, permanent) {
-			continue
-		}
-		candidates = append(candidates, permanent)
-	}
+	candidates := sacrificeCandidatesForPlayer(g, resolver, playerID, sel)
 	if len(candidates) == 0 {
 		return nil
 	}

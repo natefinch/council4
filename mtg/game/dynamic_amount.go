@@ -379,12 +379,16 @@ const (
 	// Use it in a spell's DynamicReduction, not AttackedThisTurnGroup, which
 	// can only find surviving battlefield objects.
 	DynamicAmountCreaturesAttackedThisTurn
+	DynamicAmountLifeExtremum
 )
 
 // DynamicAmount describes an effect amount determined as the effect resolves
 // (CR 608.2c), separate from characteristic-defining P/T values in layers.
 type DynamicAmount struct {
 	Kind DynamicAmountKind
+
+	// LifeExtremum selects the direction for DynamicAmountLifeExtremum.
+	LifeExtremum PlayerExtremum
 
 	Constant   int
 	Multiplier int

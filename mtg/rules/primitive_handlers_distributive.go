@@ -10,13 +10,14 @@ import (
 // one player's permanents: sel is evaluated relative to source (the ability's
 // controller), so a controller-relative filter such as "an artifact or
 // enchantment you don't control" offers the identical pool to every chooser.
-func eachPlayerChooseCandidates(g *game.Game, resolver referenceResolver, source *game.Permanent, sel game.Selection) []*game.Permanent {
+func eachPlayerChooseCandidates(g *game.Game, resolver referenceResolver, sel game.Selection) []*game.Permanent {
+	matches := resolver.permanentSelectionMatcher(&sel)
 	var candidates []*game.Permanent
 	for _, permanent := range g.Battlefield {
 		if !activeBattlefieldPermanent(permanent) {
 			continue
 		}
-		if !resolver.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		candidates = append(candidates, permanent)
@@ -26,16 +27,16 @@ func eachPlayerChooseCandidates(g *game.Game, resolver referenceResolver, source
 
 // playerControlledSelectionCandidates gathers the active battlefield permanents
 // controlled by playerID that satisfy sel, the candidate pool one player
-// contributes to a distributive "for each player" effect. Passing source honors
-// sel.ExcludeSource (the "other" qualifier) so a distributive clause never picks
-// its own source permanent.
-func playerControlledSelectionCandidates(g *game.Game, resolver referenceResolver, source *game.Permanent, playerID game.PlayerID, sel game.Selection) []*game.Permanent {
+// contributes to a distributive "for each player" effect. The resolver binds
+// the "other" qualifier to the source permanent.
+func playerControlledSelectionCandidates(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection) []*game.Permanent {
+	matches := resolver.permanentSelectionMatcher(&sel)
 	var candidates []*game.Permanent
 	for _, permanent := range g.Battlefield {
 		if !activeBattlefieldPermanent(permanent) || effectiveController(g, permanent) != playerID {
 			continue
 		}
-		if !resolver.permanentMatchesGroupSelection(&sel, source, permanent) {
+		if !matches(permanent) {
 			continue
 		}
 		candidates = append(candidates, permanent)

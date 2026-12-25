@@ -345,6 +345,9 @@ type Context interface {
 	View() View
 	Execute(game.Primitive) (Outcome, error)
 	Ask(game.ChoiceRequest) ([]int, error)
+	// ChooseLeadingPlayer returns the current leader or has the resolving
+	// controller choose among the tied leaders. It is not a targeting action.
+	ChooseLeadingPlayer(game.PlayerComparison) (game.PlayerID, bool, error)
 	Destroy(game.Destroy) (Destruction, error)
 	CreateTokens(*game.CardDef, ...TokenRecipient) ([]game.ObjectSnapshot, error)
 	Copy(game.CopyStackObject, game.PlayerID) (Copies, error)

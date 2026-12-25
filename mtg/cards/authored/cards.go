@@ -8,7 +8,7 @@ import "github.com/natefinch/council4/mtg/cards/cardset"
 var Cards = verifiedEntries()
 
 func verifiedEntries() []cardset.Entry {
-	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Moat, MagusOfTheMoat, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
+	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Moat, MagusOfTheMoat, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, ScatterToTheWinds, ClutchOfCurrents, RuinousPath, SheerDrop, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
 	entries = append(entries, QuickeningLicid)
 	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
 	entries = append(entries, GlidingLicid, DominatingLicid, CalmingLicid, ConvulsingLicid)
@@ -31,7 +31,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BlitzHellion, LightningShrieker)
 	entries = append(entries, RallyTheGaladhrim)
 	entries = append(entries, UltramarinesHonourGuard, RoadkillRodney, GaladhrimBrigade)
-	entries = append(entries, WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine)
+	entries = append(entries, WildDogs, WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine)
 	entries = append(entries, AnOfferYouCantRefuse, Counterspell, Negate, EssenceScatter, Disallow)
 	entries = append(entries, OverwhelmingDenial)
 	entries = append(entries, EladamrisCall, SteelshapersGift, Fabricate, IdyllicTutor, SylvanScrying, DemonicTutor, DiabolicTutor)
@@ -90,6 +90,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, EnsoulArtifact, MightstonesAnimation, AerialModification, SiegeModification)
 	entries = append(entries, DragonFangs, DragonScales, DragonWings, DragonShadow, DragonBreath)
 	entries = append(entries, PartyDude, SengirAutocrat, WhiteGloveGourmand)
+	entries = append(entries, LordOfThePit, LiegeOfThePit)
 	entries = append(entries, FangedFlames, TouchOfTheVoid, RebelSalvo, KonstrariImproviserSoulTether,
 		StingerquillVoxmancerViciousVerse, WoodworkProdigySoulTether,
 		MilitantInquisitor, ManifestDread, DevilsPlay, OxiddaFinisher)
@@ -103,9 +104,11 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, DarkTutelage, DarkConfidant, DarkstarAugur)
 	entries = append(entries, MirranBardiche, SylvokBattleChair, GoldwardensHelm, DragonwingGlider,
 		VulshokSplitter, BarbedBatterfist, KembasBanner)
+	entries = append(entries, GiantDustwasp, ShadeOfTrokair, ShivanMeteor, Gargadon)
 	entries = append(entries, AncestralVision, SearchForTomorrow, VisceridDeepwalker,
 		KeldonHalberdier, CorpulentCorpse, ErrantEphemeron, MoxTantalite,
 		InfiltratorIlKor, IthHighArcanist, RiftSower)
+	entries = append(entries, DurkwoodBaloth, RiftBolt, HeroesRemembered, DuskriderPeregrine)
 	entries = append(entries, CommonBond, SeedsOfStrength, MartialGlory)
 	entries = append(entries, IgneousInspiration, EnthusiasticStudy, ArcaneSubtraction,
 		GuidingVoice, CramSession, StudyBreak, PopQuiz)
@@ -204,6 +207,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TheftOfDreams, Borrowing100000Arrows)
 	entries = append(entries, TakeInventory, FranticInventory)
 	entries = append(entries, FlareOfMalice, SoulShatter)
+	entries = append(entries, DonatellosTechnique, FootNinjas, SplintersTechnique, RaphaelTheNightwatcher)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}

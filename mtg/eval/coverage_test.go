@@ -153,7 +153,10 @@ import (
 //
 // GrantFlashbackUntilEndOfTurn also uses the default dynamic EffectUnknown:
 // its payoff depends on the targeted card and whether it is cast this turn.
-const knownPrimitiveCount = 152
+//
+// SetAllLifeTotals is dynamic EffectUnknown: a total is not a life-change
+// amount, and each player's delta depends on their current life.
+const knownPrimitiveCount = 153
 
 // TestPrimitiveCountIsReconciled keeps a newly added resolution primitive from
 // silently falling through the translator: adding one trips this guard so its

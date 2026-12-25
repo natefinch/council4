@@ -462,7 +462,7 @@ func triggerCombatPatternMatches(g *game.Game, viewer game.PlayerID, source *gam
 		!damageRecipientTypesMatch(g, pattern.DamageRecipientTypes, event) {
 		return false
 	}
-	if pattern.AttackedPlayerHasMostLife && !attackedPlayerHasMostLife(g, event) {
+	if c := pattern.AttackComparison; c.Exists && !attackPlayerComparisonMatches(g, viewer, event, c.Val) {
 		return false
 	}
 	if pattern.AttackedPlayerIsSourceEnchantedPlayer && !attackedPlayerIsSourceEnchantedPlayer(source, event) {
@@ -604,31 +604,6 @@ func attackedPlayerIsSourceEnchantedPlayer(source *game.Permanent, event game.Ev
 		return false
 	}
 	return source.AttachedToPlayer.Val == event.AttackTarget.Player
-}
-
-// attackedPlayerHasMostLife reports whether an attacker-declared event targets a
-// player whose life total is at least every non-eliminated player's life total
-// (dethrone CR 702.103). Attacks against planeswalkers or battles never match.
-func attackedPlayerHasMostLife(g *game.Game, event game.Event) bool {
-	if event.Kind != game.EventAttackerDeclared ||
-		event.AttackTarget.PlaneswalkerID != 0 ||
-		event.AttackTarget.BattleID != 0 {
-		return false
-	}
-	attacked, ok := playerByID(g, event.AttackTarget.Player)
-	if !ok || attacked.Eliminated {
-		return false
-	}
-	for playerID := range game.PlayerID(game.NumPlayers) {
-		other, ok := playerByID(g, playerID)
-		if !ok || other.Eliminated {
-			continue
-		}
-		if other.Life > attacked.Life {
-			return false
-		}
-	}
-	return true
 }
 
 // attacksWithGreaterPowerCreature reports whether, in the current combat,

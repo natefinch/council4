@@ -633,6 +633,10 @@ func validateQuantity(quantity Quantity, targets []TargetSpec, checkTargets bool
 	switch dynamic.Kind {
 	case DynamicAmountNone:
 		return errors.New("dynamic quantity has no kind")
+	case DynamicAmountLifeExtremum:
+		if dynamic.LifeExtremum > PlayerMinimum {
+			return errors.New("unknown life-total extremum")
+		}
 	case DynamicAmountTargetPower, DynamicAmountTargetToughness, DynamicAmountTargetManaValue, DynamicAmountTargetCounters, DynamicAmountObjectPower, DynamicAmountObjectToughness, DynamicAmountObjectManaValue:
 		if dynamic.Object.Kind() == ObjectReferenceCapturedTargetStackObject {
 			return errors.New("captured target stack object reference requires a captured target mana value amount")

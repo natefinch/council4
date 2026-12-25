@@ -26,7 +26,6 @@ func handleForEachPlayer(r *effectResolver, prim game.ForEachPlayer) effectResol
 		return res
 	}
 	defer until.commit(r.game)
-	source, _ := sourcePermanent(r.game, r.obj)
 	resolver := newReferenceResolver(r.game, r.obj)
 	key := linkedObjectSourceKey(r.game, r.obj, string(prim.LinkedKey))
 	if prim.ReplaceLink {
@@ -54,7 +53,7 @@ func handleForEachPlayer(r *effectResolver, prim game.ForEachPlayer) effectResol
 		if !ok {
 			continue
 		}
-		candidates := playerControlledSelectionCandidates(r.game, resolver, source, playerID, prim.Selection)
+		candidates := playerControlledSelectionCandidates(r.game, resolver, playerID, prim.Selection)
 		candidates = permanentChoiceExtremumCandidates(r.game, candidates, prim.Extremum)
 		var permanent *game.Permanent
 		var chosen bool

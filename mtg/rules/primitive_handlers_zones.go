@@ -1709,12 +1709,13 @@ func handleMassReanimationExchange(r *effectResolver, prim game.MassReanimationE
 	for _, candidate := range exiled {
 		moveCardBetweenZonesWithPlacement(r.game, candidate.owner, candidate.cardID, zone.Graveyard, zone.Exile, false)
 	}
+	matches := resolver.permanentSelectionMatcher(&prim.Selection)
 	var sacrificed []*game.Permanent
 	for _, permanent := range r.game.Battlefield {
 		if permanentCantBeSacrificed(r.game, permanent) {
 			continue
 		}
-		if resolver.permanentMatchesGroupSelection(&prim.Selection, nil, permanent) {
+		if matches(permanent) {
 			sacrificed = append(sacrificed, permanent)
 		}
 	}
@@ -2437,7 +2438,7 @@ func handleSacrificePermanents(r *effectResolver, prim game.SacrificePermanents)
 	var cantSacrifice []game.PlayerID
 	for _, playerID := range players {
 		if prim.All {
-			chosen = append(chosen, playerControlledMatchingSelection(r.game, resolver, playerID, prim.Selection)...)
+			chosen = append(chosen, sacrificeCandidatesForPlayer(r.game, resolver, playerID, prim.Selection)...)
 			continue
 		}
 		var picked []*game.Permanent
@@ -2450,11 +2451,12 @@ func handleSacrificePermanents(r *effectResolver, prim game.SacrificePermanents)
 				cantSacrifice = append(cantSacrifice, playerID)
 			}
 			picked = r.engine.chooseSacrificeFromCandidates(r.game, playerID, amount, candidates, history, r.agents, r.log)
-		case prim.Fallback.Kind != game.SacrificeFallbackNone &&
-			!playerControlsSelection(r.game, resolver, playerID, prim.Selection):
-			cantSacrifice = append(cantSacrifice, playerID)
 		default:
-			picked = r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, amount, prim.Selection, history, r.agents, r.log)
+			candidates := sacrificeCandidatesForPlayer(r.game, resolver, playerID, prim.Selection)
+			if len(candidates) == 0 && prim.Fallback.Kind != game.SacrificeFallbackNone {
+				cantSacrifice = append(cantSacrifice, playerID)
+			}
+			picked = r.engine.chooseSacrificeFromCandidates(r.game, playerID, amount, candidates, history, r.agents, r.log)
 		}
 		decision := game.SacrificeDecision{Player: playerID}
 		for _, permanent := range picked {
@@ -2500,48 +2502,11 @@ func handleSacrificePermanents(r *effectResolver, prim game.SacrificePermanents)
 // filter, so an unsacrificeable greatest permanent leaves an empty pool instead
 // of promoting a lesser one.
 func sacrificeExtremumCandidates(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection, extremum game.PermanentChoiceExtremum) []*game.Permanent {
-	candidates := playerControlledSelectionCandidates(g, resolver, nil, playerID, sel)
+	candidates := playerControlledSelectionCandidates(g, resolver, playerID, sel)
 	candidates = permanentChoiceExtremumCandidates(g, candidates, extremum)
 	return slices.DeleteFunc(candidates, func(permanent *game.Permanent) bool {
 		return permanentCantBeSacrificed(g, permanent)
 	})
-}
-
-// playerControlsSelection reports whether playerID controls at least one
-// permanent that satisfies sel, i.e. can satisfy a SacrificePermanents edict.
-func playerControlsSelection(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection) bool {
-	for _, permanent := range g.Battlefield {
-		if effectiveController(g, permanent) != playerID {
-			continue
-		}
-		if permanentCantBeSacrificed(g, permanent) {
-			continue
-		}
-		if resolver.permanentMatchesGroupSelection(&sel, nil, permanent) {
-			return true
-		}
-	}
-	return false
-}
-
-// playerControlledMatchingSelection returns every permanent playerID controls
-// that satisfies sel, in battlefield order. It backs the "sacrifices all <group>
-// they control" mass form (All Is Dust), where each player loses every matching
-// permanent rather than a chosen amount.
-func playerControlledMatchingSelection(g *game.Game, resolver referenceResolver, playerID game.PlayerID, sel game.Selection) []*game.Permanent {
-	var matching []*game.Permanent
-	for _, permanent := range g.Battlefield {
-		if effectiveController(g, permanent) != playerID {
-			continue
-		}
-		if permanentCantBeSacrificed(g, permanent) {
-			continue
-		}
-		if resolver.permanentMatchesGroupSelection(&sel, nil, permanent) {
-			matching = append(matching, permanent)
-		}
-	}
-	return matching
 }
 
 // applySacrificeFallback applies a SacrificePermanents edict's who-can't rider
@@ -2640,9 +2605,13 @@ const (
 func (r *effectResolver) applyPunisherForPlayer(prim game.PunisherEachLoseLife, resolver referenceResolver, playerID game.PlayerID, amount int) {
 	actions := []punisherAction{punisherLoseLife}
 	options := []game.ChoiceOption{{Index: 0, Label: "Lose life"}}
-	if prim.AllowSacrifice && playerControlsSelection(r.game, resolver, playerID, prim.SacrificeSelection) {
-		options = append(options, game.ChoiceOption{Index: len(options), Label: "Sacrifice a permanent"})
-		actions = append(actions, punisherSacrifice)
+	var candidates []*game.Permanent
+	if prim.AllowSacrifice {
+		candidates = sacrificeCandidatesForPlayer(r.game, resolver, playerID, prim.SacrificeSelection)
+		if len(candidates) != 0 {
+			options = append(options, game.ChoiceOption{Index: len(options), Label: "Sacrifice a permanent"})
+			actions = append(actions, punisherSacrifice)
+		}
 	}
 	discardCount := max(prim.DiscardCount, 1)
 	if prim.AllowDiscard && playerHandSize(r.game, playerID) >= discardCount {
@@ -2671,7 +2640,7 @@ func (r *effectResolver) applyPunisherForPlayer(prim game.PunisherEachLoseLife, 
 	tookLoss := false
 	switch action {
 	case punisherSacrifice:
-		chosen := r.engine.chooseSacrificePermanentsForPlayer(r.game, resolver, playerID, 1, prim.SacrificeSelection, sacrificeChoiceHistory{}, r.agents, r.log)
+		chosen := r.engine.chooseSacrificeFromCandidates(r.game, playerID, 1, candidates, sacrificeChoiceHistory{}, r.agents, r.log)
 		if len(chosen) == 0 {
 			loseLife(r.game, playerID, amount)
 			tookLoss = true

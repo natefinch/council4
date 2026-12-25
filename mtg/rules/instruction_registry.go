@@ -100,6 +100,7 @@ func newPrimitiveRegistry() *primitiveRegistry {
 	registerPrimitiveHandler(reg, handlePayRepeatedly)
 	registerPrimitiveHandler(reg, handleChoose)
 	registerPrimitiveHandler(reg, handleGainLife)
+	registerPrimitiveHandler(reg, handleSetAllLifeTotals)
 	registerPrimitiveHandler(reg, handleLoseLife)
 	registerPrimitiveHandler(reg, handleExchangeLifeTotalWithSourceCharacteristic)
 	registerPrimitiveHandler(reg, handlePlayerLosesGame)

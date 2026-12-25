@@ -3,7 +3,10 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/action"
+	"github.com/natefinch/council4/mtg/game/counter"
 )
 
 func dethroneCreature(name string) *game.CardDef {
@@ -13,7 +16,7 @@ func dethroneCreature(name string) *game.CardDef {
 }
 
 // TestDethroneTriggerMatchesOnlyMostLifePlayer covers the Dethrone keyword
-// (CR 702.103): the attacks trigger fires only when the attacked player has the
+// (CR 702.105a): the attacks trigger fires only when the attacked player has the
 // most life or is tied for most among non-eliminated players.
 func TestDethroneTriggerMatchesOnlyMostLifePlayer(t *testing.T) {
 	t.Parallel()
@@ -46,27 +49,30 @@ func TestDethroneTriggerMatchesOnlyMostLifePlayer(t *testing.T) {
 	}
 }
 
-// TestDethronePutsCounterOnAttacker confirms the canonical effect places a
-// +1/+1 counter on the attacking creature itself (the ability source).
+// TestDethronePutsCounterOnAttacker plays the registered Treasonous Ogre
+// through the shared trigger declaration and confirms the counter stays on
+// the attacker even if the attacked player falls behind before resolution.
 func TestDethronePutsCounterOnAttacker(t *testing.T) {
 	t.Parallel()
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-	attacker := addCombatPermanent(g, game.Player1, dethroneCreature("Treasonous Ogre"))
-
-	add, ok := game.DethroneTriggeredBody.Content.Modes[0].Sequence[0].Primitive.(game.AddCounter)
-	if !ok {
-		t.Fatalf("dethrone content is not an AddCounter: %#v", game.DethroneTriggeredBody.Content.Modes[0].Sequence[0].Primitive)
+	matches := cards.NewDefaultRegistry().LookupAll("Treasonous Ogre")
+	if len(matches) == 0 {
+		t.Fatal("Treasonous Ogre is not registered")
 	}
-	stackObject := &game.StackObject{
-		Controller: game.Player1,
-		SourceID:   attacker.ObjectID,
+	g.Players[game.Player4].Life = 90
+	eliminatePlayer(g, game.Player4)
+	attacker := addCombatPermanent(g, game.Player1, matches[0])
+	g.Turn.Phase, g.Turn.Step = game.PhaseCombat, game.StepDeclareAttackers
+	g.Combat = &game.CombatState{}
+	e := NewEngine(nil)
+	if !(combatEngine{e}).applyAttackers(g, game.Player1, action.DeclareAttackersAction{
+		Attackers: []game.AttackDeclaration{{Attacker: attacker.ObjectID, Target: game.AttackTarget{Player: game.Player2}}},
+	}) || !e.putTriggeredAbilitiesOnStack(g) {
+		t.Fatal("attacking a tied living leader did not trigger dethrone")
 	}
-	resolver := newReferenceResolverWithSource(g, stackObject, attacker)
-	resolved, ok := resolver.object(add.Object)
-	if !ok || resolved.permanent == nil {
-		t.Fatal("dethrone effect object reference did not resolve to a permanent")
-	}
-	if resolved.permanent.ObjectID != attacker.ObjectID {
-		t.Fatalf("dethrone counter targeted %v, want attacker %v", resolved.permanent.ObjectID, attacker.ObjectID)
+	loseLife(g, game.Player2, 1)
+	e.resolveTopOfStack(g, &TurnLog{})
+	if got := attacker.Counters.Get(counter.PlusOnePlusOne); got != 1 {
+		t.Fatalf("attacker has %d +1/+1 counters, want 1", got)
 	}
 }

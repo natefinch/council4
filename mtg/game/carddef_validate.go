@@ -2589,6 +2589,11 @@ func (v *cardDefValidator) validateTargetIndex(faceName, path string, targetInde
 func (v *cardDefValidator) validateCondition(faceName, path string, condition *Condition, targets []TargetSpec) {
 	v.validateAggregateThresholds(faceName, appendPath(path, "Aggregates"), condition.Aggregates)
 	v.validateAggregateThresholds(faceName, appendPath(path, "AnyAggregates"), condition.AnyAggregates)
+	if c := condition.PlayerComparison; c.Exists {
+		if err := c.Val.Validate(); err != nil {
+			v.add(faceName, appendPath(path, "PlayerComparison"), CardDefIssueInvalidCondition, err.Error())
+		}
+	}
 	if condition.AnyPlayerLifeAtMost < 0 {
 		v.add(faceName, appendPath(path, "AnyPlayerLifeAtMost"), CardDefIssueInvalidCondition, "life threshold cannot be negative")
 	}
@@ -2834,8 +2839,8 @@ func (v *cardDefValidator) validateTriggerPattern(faceName, path string, pattern
 	if pattern.OneOrMorePerPlayer && (!pattern.OneOrMore || pattern.Event != EventCardDiscarded) {
 		v.add(faceName, path, CardDefIssueInvalidSelection, "OneOrMorePerPlayer requires a one-or-more discard pattern")
 	}
-	if pattern.AttackedPlayerHasMostLife && pattern.Event != EventAttackerDeclared {
-		v.add(faceName, appendPath(path, "AttackedPlayerHasMostLife"), CardDefIssueInvalidSelection, "attacked-player-has-most-life trigger filter is only supported for attacker-declared events")
+	if c := pattern.AttackComparison; c.Exists && (pattern.Event != EventAttackerDeclared || pattern.UnionEvent != EventUnknown || !c.Val.valid()) {
+		v.add(faceName, appendPath(path, "AttackComparison"), CardDefIssueInvalidSelection, "attack comparison requires an attacker-declared pattern and a valid comparison subject and scope")
 	}
 	if pattern.AttackedPlayerIsSourceEnchantedPlayer && pattern.Event != EventAttackerDeclared {
 		v.add(faceName, appendPath(path, "AttackedPlayerIsSourceEnchantedPlayer"), CardDefIssueInvalidSelection, "attacked-enchanted-player trigger filter is only supported for attacker-declared events")
