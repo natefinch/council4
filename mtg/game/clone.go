@@ -53,6 +53,7 @@ func (g *Game) Clone() *Game {
 		SearchControlScopes:                cloneSlice(g.SearchControlScopes),
 		HiddenZoneSearchScopes:             cloneSlice(g.HiddenZoneSearchScopes),
 		RevealedHands:                      cloneSlice(g.RevealedHands),
+		MiracleRevealScopes:                cloneSlice(g.MiracleRevealScopes),
 		ManaPaymentScopes:                  cloneSlice(g.ManaPaymentScopes),
 		LibraryTopWindows:                  cloneSlice(g.LibraryTopWindows),
 		ClashReveals:                       cloneSliceFunc(g.ClashReveals, cloneClashDecision),
@@ -123,6 +124,7 @@ func (g *Game) restoreOpaquePaymentWorld(before *Game) {
 	g.PendingReflexiveTriggers = before.PendingReflexiveTriggers
 	g.PendingRoomAbilities = before.PendingRoomAbilities
 	g.PendingInitiativeVentures = before.PendingInitiativeVentures
+	g.MiracleRevealScopes = before.MiracleRevealScopes
 	g.PreventionShields = before.PreventionShields
 	g.ReplacementDecisions = before.ReplacementDecisions
 	g.ReplacementEffects = before.ReplacementEffects

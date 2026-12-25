@@ -254,9 +254,13 @@ func (e *Engine) chooseTriggerOrder(g *game.Game, playerID game.PlayerID, trigge
 	options := make([]game.ChoiceOption, 0, len(triggers))
 	for i := range triggers {
 		trigger := &triggers[i]
+		label := fmt.Sprintf("source=%v ability=%d", trigger.sourceID, trigger.abilityIndex)
+		if trigger.miracle && trigger.event.RevealedCardDef != nil {
+			label = "Miracle — " + trigger.event.RevealedCardDef.Name
+		}
 		options = append(options, game.ChoiceOption{
 			Index: i,
-			Label: fmt.Sprintf("source=%v ability=%d", trigger.sourceID, trigger.abilityIndex),
+			Label: label,
 		})
 	}
 	selected := e.chooseChoice(g, agents, orderChoiceRequest(playerID, "Order triggered abilities.", options), log)
