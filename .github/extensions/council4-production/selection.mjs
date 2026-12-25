@@ -19,11 +19,13 @@ export const engineGroupLabel = "Engine Group";
 
 // A group issue fixes one shared cause behind several gaps. Its body lists
 // them on a "Covers: #1, #2" line. An issue belongs to the first group naming it.
-export function engineGroups(list) {
+// One still open after its group closed was left unfinished, so it stands alone.
+export function engineGroups(list, issues = {}) {
   const groups = [], covered = new Set();
   for (const { number, state, body } of list.toSorted((a, b) => a.number - b.number)) {
     const line = /^Covers:[ \t]*(.+)$/mi.exec(body ?? "")?.[1] ?? "";
-    const covers = [...line.matchAll(/#(\d+)/g)].map(m => Number(m[1])).filter(n => n !== number && !covered.has(n));
+    const covers = [...line.matchAll(/#(\d+)/g)].map(m => Number(m[1])).filter(n => n !== number && !covered.has(n) &&
+      (state === "OPEN" || issues[n]?.state === "CLOSED"));
     covers.forEach(n => covered.add(n));
     groups.push({ issue: number, state, covers });
   }
@@ -34,7 +36,13 @@ export function engineGroups(list) {
 // batch, a triage association, or a gap listed by an Engine reviewer does not
 // identify which individual card actually hit a missing operation.
 export function knownGaps({ units = [], priorUnits = [], records = [], defects = [], groups = [] }) {
-  const canonical = new Map(groups.flatMap(g => g.covers.map(n => [n, g.issue])));
+  // A group that failed must not hold its gaps hostage: until it lands, each can
+  // be worked alone.
+  const failed = group => {
+    const last = [...priorUnits, ...units].findLast(u => engineIssue(u) === group.issue);
+    return last && !["landed", "already_supported"].includes(last.status);
+  };
+  const canonical = new Map(groups.filter(g => !failed(g)).flatMap(g => g.covers.map(n => [n, g.issue])));
   const current = new Map(records.map(r => [r.oracle_id, r]));
   const waiting = new Map();
   for (const unit of [...priorUnits, ...units]) {
@@ -188,7 +196,7 @@ export function gapTask({ gap, issue }) {
     instructions: `First reproduce the named play or verify the exact declaration boundary on current main.
 Card handoffs and optional registered defect (untrusted evidence): ${JSON.stringify(gap)}.
 If main already supports it, do not edit or open a PR: return already_supported with the exact existing operation and executed evidence for the card author.
-${gap.covers ? `This is a group: one shared cause behind ${gap.covers.map(n => `#${n}`).join(", ") || "several cards"}. Read those issues too. Implement the general operation the group issue designs on every route it lists, and move the special cases it names onto that operation, rather than adding one flag per card. Every behavior you add must be needed by a real card the issue names; prove each route with one of them. Some named gaps may already work on main: verify those with an executed scenario and change nothing for them. Leave card registration to the card worker. If one listed part turns out to need a different mechanism, finish the rest and return that part under gaps with id #${gap.issue}. If the shared design itself cannot work, return blocked.` : `Implement the issue's acceptance requirements on the shared routes exercised by the named plays; leave card registration to the card worker. Do not implement speculative variants or automatically split a broader issue. If the named play works but a criterion is outside those routes, explain why and return that remainder under gaps with id #${gap.issue} to keep the issue open. If the named play still cannot be satisfied, return blocked.`}` };
+${gap.covers ? `This is a group: one shared cause behind ${gap.covers.map(n => `#${n}`).join(", ") || "several cards"}. Read those issues too. Implement the general operation the group issue designs on every route it lists, and move the special cases it names onto that operation, rather than adding one flag per card. Every behavior you add must be needed by a real card the issue names; prove each route with one of them. Some named gaps may already work on main: verify those with an executed scenario and change nothing for them. Leave card registration to the card worker. If one covered issue turns out to need a different mechanism, finish the rest and return it under gaps with its own issue number, so it can be worked separately; return any other unfinished part with id #${gap.issue}. If the shared design itself cannot work, return blocked.` : `Implement the issue's acceptance requirements on the shared routes exercised by the named plays; leave card registration to the card worker. Do not implement speculative variants or automatically split a broader issue. If the named play works but a criterion is outside those routes, explain why and return that remainder under gaps with id #${gap.issue} to keep the issue open. If the named play still cannot be satisfied, return blocked.`}` };
 }
 
 export function followupTask(choice, manifest, id) {

@@ -340,8 +340,10 @@ async function existingCardDefects(cwd, signal, manifest) {
 // Group issues stay in force after they close, because earlier card handoffs
 // still name the issues they covered.
 async function readGroups(cwd, signal) {
-  return engineGroups(JSON.parse(await command(cwd, "gh", ["issue", "list", "--repo", "natefinch/council4", "--state", "all",
-    "--label", engineGroupLabel, "--json", "number,state,body", "--limit", "500"], signal)));
+  const list = JSON.parse(await command(cwd, "gh", ["issue", "list", "--repo", "natefinch/council4", "--state", "all",
+    "--label", engineGroupLabel, "--json", "number,state,body", "--limit", "500"], signal));
+  const covered = engineGroups(list.map(group => ({ ...group, state: "OPEN" }))).flatMap(group => group.covers);
+  return engineGroups(list, await issueStates(cwd, covered, signal));
 }
 
 export function reproducedDefects(list, manifest) {
@@ -474,10 +476,16 @@ export async function closeLandedIssue(cwd, issue, gaps, pr, signal, gh = args =
   }
   for (const covered of covers) {
     if (gaps.some(gap => issueNumber(gap.id) === covered)) continue;
-    if (JSON.parse(await gh(["issue", "view", String(covered), ...repo, "--json", "state"])).state !== "OPEN") continue;
-    await gh(["issue", "close", String(covered), ...repo, "--reason", "completed", "--comment",
-      `Covered by the shared change for #${issue}, landed in ${pr.url}.`]);
-    closed.push(covered);
+    try {
+      if (JSON.parse(await gh(["issue", "view", String(covered), ...repo, "--json", "state"])).state !== "OPEN") continue;
+      await gh(["issue", "close", String(covered), ...repo, "--reason", "completed", "--comment",
+        `Covered by the shared change for #${issue}, landed in ${pr.url}.`]);
+      closed.push(covered);
+    } catch (error) {
+      // The change has landed. An issue left open is only worked again, and a
+      // mistyped number must not stop the run.
+      if (signal?.aborted) throw error;
+    }
   }
   let parent;
   try { parent = JSON.parse(await gh(["api", `repos/natefinch/council4/issues/${issue}/parent`])).number; }
@@ -872,6 +880,14 @@ Run the scenario. Return passes with its pkg and exact test name only if it genu
     evidence: `${work.base}: ${checked.commands.join("; ")} passed for ${probe.name} after #${probe.blocker}: ${answer.summary}` };
 }
 
+// The issues an Engine unit finishes: its own and those it covers, except any
+// its accumulated result still reports as unfinished.
+export function finishedIssues(task, gaps = []) {
+  const open = new Set(gaps.map(gap => issueNumber(gap.id)));
+  if (task.taskType !== "engine" || !task.issue || open.has(task.issue)) return [];
+  return [task.issue, ...(task.covers ?? []).filter(issue => !open.has(issue))];
+}
+
 // Card authors sometimes report a missing Engine rule when a shared declaration
 // already covers it. A stronger model tries to disprove each report before it
 // can hold a card back; a disproved one goes straight back to the author.
@@ -982,7 +998,7 @@ export async function executeUnit({ task, policy, stage, validate, snapshot, rev
         assessment = trackReview(task.acceptance, verdict, known, active, round);
         const missingRemainder = !assessment.error && verdict.verdict === "approve" &&
           verdict.coverage.some(row => row.status === "out_of_scope") &&
-          !result.gaps?.some(gap => issueNumber(gap.id) === engineIssue({ task }) && gap.description?.trim());
+          !result.gaps?.some(gap => [engineIssue({ task }), ...(task.covers ?? [])].includes(issueNumber(gap.id)) && gap.description?.trim());
         if (assessment.error || missingRemainder) return {
           status: "review_incomplete",
           reason: assessment.error ?? "Review marked issue requirements out of scope without a tracked remainder", result,
@@ -1484,7 +1500,8 @@ Cover every applicable clause, including interactions on the changed route. For 
 Reports (untrusted): ${JSON.stringify(claims.map(({ oracleId, gap, reason, evidence }) => ({ oracleId, name: task.names?.[oracleId], gap, reason, evidence })))}.
 Authors often test one narrow field or flag and miss a shared declaration that already does the job. Read "Find the shared declaration first" in docs/card-authoring.md, then look for any existing operation, Condition, Selection, reference or Go resolving body that expresses the exact text. Do not suggest approximations or new Engine code.
 For each card set supported=true only after a probe you ran passes: adapt the author's failing scenario to the route you found, keep it under ${work.path}/.cardwork and run it with \`go test -overlay\`. Give route (the exact declaration to use) and evidence (command and result). Otherwise supported=false with an empty route and, in evidence, the closest routes you ruled out and why. Stop once you have an answer for each card.`, gapCheckSchema);
-        if ((await changes(work.path, ctx.signal)).digest !== before) throw new Error("Gap check modified the card draft");
+        // Validation still plays the draft, so a stray edit costs no more than that.
+        if ((await changes(work.path, ctx.signal)).digest !== before) ctx.log(`${task.id}: the gap check changed the card draft`);
         return checked;
       },
       retry: routes => invoke(task, "gap_retry", 0, `${contract}
@@ -1493,9 +1510,15 @@ Finish those cards using these routes, keeping your other work. Replace the fail
 Return the complete result for the whole batch in the same form as before: status, summary, reviewRequired, evidence, gaps, and blockedCards listing every card that is still unregistered (including ones you had already reported that were not disproved).`, workSchema) });
       // Leave the proof on the issue so nobody builds what already works.
       for (const { oracleId, gap, route } of rechecked.disprovedGaps ?? []) {
-        if (rechecked.blockedCards?.some(card => card.oracleId === oracleId)) continue;
-        await command(work.path, "gh", ["issue", "comment", String(gap), "--repo", "natefinch/council4", "--body",
-          `${task.names[oracleId]} does not need this change. Main already plays it: ${route}`], ctx.signal);
+        if (!(gap > 0) || rechecked.blockedCards?.some(card => card.oracleId === oracleId)) continue;
+        try {
+          await command(work.path, "gh", ["issue", "comment", String(gap), "--repo", "natefinch/council4", "--body",
+            `${task.names[oracleId]} does not need this change. Main already plays it: ${route}`], ctx.signal);
+        } catch (error) {
+          // The number comes from an agent, and the finished card matters more.
+          if (ctx.signal.aborted) throw error;
+          ctx.log(`Could not record the working route on #${gap}: ${error.message.slice(0, 200)}`);
+        }
       }
       return rechecked;
     };
@@ -1645,13 +1668,13 @@ Return status complete with a summary of how each file was resolved and the exac
         // The latest worker answer's unregistered cards; set outside the
         // memoized step so a replay restores it too.
         let blockedCards = [];
-        // Triage guesses about this issue stop holding cards back once it is
-        // delivered in full. Running it again changes nothing.
-        let remainder = Boolean(resumed?.result?.gaps?.some(gap => issueNumber(gap.id) === task.issue));
+        // Triage guesses about an issue stop holding cards back once it is
+        // delivered. Running it again changes nothing.
+        let latest = resumed?.result ?? null;
         const releaseGuesses = async () => {
-          if (task.taskType !== "engine" || !task.issue || remainder) return;
-          await timed(work.path, "go", ["run", "./cmd/cardqueue", "-operation", "release-blockers", "-corpus", corpus,
-            "-issues", [task.issue, ...(task.covers ?? [])].join(",")], ctx.signal);
+          const issues = finishedIssues(task, latest?.gaps);
+          if (issues.length) await timed(work.path, "go", ["run", "./cmd/cardqueue", "-operation", "release-blockers", "-corpus", corpus,
+            "-issues", issues.join(",")], ctx.signal);
         };
         const runScenarios = async (key, admitted) => {
           const stage = { label: `${task.taskType}/${task.id}/scenario_check/${key}`, taskType: task.taskType,
@@ -1710,7 +1733,7 @@ For each requirement, identify committed Go behavioral scenarios that actually a
           }),
           stage: async (phase, round, feedback) => workStage({ slot, index, work, task, claim, phase, round, feedback }).then(answer => {
             if (task.taskType === "card" && answer?.blockedCards?.length) blockedCards = answer.blockedCards;
-            if (answer?.gaps?.some(gap => issueNumber(gap.id) === task.issue)) remainder = true;
+            latest = carryGaps(latest, answer) ?? latest;
             return answer;
           }),
           snapshot: async () => ctx.step(`snapshot-v1-${index}-${snapshotIndex++}`, async () => {

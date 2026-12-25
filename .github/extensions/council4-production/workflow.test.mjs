@@ -11,7 +11,7 @@ import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } f
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, selectionReach, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, recheckGaps, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
+import { askReviewer, recheckGaps, finishedIssues, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -951,11 +951,12 @@ test("Landed Engine issues and fully finished split parents are closed", async (
 test("Landing a group closes the issues it covers, except one it left unfinished", async () => {
   const states = { 50: "OPEN", 41: "OPEN", 42: "CLOSED", 43: "OPEN" };
   const gh = async args => {
-    if (args[1] === "view") return JSON.stringify({ state: states[args[2]] });
+    if (args[1] === "view" && states[args[2]]) return JSON.stringify({ state: states[args[2]] });
     if (args[1] === "close") { states[args[2]] = "CLOSED"; return ""; }
     throw new Error("404");
   };
-  const { closed } = await closeLandedIssue("/repo", 50, [{ id: "#43", description: "other mechanism" }], { url: "u" }, undefined, gh, [41, 42, 43]);
+  // #99 does not exist; a typo in the group must not stop the run or the rest.
+  const { closed } = await closeLandedIssue("/repo", 50, [{ id: "#43", description: "other mechanism" }], { url: "u" }, undefined, gh, [99, 41, 42, 43]);
   assert.deepEqual(closed, [50, 41]);
   assert.equal(states[43], "OPEN");
 });
@@ -988,6 +989,28 @@ test("A group funds one Engine unit for every covered gap and returns their card
   const empty = chooseWork({ ...later, units: [] });
   assert.equal(empty.gap.issue, 51);
   assert.notEqual(chooseWork({ ...later, units: [{ status: "blocked", task: gapTask(empty) }] }).gap?.issue, 51);
+});
+
+test("An unfinished or failed group leaves its gaps workable on their own", async () => {
+  const body = "Covers: #41, #43", card = { gap: 43, issues: { 41: open(41), 43: open(43), 50: { ...open(50), state: "CLOSED" } } };
+  const records = waitingRecords(), unit = blockedCard(card.gap);
+  // The group closed but handed #43 back: it is an ordinary gap again.
+  const done = engineGroups([{ number: 50, state: "CLOSED", body }], { 41: { state: "CLOSED" }, 43: { state: "OPEN" } });
+  assert.deepEqual(done[0].covers, [41]);
+  const pick = (groups, units, issues) => chooseWork({ next: {}, issues, records, units, gaps: knownGaps({ records, units, groups }) });
+  assert.equal(pick(done, [unit], card.issues).gap.issue, 43);
+  // A rejected group unit releases its gaps rather than stranding their cards.
+  const groups = engineGroups([{ number: 50, state: "OPEN", body }]), issues = { ...card.issues, 50: open(50) };
+  const first = pick(groups, [unit], issues);
+  assert.equal(first.gap.issue, 50);
+  assert.equal(pick(groups, [unit, { status: "review_rejected", task: gapTask(first) }], issues).gap.issue, 43);
+  // The review may accept that hand-back for a waiting card, but only in a group.
+  const optional = task => engineAcceptance(task, "").filter(row => row.behavior.startsWith("x:")).map(row => row.allowOutOfScope);
+  assert.deepEqual(optional(gapTask(first)), [true]);
+  assert.deepEqual(optional({ ...gapTask(first), covers: undefined }), [undefined]);
+  assert.deepEqual(finishedIssues(gapTask(first)), [50, 41, 43]);
+  assert.deepEqual(finishedIssues(gapTask(first), [{ id: "#43" }]), [50, 41]);
+  assert.deepEqual(finishedIssues(gapTask(first), [{ id: "#50" }]), []);
 });
 
 test("A reported gap is checked first, and a disproved one goes back to the author", async () => {

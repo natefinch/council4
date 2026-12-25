@@ -292,8 +292,10 @@ of adding a special case per card. To make one, open an issue labeled
 Open groups run in issue order, after defects and before single gaps, and are
 never postponed for low reach. Cards waiting on any covered issue count as
 waiting on the group and return together after it lands. Landing closes the
-covered issues, except any the unit reports as unfinished. Keep groups small
-enough to review in one PR, and split a larger area into several.
+covered issues, except any the unit reports as unfinished; those become ordinary
+gaps again. If a group's unit fails, its gaps can be worked one at a time until
+the group is resumed (`resumeUnits`) and lands. Keep groups small enough to
+review in one PR, and split a larger area into several.
 
 To check that a group is general, hold back a few cards that need it, leave them
 out of the issue, and see whether they can be authored afterwards with no more
