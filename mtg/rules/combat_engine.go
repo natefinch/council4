@@ -90,6 +90,7 @@ func (ce combatEngine) resolveCombatAfterAttackers(g *game.Game, agents [game.Nu
 	// attacker list, which can empty out as attackers leave combat.
 	if g.Combat.AttackersDeclared {
 		g.Turn.Step = game.StepDeclareBlockers
+		g.Combat.DeclareBlockersStepStarted = true
 		log.addStep(game.StepDeclareBlockers)
 		ce.declareBlockers(g, agents, log)
 		if !ce.runPriority(g, agents, log) {

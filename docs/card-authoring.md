@@ -492,7 +492,7 @@ what happened this turn (`EventHistory`). `Negate` inverts the whole condition.
 
 For example, "During turns other than yours, spells you cast cost {1} less"
 (Naiad of Hidden Coves) is a `StaticAbility` with
-`Condition{SourceControllerTurn: true, Negate: true}` and an ordinary cost
+`Condition{OpponentTurn: true}` and an ordinary cost
 modifier. It was once reported as a missing rule because the author tried
 `RestrictedDuringControllerTurn`, which only a few rule effects read.
 
@@ -549,8 +549,18 @@ controlled as an Assassin or commander when it dealt damage this turn.
 Later changes to the source do not matter. This does not grant cast permission
 or change timing.
 
-For “Cast this spell only if you've cast another spell this turn,” set
-`StaticAbility.CastOnlyAfterCastingAnotherSpellThisTurn` on the spell's face.
+For printed cast restrictions, use `StaticAbility.CastRestriction` on the spell
+face. This is separate from `StaticAbility.Condition`, which gates static
+effects, and from `ActivatedAbility.ActivationCondition` (also present on
+mana and loyalty abilities). All use `game.Condition`. For example, Siren's
+Call combines `OpponentTurn: true` with
+`TurnWindow: opt.Val(game.TurnWindow{Relative: game.TurnBeforeAttackers})`.
+A window only restricts an action; it does not grant permission, priority, or
+flash.
+
+For “Cast this spell only if you've cast another spell this turn,” use a
+current-turn `EventHistoryCondition` matching `EventSpellCast` with
+`TriggerControllerYou` in the cast restriction.
 The restriction checks completed casts by that player in the current turn,
 even for a free cast. It does not change the spell's cost or grant flash.
 An earlier countered spell counts; a copy put directly on the stack does not.

@@ -1809,14 +1809,6 @@
    ]
   },
   {
-   "issue": 2408,
-   "reason": "Backlog triage: needs #2408 (Card support: \"Cast this spell only ... before attackers are declared\" spell-cast timing restriction)",
-   "oracle_ids": [
-    "269fc857-a052-4f0a-9759-467ccf42bebb",
-    "f9bca7af-29b6-46ba-b847-56715d09d1da"
-   ]
-  },
-  {
    "issue": 2222,
    "reason": "Backlog triage: needs #2222 (Card Support: self-named subject in static \"gets +N/+M for each ...\" P/T grants (Adelbert Steiner))",
    "oracle_ids": [
@@ -2188,14 +2180,6 @@
    ]
   },
   {
-   "issue": 2406,
-   "reason": "Backlog triage: needs #2406 (Card support: \"Activate only before attackers are declared\" (no player-turn prefix))",
-   "oracle_ids": [
-    "4318c704-888f-4d85-b5f7-6d9abb14e60c",
-    "de691eed-d90b-48f9-bae4-f982767f2bfd"
-   ]
-  },
-  {
    "issue": 2327,
    "reason": "Backlog triage: needs #2327 (Card Support: \"permanent card\" gate for conditional look-at-top battlefield (N'Yami-Class Mother Ship, Aid from the Cowl))",
    "oracle_ids": [
@@ -2314,6 +2298,13 @@
    ]
   },
   {
+   "issue": 4400,
+   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
+   "oracle_ids": [
+    "564ffd21-bffb-488d-a496-cca29f344cdc"
+   ]
+  },
+  {
    "issue": 2372,
    "reason": "Backlog triage: needs #2372 (Card Support: variable-X look-at-top-X dig-to-hand (Seismic Sense, Nessian Game Warden))",
    "oracle_ids": [
@@ -2407,6 +2398,13 @@
    "reason": "Missing chosen own-as-though-flash cast provenance/next-cleanup consequence and plain-enchantment-to-linked-Aura ETB transition. Existing flash and inline Animate Dead do not supply this; copied enchant restrictions separately #3227. WotC 2022-12-08/2008-04-01/2005-08-01; CR 601/603.7/514/400.7.",
    "oracle_ids": [
     "699b192c-f3f2-4ac5-9ca9-e35bcf08ad8a"
+   ]
+  },
+  {
+   "issue": 4400,
+   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
+   "oracle_ids": [
+    "69bf79c3-87d1-4244-8d58-989307c91a12"
    ]
   },
   {
@@ -2651,15 +2649,6 @@
    ]
   },
   {
-   "issue": 2407,
-   "reason": "Backlog triage: needs #2407 (Card support: \"during an opponent's turn\" activation timing (incl. before attackers are declared))",
-   "oracle_ids": [
-    "97dea59e-2090-4653-9ed9-86820a20605f",
-    "b5b26cea-9be3-46f7-9603-a6eee0dd107e",
-    "c58dfcbf-49e6-4ef0-bd31-ebd81b0cfa41"
-   ]
-  },
-  {
    "issue": 2147,
    "reason": "Backlog triage: needs #2147 (Card Support: library-search mana-value rider with a two-value disjunction (Transit Mage))",
    "oracle_ids": [
@@ -2673,6 +2662,13 @@
     "9dc26b9f-3b02-46f2-88f8-eb6dffa04ee5",
     "c7a50ece-4fe4-4e54-9319-b92a4144445d",
     "d16976b8-4eda-4415-bc16-c20d958b6f59"
+   ]
+  },
+  {
+   "issue": 4401,
+   "reason": "Expected only a creature controlled by the active opponent to be targetable; actual legal actions include a creature controlled by a different opponent.",
+   "oracle_ids": [
+    "a00e5eb6-b916-4cd6-8ff2-c02f4929abc7"
    ]
   },
   {

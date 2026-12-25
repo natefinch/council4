@@ -9,6 +9,7 @@ var Cards = verifiedEntries()
 
 func verifiedEntries() []cardset.Entry {
 	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Moat, MagusOfTheMoat, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, ScatterToTheWinds, ClutchOfCurrents, RuinousPath, SheerDrop, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
+	entries = append(entries, SegmentedKrotiq, MarangRiverSkeleton, AtarkaEfreet, AerieBowmasters)
 	entries = append(entries, QuickeningLicid)
 	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
 	entries = append(entries, GlidingLicid, DominatingLicid, CalmingLicid, ConvulsingLicid)
@@ -31,7 +32,8 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BlitzHellion, LightningShrieker)
 	entries = append(entries, RallyTheGaladhrim)
 	entries = append(entries, UltramarinesHonourGuard, RoadkillRodney, GaladhrimBrigade)
-	entries = append(entries, WildDogs, WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine)
+	entries = append(entries, WildDogs, GhazbanOgre, UndercoverButler, GloriousEnforcer,
+		WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine)
 	entries = append(entries, AnOfferYouCantRefuse, Counterspell, Negate, EssenceScatter, Disallow)
 	entries = append(entries, OverwhelmingDenial)
 	entries = append(entries, EladamrisCall, SteelshapersGift, Fabricate, IdyllicTutor, SylvanScrying, DemonicTutor, DiabolicTutor)
@@ -67,6 +69,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Roots, TrappedInTheTower)
 	entries = append(entries, HewedStoneRetainers)
 	entries = append(entries, SearingTouch, SeethingAnger, MindPeel, ElvishFury)
+	entries = append(entries, Panic, Aleatory, GorillaWarCry)
 	entries = append(entries, RecruitTheWorthy, MindGames, HazeOfRage, ImpsTaunt)
 	entries = append(entries, EsgarothGarrison)
 	entries = append(entries, Anoint)
@@ -208,6 +211,9 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TakeInventory, FranticInventory)
 	entries = append(entries, FlareOfMalice, SoulShatter)
 	entries = append(entries, DonatellosTechnique, FootNinjas, SplintersTechnique, RaphaelTheNightwatcher)
+	entries = append(entries, Festival, TradeCaravan, DwarvenArmory, StoneCatapult)
+	entries = append(entries, AngelicFavor)
+	entries = append(entries, SunsetRevelry, TimelyReinforcements, SurvivalCache, PulseOfTheFields)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}

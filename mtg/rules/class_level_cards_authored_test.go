@@ -189,6 +189,15 @@ func TestPaladinClassOwnText(t *testing.T) {
 	}
 	engine.resolveTopOfStackWithChoices(g, simPassPolicies(), &TurnLog{})
 
+	g.Turn.ActivePlayer = game.Player2
+	g.Turn.PriorityPlayer = game.Player2
+	outsideTurn := addCardToHand(g, game.Player2, classTestInstant())
+	g.Players[game.Player2].ManaPool.Add(mana.U, 1)
+	if !engine.applyAction(g, game.Player2, action.CastSpell(outsideTurn, nil, 0, nil)) {
+		t.Fatal("Paladin Class incorrectly taxed an opponent's spell on that opponent's turn")
+	}
+	engine.resolveTopOfStackWithChoices(g, simPassPolicies(), &TurnLog{})
+
 	ownSpell := addCardToHand(g, game.Player1, classTestInstant())
 	g.Players[game.Player1].ManaPool.Add(mana.U, 1)
 	g.Turn.ActivePlayer = game.Player2

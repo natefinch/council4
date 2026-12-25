@@ -434,7 +434,7 @@ func TestBoundedFreeCastHonorsRestrictionsProhibitionsAndLimits(t *testing.T) {
 			Name:  "Restricted Spell",
 			Types: []types.Card{types.Instant},
 			StaticAbilities: []game.StaticAbility{{
-				CastOnlyAfterAttackedThisStep: true,
+				CastRestriction: opt.Val(game.Condition{ControllerAttackedThisStep: true}),
 			}},
 		}})
 		card, _ := g.GetCardInstance(cardID)

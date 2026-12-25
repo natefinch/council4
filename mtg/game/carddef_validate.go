@@ -237,7 +237,9 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 		v.validateReplacementAbility(faceName, appendPath(path, fmt.Sprintf("ReplacementAbilities[%d]", i)), &face.ReplacementAbilities[i])
 	}
 	for i := range face.StaticAbilities {
-		v.validateAbilityBody(faceName, appendPath(path, fmt.Sprintf("StaticAbilities[%d]", i)), &face.StaticAbilities[i], nil)
+		static := &face.StaticAbilities[i]
+		staticPath := appendPath(path, fmt.Sprintf("StaticAbilities[%d]", i))
+		v.validateStaticAbility(faceName, staticPath, static, nil, !face.HasType(types.Land))
 	}
 	for i, alternative := range face.AlternativeCosts {
 		alternativePath := appendPath(path, fmt.Sprintf("AlternativeCosts[%d]", i))
@@ -635,55 +637,90 @@ func (v *cardDefValidator) validateAbilityBody(faceName, path string, body Abili
 	case *ChapterAbility:
 		v.validateAbilityContent(faceName, appendPath(path, "Content"), abilityBody.Content, targets)
 	case *StaticAbility:
-		if abilityBody.CastWhileSearchingOwnLibrary && abilityBody.ZoneOfFunction != zone.Library {
-			v.add(faceName, appendPath(path, "ZoneOfFunction"), CardDefIssueInvalidAbilityBody,
-				"search-time casting permission must function from the library")
-		}
-		if abilityBody.ZoneTransitionPolicy < ZoneTransitionOrdinary ||
-			abilityBody.ZoneTransitionPolicy > ZoneTransitionRetainCountersExceptHandLibrary {
-			v.add(faceName, appendPath(path, "ZoneTransitionPolicy"), CardDefIssueInvalidAbilityBody, "unknown zone-transition policy")
-		}
-		if abilityBody.Condition.Exists {
-			v.validateCondition(faceName, appendPath(path, "Condition"), &abilityBody.Condition.Val, targets)
-		}
-		if abilityBody.ExertAsItAttacks.Exists {
-			exertPath := appendPath(path, "ExertAsItAttacks")
-			if abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
-				v.add(faceName, exertPath, CardDefIssueInvalidAbilityBody, "exert-as-it-attacks must function on the battlefield")
-			}
-			if abilityBody.ExertAsItAttacks.Val.WhenYouDo.Exists {
-				v.validateAbilityContent(faceName, appendPath(exertPath, "WhenYouDo"), abilityBody.ExertAsItAttacks.Val.WhenYouDo.Val, nil)
-			}
-		}
-		for i := range abilityBody.KeywordAbilities {
-			v.validateKeywordAbility(faceName, appendPath(path, fmt.Sprintf("KeywordAbilities[%d]", i)), abilityBody.KeywordAbilities[i], targets)
-		}
-		for i := range abilityBody.ContinuousEffects {
-			effectPath := appendPath(path, fmt.Sprintf("ContinuousEffects[%d]", i))
-			v.validateContinuousEffect(faceName, effectPath, &abilityBody.ContinuousEffects[i], targets)
-			functionsOffBattlefield := abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield
-			if abilityBody.ContinuousEffects[i].SpellSelection != nil && functionsOffBattlefield {
-				v.add(faceName, appendPath(effectPath, "SpellSelection"), CardDefIssueInvalidAbilityBody,
-					"spell type effects require a static ability that functions on the battlefield")
-			}
-			if abilityBody.ContinuousEffects[i].OwnedCardSelection != nil && functionsOffBattlefield {
-				v.add(faceName, appendPath(effectPath, "OwnedCardSelection"), CardDefIssueInvalidAbilityBody,
-					"owned card type effects require a static ability that functions on the battlefield")
-			}
-		}
-		for i := range abilityBody.RuleEffects {
-			effectPath := appendPath(path, fmt.Sprintf("RuleEffects[%d]", i))
-			effect := &abilityBody.RuleEffects[i]
-			v.validateRuleEffect(faceName, effectPath, effect)
-			if (effect.Kind == RuleEffectSetMaximumHandSize || effect.Kind == RuleEffectReduceMaximumHandSize) &&
-				abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
-				v.add(faceName, effectPath, CardDefIssueInvalidRuleEffect, "maximum hand size changes require a battlefield static ability")
-			}
-		}
+		v.validateStaticAbility(faceName, path, abilityBody, targets, false)
 	case nil:
 		v.add(faceName, path, CardDefIssueInvalidAbilityBody, "ability body is nil")
 	default:
 		v.add(faceName, path, CardDefIssueInvalidAbilityBody, fmt.Sprintf("unknown ability body %T", body))
+	}
+}
+
+func (v *cardDefValidator) validateStaticAbility(faceName, path string, abilityBody *StaticAbility, targets []TargetSpec, castableFace bool) {
+	if abilityBody.CastRestriction.Exists {
+		castPath := appendPath(path, "CastRestriction")
+		if !castableFace || abilityBody.CastRestriction.Val.Empty() {
+			v.add(faceName, castPath, CardDefIssueInvalidCondition, "cast restriction requires a nonempty condition on a spell face")
+		}
+		v.validateCondition(faceName, castPath, &abilityBody.CastRestriction.Val, nil)
+	}
+	if abilityBody.CastWhileSearchingOwnLibrary && abilityBody.ZoneOfFunction != zone.Library {
+		v.add(faceName, appendPath(path, "ZoneOfFunction"), CardDefIssueInvalidAbilityBody,
+			"search-time casting permission must function from the library")
+	}
+	if abilityBody.ZoneTransitionPolicy < ZoneTransitionOrdinary ||
+		abilityBody.ZoneTransitionPolicy > ZoneTransitionRetainCountersExceptHandLibrary {
+		v.add(faceName, appendPath(path, "ZoneTransitionPolicy"), CardDefIssueInvalidAbilityBody, "unknown zone-transition policy")
+	}
+	if abilityBody.Condition.Exists {
+		v.validateCondition(faceName, appendPath(path, "Condition"), &abilityBody.Condition.Val, targets)
+		condition := &abilityBody.Condition.Val
+		if (condition.TurnWindow.Exists || condition.OpponentTurn) && !staticHonorsTurnCondition(abilityBody) {
+			v.add(faceName, appendPath(path, "Condition"), CardDefIssueInvalidCondition,
+				"this static ability does not honor the turn condition; use CastRestriction for printed spell restrictions")
+		}
+	}
+	if abilityBody.ExertAsItAttacks.Exists {
+		exertPath := appendPath(path, "ExertAsItAttacks")
+		if abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
+			v.add(faceName, exertPath, CardDefIssueInvalidAbilityBody, "exert-as-it-attacks must function on the battlefield")
+		}
+		if abilityBody.ExertAsItAttacks.Val.WhenYouDo.Exists {
+			v.validateAbilityContent(faceName, appendPath(exertPath, "WhenYouDo"), abilityBody.ExertAsItAttacks.Val.WhenYouDo.Val, nil)
+		}
+	}
+	for i := range abilityBody.KeywordAbilities {
+		v.validateKeywordAbility(faceName, appendPath(path, fmt.Sprintf("KeywordAbilities[%d]", i)), abilityBody.KeywordAbilities[i], targets)
+	}
+	for i := range abilityBody.ContinuousEffects {
+		effectPath := appendPath(path, fmt.Sprintf("ContinuousEffects[%d]", i))
+		v.validateContinuousEffect(faceName, effectPath, &abilityBody.ContinuousEffects[i], targets)
+		functionsOffBattlefield := abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield
+		if abilityBody.ContinuousEffects[i].SpellSelection != nil && functionsOffBattlefield {
+			v.add(faceName, appendPath(effectPath, "SpellSelection"), CardDefIssueInvalidAbilityBody,
+				"spell type effects require a static ability that functions on the battlefield")
+		}
+		if abilityBody.ContinuousEffects[i].OwnedCardSelection != nil && functionsOffBattlefield {
+			v.add(faceName, appendPath(effectPath, "OwnedCardSelection"), CardDefIssueInvalidAbilityBody,
+				"owned card type effects require a static ability that functions on the battlefield")
+		}
+	}
+	for i := range abilityBody.RuleEffects {
+		effectPath := appendPath(path, fmt.Sprintf("RuleEffects[%d]", i))
+		effect := &abilityBody.RuleEffects[i]
+		v.validateRuleEffect(faceName, effectPath, effect)
+		if (effect.Kind == RuleEffectSetMaximumHandSize || effect.Kind == RuleEffectReduceMaximumHandSize) &&
+			abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
+			v.add(faceName, effectPath, CardDefIssueInvalidRuleEffect, "maximum hand size changes require a battlefield static ability")
+		}
+	}
+}
+
+func staticHonorsTurnCondition(body *StaticAbility) bool {
+	// These fields are consumed directly, not through the static condition
+	// evaluator. Put conditional keyword grants in a continuous effect.
+	if body.BeginsGameOnBattlefield || body.CrewPowerBonus != 0 || len(body.KeywordAbilities) != 0 {
+		return false
+	}
+	if body.ZoneTransitionPolicy != ZoneTransitionOrdinary || body.CastWhileSearchingOwnLibrary {
+		return true
+	}
+	switch body.ZoneOfFunction {
+	case zone.None, zone.Battlefield:
+		return len(body.RuleEffects) > 0 || len(body.ContinuousEffects) > 0 || body.ExertAsItAttacks.Exists
+	case zone.Stack, zone.Graveyard, zone.Exile:
+		return len(body.RuleEffects) > 0 && len(body.ContinuousEffects) == 0
+	default:
+		return false
 	}
 }
 
@@ -1774,6 +1811,22 @@ func (v *cardDefValidator) validateCastEntryCounters(faceName, path string, effe
 	}
 }
 
+// honorsControllerTurnScope follows the rule-effect consumers, not just the
+// effect kind: only the grouped per-object spell modifier reads the old field.
+func (effect *RuleEffect) honorsControllerTurnScope() bool {
+	switch effect.Kind {
+	case RuleEffectCantCastSpells, RuleEffectCantCastFromZones, RuleEffectCantActivateAbilities,
+		RuleEffectCastLimitPerTurn, RuleEffectDrawLimitPerTurn, RuleEffectPlayFromGraveyardPerPermanentType, RuleEffectGrantGraveyardCardKeyword:
+		return true
+	case RuleEffectCostModifier:
+		modifier := &effect.CostModifier
+		return !effect.AffectedSource && modifier.Kind == CostModifierSpell &&
+			modifier.PerObjectReduction > 0 && modifier.SharedExiledCardTypeReduction == 0
+	default:
+		return false
+	}
+}
+
 func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *RuleEffect) {
 	if effect == nil {
 		v.add(faceName, path, CardDefIssueInvalidRuleEffect, "rule effect is nil")
@@ -1782,6 +1835,10 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 	if !effect.Kind.Valid() {
 		v.add(faceName, appendPath(path, "Kind"), CardDefIssueInvalidRuleEffect, "rule effect has an unsupported kind")
 		return
+	}
+	if effect.RestrictedDuringControllerTurn && !effect.honorsControllerTurnScope() {
+		v.add(faceName, appendPath(path, "RestrictedDuringControllerTurn"), CardDefIssueInvalidRuleEffect,
+			"this rule effect does not honor the turn scope; put the turn condition on the static ability instead")
 	}
 	v.validateCastEntryCounters(faceName, path, effect)
 	if effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0 {
@@ -2587,6 +2644,12 @@ func (v *cardDefValidator) validateTargetIndex(faceName, path string, targetInde
 }
 
 func (v *cardDefValidator) validateCondition(faceName, path string, condition *Condition, targets []TargetSpec) {
+	if condition.TurnWindow.Exists && !condition.TurnWindow.Val.Valid() {
+		v.add(faceName, appendPath(path, "TurnWindow"), CardDefIssueInvalidCondition, "turn window must match a real phase and step")
+	}
+	if condition.SourceControllerTurn && condition.OpponentTurn {
+		v.add(faceName, path, CardDefIssueInvalidCondition, "cannot require both the controller's turn and an opponent's turn")
+	}
 	v.validateAggregateThresholds(faceName, appendPath(path, "Aggregates"), condition.Aggregates)
 	v.validateAggregateThresholds(faceName, appendPath(path, "AnyAggregates"), condition.AnyAggregates)
 	if c := condition.PlayerComparison; c.Exists {

@@ -176,61 +176,11 @@ func cardCastRestrictionsSatisfied(g *game.Game, playerID game.PlayerID, card *g
 		return false
 	}
 	for i := range card.StaticAbilities {
-		restriction := card.StaticAbilities[i]
-		if restriction.CastOnlyAfterAttackedThisStep &&
-			(g.Turn.Step != game.StepDeclareAttackers ||
-				g.Combat == nil ||
-				!g.Combat.PlayersAttacked[playerID]) {
-			return false
-		}
-		if restriction.CastOnlyBeforeCombatDamageStep && !turnIsBeforeCombatDamageStep(g) {
-			return false
-		}
-		if restriction.CastOnlyAfterCastingAnotherSpellThisTurn &&
-			!eventsThisTurnWindow(g).any(eventKindController(game.EventSpellCast, playerID)) {
+		if !conditionSatisfied(g, conditionContext{controller: playerID}, card.StaticAbilities[i].CastRestriction) {
 			return false
 		}
 	}
 	return true
-}
-
-// turnIsBeforeCombatDamageStep applies the Oracle timing phrase to the concrete
-// turn structure. Within a combat, the cutoff is the first combat damage step:
-// first-strike damage closes the window even though a normal damage step follows.
-// Outside combat, a normal combat that has not begun or a queued extra combat
-// reopens the window; a completed combat does not.
-func turnIsBeforeCombatDamageStep(g *game.Game) bool {
-	if g == nil || g.Turn.Phase == game.PhaseEnding {
-		return false
-	}
-	if g.Turn.Phase == game.PhaseCombat {
-		switch g.Turn.Step {
-		case game.StepBeginningOfCombat, game.StepDeclareAttackers, game.StepDeclareBlockers:
-			return true
-		case game.StepEndOfCombat:
-			return turnHasQueuedCombatPhase(g)
-		default:
-			return false
-		}
-	}
-	if g.Turn.Phase == game.PhaseBeginning && g.Turn.CombatPhasesThisTurn == 0 {
-		return true
-	}
-	if g.Turn.Phase == game.PhasePrecombatMain {
-		return true
-	}
-	if g.Turn.Phase == game.PhasePostcombatMain && turnHasUnreachedRegularCombat(g.Turn) {
-		return true
-	}
-	return turnHasQueuedCombatPhase(g)
-}
-
-func turnHasUnreachedRegularCombat(turn game.TurnState) bool {
-	return turn.MainPhaseContinuation.Exists && turn.MainPhaseContinuation.Val <= game.PhaseCombat
-}
-
-func turnHasQueuedCombatPhase(g *game.Game) bool {
-	return slices.Contains(g.Turn.ExtraPhases, game.PhaseCombat)
 }
 
 func legalXValuesForCost(g *game.Game, playerID game.PlayerID, manaCost *cost.Mana) []int {
@@ -1050,23 +1000,6 @@ func activatedAbilityTimingAllows(g *game.Game, playerID game.PlayerID, timing g
 		return g.Turn.ActivePlayer == playerID
 	case game.DuringYourTurnBeforeAttackers:
 		return g.Turn.ActivePlayer == playerID && turnBeforeAttackersDeclared(g.Turn)
-	default:
-		return false
-	}
-}
-
-// turnBeforeAttackersDeclared reports whether the turn has not yet reached the
-// declare-attackers step (CR 508): the beginning phase, the precombat main
-// phase, or the beginning-of-combat step. It backs the "before attackers are
-// declared" activation window.
-func turnBeforeAttackersDeclared(turn game.TurnState) bool {
-	switch turn.Phase {
-	case game.PhaseBeginning, game.PhasePrecombatMain:
-		return true
-	case game.PhaseCombat:
-		return turn.Step == game.StepBeginningOfCombat
-	case game.PhasePostcombatMain:
-		return turnHasUnreachedRegularCombat(turn)
 	default:
 		return false
 	}

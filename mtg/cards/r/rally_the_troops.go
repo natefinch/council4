@@ -31,8 +31,8 @@ func newRallyTheTroops() *game.CardDef {
 			Types:  []types.Card{types.Instant},
 			StaticAbilities: []game.StaticAbility{
 				game.StaticAbility{
-					Text:                          "Cast this spell only during the declare attackers step and only if you've been attacked this step.",
-					CastOnlyAfterAttackedThisStep: true,
+					Text:            "Cast this spell only during the declare attackers step and only if you've been attacked this step.",
+					CastRestriction: opt.Val(game.Condition{ControllerAttackedThisStep: true}),
 				},
 			},
 			SpellAbility: opt.Val(game.Mode{

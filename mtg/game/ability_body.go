@@ -208,16 +208,11 @@ type StaticAbility struct {
 	// CrewPowerBonus increases only this permanent's power contribution while
 	// paying a Crew cost. Multiple effective abilities add together.
 	CrewPowerBonus int
-	// CastOnlyAfterAttackedThisStep restricts the source spell to the declare
-	// attackers step after its caster was attacked during that step.
-	CastOnlyAfterAttackedThisStep bool
-	// CastOnlyBeforeCombatDamageStep restricts the source spell to a point before
-	// the first combat damage step of the current combat, or before a later combat
-	// phase already present in the current turn structure.
-	CastOnlyBeforeCombatDamageStep bool
-	// CastOnlyAfterCastingAnotherSpellThisTurn requires the caster to have
-	// already cast a spell this turn, whether or not that spell resolved.
-	CastOnlyAfterCastingAnotherSpellThisTurn bool
+	// CastRestriction is a printed condition for casting this spell. The
+	// context controller is the prospective caster, even if not the card's
+	// owner. It applies to free and instructed casts as well as priority casts.
+	// Condition below gates static effects, not this cast restriction.
+	CastRestriction opt.V[Condition]
 	// BeginsGameOnBattlefield marks the pregame static permission "If this card
 	// is in your opening hand, you may begin the game with it on the
 	// battlefield." (CR 103.6a, the Leyline cycle). It is honored only during the

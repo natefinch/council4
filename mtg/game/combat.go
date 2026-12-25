@@ -80,6 +80,9 @@ type CombatState struct {
 	// attacking after blockers were declared is also complete (CR 508.4d).
 	AttackDeclarationComplete bool
 	BlockDeclarationsComplete [NumPlayers]bool
+	// DeclareBlockersStepStarted records whether this combat reached the
+	// step, even if no creature blocked or all attackers left combat.
+	DeclareBlockersStepStarted bool
 	// FirstStrikeDamageStarted distinguishes a two-step combat from one with
 	// only ordinary damage. Eligibility is captured before the first assignment.
 	FirstStrikeDamageStarted bool
