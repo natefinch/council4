@@ -280,5 +280,8 @@ func stackSpellCharacteristicsDef(g *game.Game, obj *game.StackObject) (*game.Ca
 	for _, effect := range orderContinuousEffects(spellColorEffects(g, obj.ID)) {
 		effective.Colors = applyColorLayer(effective.Colors, &effect)
 	}
+	if !obj.Copy {
+		applyCardStickers(effective, g.CardStickers[obj.SourceID])
+	}
 	return effective, true
 }

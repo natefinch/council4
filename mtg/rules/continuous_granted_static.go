@@ -369,7 +369,7 @@ func hasGrantedGroupStatic(g *game.Game, sources []staticAbilitySource) bool {
 	}
 	found := slices.ContainsFunc(g.ContinuousEffects, func(effect game.ContinuousEffect) bool {
 		return grantsGroupStatic(&effect)
-	})
+	}) || hasGroupStaticSticker(g)
 	for _, source := range sources {
 		if found {
 			break

@@ -8,13 +8,15 @@ import "github.com/natefinch/council4/mtg/cards/cardset"
 var Cards = verifiedEntries()
 
 func verifiedEntries() []cardset.Entry {
-	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
+	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
+	entries = append(entries, QuickeningLicid)
 	entries = append(entries, ElvenBow, DraugrsHelm, DwarvenHammer)
 	entries = append(entries, NourishingShoal, SickeningShoal, BlazingShoal)
 	entries = append(entries, SurgingMight, SurgingAether, SurgingSentinels, SurgingFlame, SurgingDementia)
 	entries = append(entries, DictateOfKarametra, ZhurTaaAncient, ManaFlare, HeartbeatOfSpring)
 	entries = append(entries, FlourishingStrike)
 	entries = append(entries, AbunasChant)
+	entries = append(entries, KorDirge, KorChant)
 	entries = append(entries, VindictiveWarden)
 	entries = append(entries, BlackWaltzNo3)
 	entries = append(entries, FieryConfluence, MysticConfluence, RighteousConfluence, WretchedConfluence)
@@ -40,11 +42,12 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, RishadanCutpurse, RishadanFootpad, RishadanBrigand)
 	entries = append(entries, IncendiaryOracle, KumanosPupils, Frostwielder)
 	entries = append(entries, ShinkaGatekeeper, JackalPup, FiredrinkerSatyr)
-	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre)
+	entries = append(entries, MoggSalvage, RefreshingRain, Submerge, Massacre, MaliciousMalfunction, FlayingTendrils)
 	entries = append(entries, DeepwoodLegate, KyrenLegate, ChoArrimLegate, SaprazzanLegate, RushwoodLegate)
 	entries = append(entries, Reiterate, Allay, Capsize)
 	entries = append(entries, Wurmcalling)
 	entries = append(entries, ReapingTheRewards, ConstantMists, PegasusStampede)
+	entries = append(entries, Conversion, Glaciers)
 	entries = append(entries, JwarIsleAvenger, GoblinFreerunner, BoulderSalvo, FallOfTheTitans, ComparativeAnalysis,
 		IllusoryAngel, SkyshroudCondor,
 		ContainmentMembrane, GripOfTheRoil,
@@ -71,6 +74,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, MizziumSkin, BountyOfMight, LongGoodbye)
 	entries = append(entries, FearAura, LifelinkAura, VigilanceAura)
 	entries = append(entries, SeaLegs, ClutchOfUndeath, GiftOfFangs)
+	entries = append(entries, AerialModification, SiegeModification)
 	entries = append(entries, DragonFangs, DragonScales, DragonWings, DragonShadow, DragonBreath)
 	entries = append(entries, PartyDude, SengirAutocrat, WhiteGloveGourmand)
 	entries = append(entries, FangedFlames, TouchOfTheVoid, RebelSalvo, KonstrariImproviserSoulTether,
@@ -78,6 +82,8 @@ func verifiedEntries() []cardset.Entry {
 		MilitantInquisitor, ManifestDread, DevilsPlay, OxiddaFinisher)
 	entries = append(entries, BurrentonBombardier, BreakTies, FowlStrike, SwellOfCourage, HuntingTriad,
 		MosquitoGuard, Earthbrawn, WrensRunHydra, RusticClachan, BannerhideKrushok)
+	entries = append(entries, KatakiWarsWage, EnergyFlux)
+	entries = append(entries, MagusOfTheTabernacle, PendrellMists)
 	entries = append(entries, DefilerOfSouls, WoebringerDemon, WasitoraNekoruQueen)
 	entries = append(entries, DarkTutelage, DarkConfidant, DarkstarAugur)
 	entries = append(entries, MirranBardiche, SylvokBattleChair, GoldwardensHelm, DragonwingGlider,
@@ -114,8 +120,10 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TextbookTabulator)
 	entries = append(entries, HungryGraffalon)
 	entries = append(entries, Chaoslace)
+	entries = append(entries, RainbowCrow, CalderaKavu, KavuChameleon)
 	entries = append(entries, Purelace, Moonlace, Thoughtlace, Lifelace, Deathlace)
 	entries = append(entries, MerfolkRaiders, TeferisDrake, TolarianDrake, SandbarCrocodile, TeferisIsle)
+	entries = append(entries, ThoughtEater, ThoughtNibbler, ThoughtDevourer)
 	entries = append(entries, GoblinGrappler, CrestedCraghorn, Brontotherium,
 		DeftbladeElite, KrosanVorine, LowlandTracker)
 	entries = append(entries, GuardGomazoa, SeraphOfTheSword, EverdawnChampion)
@@ -164,6 +172,11 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ArcaneAmphisbaena, MindseekerOculus, KeeperOfTheQuietHour)
 	entries = append(entries, StingcasterMage, SnapcasterMage, SlickshotLockpicker)
 	entries = append(entries, LongLakeNuisance, PatientInstructor)
+	entries = append(entries, UnnaturalSelection, MistformMutant, Imagecrafter)
+	entries = append(entries, MistformStalker, MistformDreamer, MistformSkyreaver)
+	entries = append(entries, SlimyKavu, TidalWarrior, KavuRecluse)
+	entries = append(entries, BristlepackSentry, DrowsingTyrannodon)
+	entries = append(entries, AnnihilatingGlare, DeadlyPrecision)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}

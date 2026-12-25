@@ -150,7 +150,8 @@ const (
 	// EventObjectLeftGame is not a zone change. A phased-in permanent leaving
 	// with its owner can still trigger leaves-the-battlefield abilities.
 	EventObjectLeftGame
-	// EventCountersRemoved marks counters being removed from a permanent.
+	// EventCountersRemoved marks counters being removed from a permanent, a
+	// card in exile, or a player (Player identifies the player bearing them).
 	// PermanentID and CardID identify the permanent, Controller is the player
 	// whose effect, cost or damage source removed them, CounterKind is the kind
 	// removed, PreviousCounterAmount is how many of that kind it had
@@ -537,7 +538,7 @@ type Event struct {
 	FirstInDrawStep bool
 
 	// CounterKind and PreviousCounterAmount describe EventCountersAdded for
-	// either PermanentID or Player, and EventCountersRemoved for PermanentID.
+	// the affected permanent, card, or player, for counter events.
 	CounterKind           counter.Kind
 	PreviousCounterAmount int
 

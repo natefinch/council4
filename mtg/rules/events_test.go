@@ -392,7 +392,7 @@ func TestDiscardToMaximumHandSizeEmitsDiscardAndZoneChangeEvents(t *testing.T) {
 		addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Card"}})
 	}
 
-	discardToMaximumHandSize(g, game.Player1)
+	NewEngine(nil).runCleanupStep(g, [game.NumPlayers]PlayerAgent{}, nil)
 
 	assertEvent(t, g.Events, game.EventCardDiscarded, func(event game.Event) bool {
 		return event.Player == game.Player1 &&

@@ -277,6 +277,7 @@ func emitZoneChangeEventAfterCounterTransition(g *game.Game, event game.Event) g
 }
 
 func completeZoneChangeEvent(g *game.Game, event game.Event) game.Event {
+	finishCardStickerTransition(g, event)
 	if event.CardID != 0 && event.CardZoneVersion == 0 {
 		if card, ok := g.GetCardInstance(event.CardID); ok {
 			card.ZoneVersion++

@@ -1242,6 +1242,10 @@ func detectTriggeredAbilitiesFromPermanent(g *game.Game, permanent *game.Permane
 		controller = captured
 	}
 	values := effectivePermanentValues(g, permanent)
+	if snapshot, ok := lastKnownObject(g, permanent.ObjectID); ok && snapshot.StickeredAbilities != nil {
+		values.abilities = snapshot.StickeredAbilities
+		values.triggerOrigins = snapshot.StickeredOrigins
+	}
 	pending = appendSquadEnterTriggers(g, pending, permanent, controller, values, event)
 	if slices.Contains(values.subtypes, types.Siege) && siegeDefeatTriggeredByEvent(permanent, event) {
 		pending = append(pending, pendingTriggeredAbility{

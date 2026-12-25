@@ -486,29 +486,17 @@ func emitBeginningOfStepEvent(g *game.Game, step game.Step) {
 	})
 }
 
-func discardToMaximumHandSize(g *game.Game, playerID game.PlayerID) {
-	player, ok := playerByID(g, playerID)
-	if !ok || player.Eliminated || player.Hand.Size() <= maximumHandSize {
-		return
-	}
-	if playerHasNoMaximumHandSize(g, playerID) {
-		return
-	}
-	cards := player.Hand.All()
-	var chosen []id.ID
-	for i := len(cards) - 1; i >= maximumHandSize; i-- {
-		chosen = append(chosen, cards[i])
-	}
-	discardChosenCardsInBatch(g, playerID, chosen, g.IDGen.Next())
-}
-
 func (e *Engine) discardToMaximumHandSizeWithChoices(g *game.Game, playerID game.PlayerID, agents [game.NumPlayers]PlayerAgent, log *TurnLog) {
 	player, ok := playerByID(g, playerID)
-	if !ok || player.Eliminated || player.Hand.Size() <= maximumHandSize || playerHasNoMaximumHandSize(g, playerID) {
+	if !ok || player.Eliminated || player.Hand.Size() == 0 {
+		return
+	}
+	limit := effectiveMaximumHandSize(g, playerID)
+	if !limit.Exists || player.Hand.Size() <= limit.Val {
 		return
 	}
 	cards := player.Hand.All()
-	count := len(cards) - maximumHandSize
+	count := len(cards) - limit.Val
 	options := make([]game.ChoiceOption, len(cards))
 	for i, card := range cards {
 		options[i] = game.ChoiceOption{Index: i, Card: cardChoiceInfo(g, card)}

@@ -2,6 +2,7 @@ package game
 
 import (
 	"github.com/natefinch/council4/mtg/game/color"
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
@@ -786,6 +787,14 @@ type ApplyContinuous struct {
 	ContinuousEffects []ContinuousEffect
 	Duration          EffectDuration
 	PublishLinked     LinkedKey
+
+	// EndCost lets the resolving ability's controller pay to end all layers
+	// of this effect as one special action (CR 116.2c). The operation must
+	// affect its battlefield source and have no other duration.
+	EndCost opt.V[cost.Mana]
+	// RemoveResolvingAbility makes a source lose the ordinary (non-keyword)
+	// activated ability that created the effect, but no other abilities.
+	RemoveResolvingAbility bool
 
 	ChooseFrom GroupReference
 	ChooseUpTo Quantity

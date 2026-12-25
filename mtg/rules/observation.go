@@ -51,6 +51,7 @@ type CardView struct {
 	EvaluationUnknown bool
 	CardInstanceID    id.ID
 	Name              string
+	Stickers          []game.StickerInfo
 	Owner             game.PlayerID
 	Types             []types.Card
 	ManaValue         int
@@ -130,6 +131,8 @@ type PlayerView struct {
 	ID                game.PlayerID
 	Life              int
 	PoisonCounters    int
+	TicketCounters    int
+	StickerSheets     [][]game.StickerInfo
 	HandSize          int
 	LibrarySize       int
 	GraveyardSize     int
@@ -164,6 +167,7 @@ type PermanentView struct {
 	// controls this face-down permanent. Other observers receive an empty slice.
 	FaceDownCards []CardView
 	Name          string
+	Stickers      []game.StickerInfo
 	Controller    game.PlayerID
 	Owner         game.PlayerID
 	Power         int
@@ -232,6 +236,7 @@ type StackObjectView struct {
 	Kind       game.StackObjectKind
 	Controller game.PlayerID
 	Name       string
+	Stickers   []game.StickerInfo
 	FaceDown   bool
 	// FaceDownCard is private information for the spell's controller and any
 	// controller of that player. Public Name/Types remain face-down values.
@@ -427,6 +432,7 @@ func playerView(player *game.Player) PlayerView {
 		ID:                  player.ID,
 		Life:                player.Life,
 		PoisonCounters:      player.PoisonCounters,
+		TicketCounters:      player.TicketCounters,
 		HandSize:            player.Hand.Size(),
 		LibrarySize:         player.Library.Size(),
 		GraveyardSize:       player.Graveyard.Size(),
@@ -437,6 +443,13 @@ func playerView(player *game.Player) PlayerView {
 		CommanderInstanceID: player.CommanderInstanceID,
 		CommanderCastCount:  player.CommanderCastCount,
 		CommanderDamage:     commanderDamage,
+	}
+	for _, sheet := range player.StickerSheets {
+		stickers := make([]game.StickerInfo, len(sheet.Stickers))
+		for i, sticker := range sheet.Stickers {
+			stickers[i] = sticker.Info(game.StickerID{Sheet: sheet.ID, Slot: i})
+		}
+		view.StickerSheets = append(view.StickerSheets, stickers)
 	}
 	if player.Dungeon.Exists {
 		if def, ok := game.DungeonByID(player.Dungeon.Val.Dungeon); ok {
@@ -456,6 +469,8 @@ func (o PlayerObservation) cardViews(z *zone.Zone) []CardView {
 	views := make([]CardView, 0, z.Size())
 	for _, cardID := range z.All() {
 		view := CardView{CardInstanceID: cardID}
+		placed := o.g.CardStickers[cardID]
+		view.Stickers = publicStickers(placed)
 		card, ok := o.g.GetCardInstance(cardID)
 		if z.IsFaceDown(cardID) && !o.canLookAtFaceDownExile(z, card) {
 			views = append(views, view)
@@ -465,7 +480,7 @@ func (o PlayerObservation) cardViews(z *zone.Zone) []CardView {
 			views = append(views, view)
 			continue
 		}
-		view.Name = card.Def.Name
+		view.Name = cardStickerName(card.Def.Name, placed)
 		view.EvaluationUnknown = len(card.Def.ProgramReferences()) != 0
 		view.Owner = card.Owner
 		view.Types = append([]types.Card(nil), card.Def.Types...)
@@ -500,6 +515,7 @@ func (o PlayerObservation) permanentView(permanent *game.Permanent) PermanentVie
 		CommanderInstanceIDs:   permanentCommanderInstanceIDs(o.g, permanent),
 		FaceDownCards:          o.faceDownCardViews(permanent),
 		Name:                   values.name,
+		Stickers:               publicStickers(permanent.Stickers),
 		Controller:             effectiveController(o.g, permanent),
 		Owner:                  permanent.Owner,
 		Power:                  values.power,
@@ -625,6 +641,10 @@ func (o PlayerObservation) stackObjectView(obj *game.StackObject) StackObjectVie
 		return view
 	}
 	if def, ok := stackSpellCharacteristicsDef(o.g, obj); ok {
+		view.Name = def.Name
+		if !obj.Copy {
+			view.Stickers = publicStickers(o.g.CardStickers[obj.SourceID])
+		}
 		if obj.FaceDown {
 			view.ManaValue = stackManaValue(def, 0)
 		} else {

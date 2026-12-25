@@ -28,6 +28,7 @@ const (
 	ActionTurnFaceUp
 	ActionDeclareAttackers
 	ActionDeclareBlockers
+	ActionEndContinuousEffect
 )
 
 // Action is a tagged struct representing a single player decision.
@@ -44,6 +45,7 @@ type Action struct {
 	turnFaceUp       TurnFaceUpAction
 	declareAttackers DeclareAttackersAction
 	declareBlockers  DeclareBlockersAction
+	endEffect        EndContinuousEffectAction
 }
 
 // PlayLandAction is the payload for playing a land.
@@ -168,6 +170,12 @@ type DeclareAttackersAction struct {
 type DeclareBlockersAction struct {
 	Blockers []game.BlockDeclaration
 	Staged   bool
+}
+
+// EndContinuousEffectAction names one resolution's payable continuous effect.
+type EndContinuousEffectAction struct {
+	EffectID id.ID
+	SourceID id.ID
 }
 
 // Pass creates a pass-priority action.
@@ -447,6 +455,11 @@ func TurnFaceUp(permanentID id.ID) Action {
 	}
 }
 
+// EndContinuousEffect proposes paying the effect's rules-defined cost.
+func EndContinuousEffect(effectID, sourceID id.ID) Action {
+	return Action{Kind: ActionEndContinuousEffect, endEffect: EndContinuousEffectAction{EffectID: effectID, SourceID: sourceID}}
+}
+
 // DeclareAttackers creates an action to declare attackers.
 func DeclareAttackers(attackers []game.AttackDeclaration) Action {
 	return DeclareAttackersWithBands(attackers, nil)
@@ -579,6 +592,11 @@ func (a Action) TurnFaceUpPayload() (TurnFaceUpAction, bool) {
 	return a.turnFaceUp, true
 }
 
+// EndContinuousEffectPayload returns the effect-ending special action payload.
+func (a Action) EndContinuousEffectPayload() (EndContinuousEffectAction, bool) {
+	return a.endEffect, a.Kind == ActionEndContinuousEffect
+}
+
 // DeclareAttackersPayload returns the declare-attackers payload when this action
 // declares attackers.
 func (a Action) DeclareAttackersPayload() (DeclareAttackersAction, bool) {
@@ -706,6 +724,10 @@ func (a Action) Validate() error {
 		if a.turnFaceUp.PermanentID == 0 {
 			return errors.New("turn face-up action missing permanent ID")
 		}
+	case ActionEndContinuousEffect:
+		if a.endEffect.EffectID == 0 || a.endEffect.SourceID == 0 {
+			return errors.New("end continuous effect action missing effect or source ID")
+		}
 	case ActionDeclareAttackers:
 		if a.declareAttackers.Staged && (len(a.declareAttackers.Attackers) != 0 || len(a.declareAttackers.Bands) != 0) {
 			return errors.New("staged attackers action includes a complete declaration")
@@ -767,6 +789,9 @@ func (a Action) validatePayloadIsolation() error {
 	}
 	if a.Kind != ActionDeclareBlockers && !declareBlockersActionEmpty(a.declareBlockers) {
 		return fmt.Errorf("action kind %d includes declare blockers payload", a.Kind)
+	}
+	if a.Kind != ActionEndContinuousEffect && a.endEffect != (EndContinuousEffectAction{}) {
+		return fmt.Errorf("action kind %d includes end continuous effect payload", a.Kind)
 	}
 	return nil
 }

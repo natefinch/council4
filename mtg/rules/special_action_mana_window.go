@@ -23,9 +23,7 @@ func handCardPresent(player game.PlayerID, cardID id.ID) func(*game.Game) bool {
 }
 
 // attemptSpecialAction takes act when it is a special action with a mana
-// cost: suspending, plotting or foretelling a card, or turning a face-down
-// permanent face up (CR 116.2b, 116.2f, 116.2h, 116.2k). It reports false for
-// any other action.
+// cost (CR 116.2). It reports false for any other action.
 func (e *Engine) attemptSpecialAction(g *game.Game, player game.PlayerID, act action.Action, agents [game.NumPlayers]PlayerAgent, log *TurnLog) (actionOutcome, bool) {
 	switch act.Kind {
 	case action.ActionSuspendCard:
@@ -52,6 +50,12 @@ func (e *Engine) attemptSpecialAction(g *game.Game, player game.PlayerID, act ac
 			return actionFailed, true
 		}
 		return e.applyTurnFaceUpWithChoices(g, player, turnFaceUp.PermanentID, agents, log), true
+	case action.ActionEndContinuousEffect:
+		end, ok := act.EndContinuousEffectPayload()
+		if !ok {
+			return actionFailed, true
+		}
+		return e.applyEndContinuousEffect(g, player, end, agents, log), true
 	default:
 		return actionFailed, false
 	}

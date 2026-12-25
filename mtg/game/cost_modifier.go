@@ -811,6 +811,12 @@ const (
 	// attacker's defending player at blocker declaration (CR 508.5, 509.1b).
 	// This is not landwalk and does not change an already declared block.
 	RuleEffectCantBeBlockedWhileDefenderControlsArtifact
+	// RuleEffectSetMaximumHandSize sets the affected player's maximum hand
+	// size to MaximumHandSizeAmount, superseding earlier hand-size effects.
+	RuleEffectSetMaximumHandSize
+	// RuleEffectReduceMaximumHandSize subtracts MaximumHandSizeAmount from the
+	// affected player's finite maximum hand size in timestamp order.
+	RuleEffectReduceMaximumHandSize
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -894,7 +900,9 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectAssignNoCombatDamage,
 		RuleEffectCanBlockAnyNumber,
 		RuleEffectSuppressCreatureEnteringTriggers,
-		RuleEffectCantBeBlockedWhileDefenderControlsArtifact:
+		RuleEffectCantBeBlockedWhileDefenderControlsArtifact,
+		RuleEffectSetMaximumHandSize,
+		RuleEffectReduceMaximumHandSize:
 		return true
 	default:
 		return false
@@ -977,6 +985,9 @@ type RuleEffect struct {
 	AffectedAttached bool
 	Duration         EffectDuration
 	CreatedTurn      int
+	// StaticTimestamp is filled by the rules layer for battlefield static
+	// effects. Resolving effects use their creation ID instead.
+	StaticTimestamp Timestamp
 	// ExtraTurnID binds a DurationDuringExtraTurn effect to the extra turn
 	// (TurnState.ExtraTurnID) during which it applies.
 	ExtraTurnID id.ID
@@ -1072,6 +1083,10 @@ type RuleEffect struct {
 	// AdditionalLandPlays is the number of extra land plays granted by a
 	// RuleEffectAdditionalLandPlays effect. It is unused for every other kind.
 	AdditionalLandPlays int
+
+	// MaximumHandSizeAmount is the new limit for RuleEffectSetMaximumHandSize
+	// or the positive reduction for RuleEffectReduceMaximumHandSize.
+	MaximumHandSizeAmount int
 
 	// DrawLimitPerTurn caps how many cards the affected players may draw each turn
 	// for a RuleEffectDrawLimitPerTurn effect ("Each opponent can't draw more than

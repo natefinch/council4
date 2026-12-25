@@ -1000,6 +1000,7 @@ func clonePrimitive(primitive Primitive) Primitive {
 		return value
 	case ApplyContinuous:
 		value.ChooseFrom = cloneGroupReference(value.ChooseFrom)
+		value.EndCost = cloneOptionalManaCost(value.EndCost)
 		return value
 	case TapChosenGroup:
 		value.ChooseFrom = cloneGroupReference(value.ChooseFrom)

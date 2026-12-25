@@ -983,6 +983,11 @@ func (e *Engine) resolveMutateSpell(g *game.Game, obj *game.StackObject, card *g
 		}
 		target.MergedCards = append(target.MergedCards, lower)
 	}
+	if !obj.Copy {
+		first := len(target.Stickers)
+		target.Stickers = append(target.Stickers, g.CardStickers[card.ID]...)
+		refreshStickerTimestamps(g, target.Stickers[first:])
+	}
 	carrySpellColorEffects(g, obj.ID, target.ObjectID)
 	zoneEvent := game.Event{
 		Controller:  effectiveController(g, target),

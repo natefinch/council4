@@ -971,6 +971,9 @@ func continuousEffectsForLayer(g *game.Game, permanent *game.Permanent, values *
 		}
 	}
 	effects = appendStaticAbilityContinuousEffectsForLayer(effects, g, permanent, values, layer, sources)
+	if len(permanent.Stickers) != 0 {
+		effects = append(effects, permanentStickerEffects(permanent, layer, slices.Contains(values.types, types.Creature))...)
+	}
 	if layer == game.LayerAbility {
 		effects = append(effects, keywordCounterEffects(permanent)...)
 	}
@@ -1697,6 +1700,9 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 		if effect.SetName != "" {
 			values.name = effect.SetName
 		}
+		if effect.InsertName != "" {
+			values.name = insertStickerName(values.name, effect.InsertName, effect.InsertNamePosition)
+		}
 		if choice, ok := sourceEntryChoice(g, effect, effect.SetNameFromSourceChoice); ok &&
 			choice.Kind == game.ResolutionChoiceCardName &&
 			choice.CardName != "" {
@@ -1718,6 +1724,9 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 			values.keywords.clear()
 			values.bandsWithOtherFrom = 0
 			removeUnstartedGrantedStatics(values)
+		}
+		if effect.LostActivatedAbility != nil {
+			removeMatchingActivatedAbility(values, effect.LostActivatedAbility)
 		}
 		for i, body := range effect.AddAbilities {
 			recordGrantedStaticAbility(values, permanent, body, effect, i)
@@ -1822,6 +1831,33 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 		values.powerOK, values.toughnessOK = values.toughnessOK, values.powerOK
 	default:
 	}
+}
+
+func removeMatchingActivatedAbility(values *permanentEffectiveValues, lost *game.ActivatedAbility) {
+	index := 0
+	bandingStart := values.bandsWithOtherFrom
+	for oldIndex, body := range values.abilities {
+		if activation, ok := body.(*game.ActivatedAbility); ok && activation == lost {
+			if oldIndex < bandingStart {
+				values.bandsWithOtherFrom--
+			}
+			delete(values.resolutionUses, oldIndex)
+			continue
+		}
+		if index != oldIndex {
+			if use, exists := values.resolutionUses[oldIndex]; exists {
+				delete(values.resolutionUses, oldIndex)
+				values.resolutionUses[index] = use
+			}
+			if origin, exists := values.triggerOrigins[oldIndex]; exists {
+				delete(values.triggerOrigins, oldIndex)
+				values.triggerOrigins[index] = origin
+			}
+			values.abilities[index] = body
+		}
+		index++
+	}
+	values.abilities = values.abilities[:index]
 }
 
 func applyCopyValues(g *game.Game, permanent *game.Permanent, values *permanentEffectiveValues, copyValues *game.CopyableValues, copyOrigin id.ID) {

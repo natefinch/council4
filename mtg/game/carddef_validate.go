@@ -666,7 +666,13 @@ func (v *cardDefValidator) validateAbilityBody(faceName, path string, body Abili
 			}
 		}
 		for i := range abilityBody.RuleEffects {
-			v.validateRuleEffect(faceName, appendPath(path, fmt.Sprintf("RuleEffects[%d]", i)), &abilityBody.RuleEffects[i])
+			effectPath := appendPath(path, fmt.Sprintf("RuleEffects[%d]", i))
+			effect := &abilityBody.RuleEffects[i]
+			v.validateRuleEffect(faceName, effectPath, effect)
+			if (effect.Kind == RuleEffectSetMaximumHandSize || effect.Kind == RuleEffectReduceMaximumHandSize) &&
+				abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
+				v.add(faceName, effectPath, CardDefIssueInvalidRuleEffect, "maximum hand size changes require a battlefield static ability")
+			}
 		}
 	case nil:
 		v.add(faceName, path, CardDefIssueInvalidAbilityBody, "ability body is nil")
@@ -1860,6 +1866,16 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 		case zone.None, zone.Hand, zone.Graveyard, zone.Exile, zone.Library, zone.Command:
 		default:
 			v.add(faceName, appendPath(path, "CastFromZone"), CardDefIssueInvalidRuleEffect, "spell keyword grant cast-from zone must be a zone spells are cast from")
+		}
+	case RuleEffectSetMaximumHandSize, RuleEffectReduceMaximumHandSize:
+		if !effect.AffectedPlayer.Valid() || effect.AffectedPlayer == PlayerAny {
+			v.add(faceName, appendPath(path, "AffectedPlayer"), CardDefIssueInvalidRuleEffect, "maximum hand size changes must set an affected player relation")
+		}
+		if effect.AffectedSource || effect.AffectedAttached || effect.AffectedObjectID != 0 {
+			v.add(faceName, path, CardDefIssueInvalidRuleEffect, "maximum hand size changes cannot affect a permanent")
+		}
+		if effect.MaximumHandSizeAmount < 0 || (effect.Kind == RuleEffectReduceMaximumHandSize && effect.MaximumHandSizeAmount == 0) {
+			v.add(faceName, appendPath(path, "MaximumHandSizeAmount"), CardDefIssueInvalidRuleEffect, "a maximum hand size must be nonnegative and a reduction must be positive")
 		}
 	case RuleEffectNoMaximumHandSize, RuleEffectLifeTotalCantChange, RuleEffectPlayWithTopCardRevealed, RuleEffectLookAtTopCardAnyTime, RuleEffectSkipDrawStep, RuleEffectPlayerHexproof, RuleEffectPlayerShroud, RuleEffectDamageDoesntCauseLifeLoss, RuleEffectRedirectDamageToSource, RuleEffectActivateAbilitiesAsThoughHaste, RuleEffectSkipExtraTurns, RuleEffectLegendRuleDoesNotApply:
 		if effect.AffectedPlayer == PlayerAny {

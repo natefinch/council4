@@ -1342,6 +1342,34 @@ func TestValidateCardDefRejectsInvalidNoMaximumHandSizeRuleEffect(t *testing.T) 
 	}
 }
 
+func TestValidateCardDefRejectsInvalidMaximumHandSizeChanges(t *testing.T) {
+	tests := []struct {
+		name   string
+		effect RuleEffect
+		zone   zone.Type
+	}{
+		{"ZeroReduction", RuleEffect{Kind: RuleEffectReduceMaximumHandSize, AffectedPlayer: PlayerYou}, zone.None},
+		{"NegativeLimit", RuleEffect{Kind: RuleEffectSetMaximumHandSize, AffectedPlayer: PlayerYou, MaximumHandSizeAmount: -1}, zone.None},
+		{"MissingPlayer", RuleEffect{Kind: RuleEffectReduceMaximumHandSize, MaximumHandSizeAmount: 2}, zone.None},
+		{"PermanentScope", RuleEffect{Kind: RuleEffectSetMaximumHandSize, AffectedPlayer: PlayerYou, AffectedSource: true, MaximumHandSizeAmount: 4}, zone.None},
+		{"OffBattlefield", RuleEffect{Kind: RuleEffectReduceMaximumHandSize, AffectedPlayer: PlayerYou, MaximumHandSizeAmount: 2}, zone.Graveyard},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			card := &CardDef{CardFace: CardFace{
+				Name: "Maximum Hand Size Fixture",
+				StaticAbilities: []StaticAbility{{
+					ZoneOfFunction: tt.zone,
+					RuleEffects:    []RuleEffect{tt.effect},
+				}},
+			}}
+			if issues := ValidateCardDef(card); len(issues) != 1 || issues[0].Code != CardDefIssueInvalidRuleEffect {
+				t.Fatalf("issues = %v, want one invalid rule effect", issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefRejectsChosenTypeTriggerMultiplierPayload(t *testing.T) {
 	card := &CardDef{CardFace: CardFace{
 		Name:  "Invalid Trigger Multiplier",

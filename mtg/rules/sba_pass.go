@@ -408,6 +408,7 @@ func (pass *stateBasedActionPass) apply(g *game.Game, batchID func() id.ID) (boo
 	for _, token := range pass.tokens {
 		if token.cards.Remove(token.card) {
 			delete(g.CardCounters, token.card)
+			delete(g.CardStickers, token.card)
 			changed = true
 		}
 	}

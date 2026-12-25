@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/zone"
 )
@@ -39,35 +40,35 @@ func TestSeaGateRestorationDrawsHandSizePlusOne(t *testing.T) {
 	}
 }
 
-// TestSeaGateRestorationRemovesMaximumHandSize resolves the Sea Gate Restoration
-// rest-of-game clause as a permanent ApplyRule that removes the controller's
-// maximum hand size, then confirms the cleanup step no longer forces a discard.
+// Source review: Sea Gate Restoration // Sea Gate, Reborn, Oracle
+// 4a8d41fe-e04d-484b-a7d1-19be311e6ca7, printing 193071fe-180b-4d35-ba78-9c16675c29fc.
+// Its front face removes maximum hand size for the rest of the game; none of
+// its Scryfall rulings change that clause. CR 611.2a and 514.1.
 func TestSeaGateRestorationRemovesMaximumHandSize(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	g.Turn.ActivePlayer = game.Player1
 	engine := NewEngine(nil)
-	obj := &game.StackObject{Controller: game.Player1}
-	resolveInstruction(engine, g, obj, game.ApplyRule{
-		RuleEffects: []game.RuleEffect{{
-			Kind:           game.RuleEffectNoMaximumHandSize,
-			AffectedPlayer: game.PlayerYou,
-		}},
-		Duration: game.DurationPermanent,
-	}, &TurnLog{})
-
-	if !playerHasNoMaximumHandSize(g, game.Player1) {
-		t.Fatal("controller should have no maximum hand size after resolution")
+	def := cards.NewDefaultRegistry().Lookup("Sea Gate Restoration")
+	if def == nil {
+		t.Fatal("production Sea Gate Restoration is missing")
 	}
+	for range 4 {
+		addCardToHand(g, game.Player1, discardableCard("Starting card"))
+	}
+	for range 5 {
+		addCardToLibrary(g, game.Player1, discardableCard("Drawn card"))
+	}
+	addImplementationSpellToStack(g, game.Player1, def, nil)
 
-	for i := range 10 {
-		addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: string(rune('A' + i))}})
+	engine.resolveTopOfStack(g, nil)
+	if got := g.Players[game.Player1].Hand.Size(); got != 9 {
+		t.Fatalf("hand size after Sea Gate Restoration resolves = %d, want 9", got)
 	}
 
 	engine.runEndingPhase(g, [game.NumPlayers]PlayerAgent{})
+	assertCleanupHandSize(t, g, 9, 9)
 
-	if got := g.Players[game.Player1].Hand.Size(); got != 10 {
-		t.Fatalf("hand size = %d, want 10 (no discard)", got)
-	}
-	if got := g.Players[game.Player1].Graveyard.Size(); got != 0 {
-		t.Fatalf("graveyard size = %d, want 0", got)
-	}
+	addCardToHand(g, game.Player1, discardableCard("Later card"))
+	engine.runCleanupStep(g, [game.NumPlayers]PlayerAgent{}, nil)
+	assertCleanupHandSize(t, g, 10, 10)
 }

@@ -91,6 +91,8 @@ func TestRuleEffectKindValid(t *testing.T) {
 		RuleEffectCanBlockAnyNumber,
 		RuleEffectSuppressCreatureEnteringTriggers,
 		RuleEffectCantBeBlockedWhileDefenderControlsArtifact,
+		RuleEffectSetMaximumHandSize,
+		RuleEffectReduceMaximumHandSize,
 	}
 	for _, kind := range valid {
 		if !kind.Valid() {
@@ -101,7 +103,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 	invalid := []RuleEffectKind{
 		RuleEffectNone,
 		-1,
-		RuleEffectCantBeBlockedWhileDefenderControlsArtifact + 1,
+		RuleEffectReduceMaximumHandSize + 1,
 		RuleEffectKind(1 << 20),
 	}
 	for _, kind := range invalid {
@@ -120,7 +122,7 @@ func TestValidateApplyRulePlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCantBeBlockedWhileDefenderControlsArtifact + 1,
+		"future":       RuleEffectReduceMaximumHandSize + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -144,7 +146,7 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCantBeBlockedWhileDefenderControlsArtifact + 1,
+		"future":       RuleEffectReduceMaximumHandSize + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -156,6 +158,15 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 				t.Fatalf("issues = %+v, want %s", issues, CardDefIssueInvalidRuleEffect)
 			}
 		})
+	}
+}
+
+func TestValidateApplyRuleMaximumHandSizeRequiresStaticAbility(t *testing.T) {
+	for _, kind := range []RuleEffectKind{RuleEffectSetMaximumHandSize, RuleEffectReduceMaximumHandSize} {
+		effect := RuleEffect{Kind: kind, AffectedPlayer: PlayerYou, MaximumHandSizeAmount: 4}
+		if err := validateApplyRuleTestEffect(&effect); err == nil {
+			t.Errorf("maximum hand size effect kind %d admitted outside a static ability", kind)
+		}
 	}
 }
 

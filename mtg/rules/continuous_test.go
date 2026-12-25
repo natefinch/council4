@@ -26,7 +26,7 @@ func TestChangelingHasEveryCreatureSubtype(t *testing.T) {
 	}})
 
 	subtypes := effectivePermanentValues(g, permanent).subtypes
-	for _, subtype := range []types.Sub{types.Shapeshifter, types.Elf, types.Zombie} {
+	for _, subtype := range []types.Sub{types.Shapeshifter, types.Elf, types.Zombie, types.Aenar} {
 		if !slices.Contains(subtypes, subtype) {
 			t.Fatalf("changeling subtypes omit %s: %#v", subtype, subtypes)
 		}

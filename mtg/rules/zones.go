@@ -192,6 +192,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 		SummoningSick:        true,
 		Prepared:             faceDef.EntersPrepared,
 	}
+	prepareEntryStickers(g, permanent)
 	initializePermanentCounters(permanent, faceDef)
 	permanent.Bestowed = options.Bestowed
 	permanent.Blitzed = options.Blitzed
@@ -309,6 +310,7 @@ func prepareCardPermanentFaceForSimultaneousEntry(
 		SummoningSick:        true,
 		Prepared:             faceDef.EntersPrepared,
 	}
+	prepareEntryStickers(g, permanent)
 	initializePermanentCounters(permanent, faceDef)
 	permanent.Bestowed = options.Bestowed
 	permanent.Blitzed = options.Blitzed
@@ -466,6 +468,7 @@ func createCardPermanentFaceDownWithChoices(e *Engine, g *game.Game, card *game.
 		FaceDownKind:   kind,
 		SummoningSick:  true,
 	}
+	prepareEntryStickers(g, permanent)
 	carrySpellColorEffects(g, cast.Val.spellID, permanent.ObjectID)
 	destination := applyEnterBattlefieldReplacementEffects(enterBattlefieldContext{
 		engine:            e,
@@ -526,6 +529,11 @@ func removePermanentFromBattlefield(g *game.Game, objectID id.ID) (*game.Permane
 			continue
 		}
 		g.Battlefield = append(g.Battlefield[:i], g.Battlefield[i+1:]...)
+		// These effects apply only to this battlefield incarnation. A new
+		// incarnation cannot inherit either the changes or the payment option.
+		g.ContinuousEffects = filterContinuousEffects(g.ContinuousEffects, func(effect *game.ContinuousEffect) bool {
+			return effect.PaidEndID != 0 && effect.AffectedObjectID == objectID
+		})
 		// A permanent leaving the battlefield is removed from combat, and an
 		// attacking creature removed from combat leaves its band (CR 506.4,
 		// 702.22f).
@@ -543,6 +551,7 @@ type preparedPermanentZoneMove struct {
 	actualDestination      zone.Type
 	componentMoves         []mergedCardZoneMove
 	retained               counter.Set
+	stickerDestination     opt.V[int] // -1 means the top component.
 	graveyardDeathTriggers []game.EventTriggeredAbility
 }
 
@@ -561,6 +570,9 @@ func preparePermanentZoneMove(g *game.Game, permanent *game.Permanent, destinati
 	moves := []preparedPermanentZoneMove{move}
 	replacePermanentZoneMoveDestinations(g, moves)
 	ok = finishPermanentZoneMove(g, &moves[0])
+	if ok {
+		chooseDepartingStickerDestination(g, &moves[0])
+	}
 	return moves[0], ok
 }
 
@@ -724,6 +736,7 @@ func applyPreparedPermanentZoneMove(g *game.Game, move *preparedPermanentZoneMov
 		return false
 	}
 	destinationCards, _ := destinationZone(g, removed.Owner, move.actualDestination)
+	placeDepartingStickers(g, move)
 	if removed.Token {
 		storeDepartingCounters(g, removed.ObjectID, move.retained)
 		destinationCards.Add(removed.ObjectID)
@@ -747,9 +760,14 @@ func applyPreparedPermanentZoneMove(g *game.Game, move *preparedPermanentZoneMov
 			})
 		}
 		if component.tokenDef != nil {
+			if component.cardID != 0 {
+				cards, _ := destinationZone(g, component.owner, component.destination)
+				cards.Add(component.cardID)
+			}
 			emitZoneChangeEvent(g, game.Event{
 				Controller:     move.event.Controller,
 				Player:         component.owner,
+				CardID:         component.cardID,
 				Face:           component.face,
 				TokenDef:       component.tokenDef,
 				TokenName:      component.tokenDef.Name,
@@ -866,6 +884,13 @@ func preparePermanentZoneMovesInBatch(g *game.Game, permanents []*game.Permanent
 	}
 	moves = prepared
 	if len(moves) > 0 {
+		for _, player := range triggerAPNAPPlayers(g) {
+			for i := range moves {
+				if moves[i].permanent.Owner == player {
+					chooseDepartingStickerDestination(g, &moves[i])
+				}
+			}
+		}
 		if simultaneousID == 0 {
 			simultaneousID = g.IDGen.Next()
 		}

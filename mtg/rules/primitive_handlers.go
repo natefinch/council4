@@ -913,6 +913,10 @@ func (r *effectResolver) distributeMoveCounters(prim game.MoveCounters) effectRe
 
 func handleApplyContinuous(r *effectResolver, prim game.ApplyContinuous) effectResolved {
 	res := effectResolved{accepted: true}
+	if prim.EndCost.Exists || prim.RemoveResolvingAbility {
+		res.succeeded = r.applySourceContinuousEffect(prim)
+		return res
+	}
 	if prim.ChooseFrom.Valid() {
 		effects := r.resolveChosenColorProtection(prim.ContinuousEffects)
 		for _, permanent := range r.chooseApplyContinuousPermanents(prim) {
@@ -2265,6 +2269,9 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 		runtimeEffect.SourceObjectID = sourceObjectID
 		runtimeEffect.Controller = obj.Controller
 		runtimeEffect.Timestamp = timestamp
+		if runtimeEffect.PaidEndCost.Exists {
+			runtimeEffect.PaidEndID = id.ID(timestamp)
+		}
 		runtimeEffect.CreatedTurn = g.Turn.TurnNumber
 		runtimeEffect.CreatedUpkeepStep = g.Turn.UpkeepStepsThisTurn
 		snapshotContinuousX(g, obj, &runtimeEffect)
