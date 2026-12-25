@@ -12,6 +12,10 @@ import (
 )
 
 const (
+	giantDustwaspOracleID      = "5f4e45c1-2bd2-4741-bb97-b6a324c574ba"
+	shadeOfTrokairOracleID     = "61834b70-1b3e-49e6-aaf4-ee7d72155e51"
+	shivanMeteorOracleID       = "6cf5edd6-1ca2-46a5-83b4-7ddff590ef96"
+	gargadonOracleID           = "73f808f0-3d56-46c9-967b-d452bb3611af"
 	ancestralVisionOracleID    = "9728dec9-d482-4c7a-8cdc-44d010dc878d"
 	searchForTomorrowOracleID  = "9cdc9f99-c6fa-40cd-90b0-e47d43a8cc3c"
 	visceridDeepwalkerOracleID = "9dea848b-d758-46d0-829d-b096061fd460"
@@ -45,11 +49,41 @@ const (
 	riftBoltOracleText            = "Rift Bolt deals 3 damage to any target.\nSuspend 1—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with a time counter on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
 	heroesRememberedOracleText    = "You gain 20 life.\nSuspend 10—{W} (Rather than cast this card from your hand, you may pay {W} and exile it with ten time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
 	duskriderPeregrineOracleText  = "Flying, protection from black\nSuspend 3—{1}{W} (Rather than cast this card from your hand, you may pay {1}{W} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)"
+	giantDustwaspOracleText       = "Flying\nSuspend 4—{1}{G} (Rather than cast this card from your hand, you may pay {1}{G} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)"
+	shadeOfTrokairAbilityText     = "{W}: This creature gets +1/+1 until end of turn."
+	shadeOfTrokairOracleText      = "{W}: This creature gets +1/+1 until end of turn.\nSuspend 3—{W} (Rather than cast this card from your hand, you may pay {W} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)"
+	shivanMeteorSpellText         = "Shivan Meteor deals 13 damage to target creature."
+	shivanMeteorOracleText        = "Shivan Meteor deals 13 damage to target creature.\nSuspend 2—{1}{R}{R} (Rather than cast this card from your hand, you may pay {1}{R}{R} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
+	gargadonOracleText            = "Trample\nSuspend 4—{1}{R} (Rather than cast this card from your hand, you may pay {1}{R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)"
 	riftBoltSpellText             = "Rift Bolt deals 3 damage to any target."
 	heroesRememberedSpellText     = "You gain 20 life."
 )
 
 var (
+	GiantDustwasp = cardset.Entry{
+		OracleID:     giantDustwaspOracleID,
+		Name:         "Giant Dustwasp",
+		New:          newGiantDustwasp,
+		Verification: "mtg/rules/suspend_family_test.go: TestGiantDustwaspSuspendsAndFliesIntoCombat",
+	}
+	ShadeOfTrokair = cardset.Entry{
+		OracleID:     shadeOfTrokairOracleID,
+		Name:         "Shade of Trokair",
+		New:          newShadeOfTrokair,
+		Verification: "mtg/rules/suspend_family_test.go: TestShadeOfTrokairSuspendAndSelfPump",
+	}
+	ShivanMeteor = cardset.Entry{
+		OracleID:     shivanMeteorOracleID,
+		Name:         "Shivan Meteor",
+		New:          newShivanMeteor,
+		Verification: "mtg/rules/suspend_family_test.go: TestShivanMeteorSuspendTargetsCreatureAndDealsThirteen",
+	}
+	Gargadon = cardset.Entry{
+		OracleID:     gargadonOracleID,
+		Name:         "Gargadon",
+		New:          newGargadon,
+		Verification: "mtg/rules/suspend_family_test.go: TestGargadonSuspendsAndTramplesThroughBlocker",
+	}
 	AncestralVision = cardset.Entry{
 		OracleID:     ancestralVisionOracleID,
 		Name:         "Ancestral Vision",
@@ -444,6 +478,100 @@ func newDuskriderPeregrine() *game.CardDef {
 			game.FlyingStaticBody,
 			game.ProtectionFromColorsStaticAbility(color.Black),
 			suspendFamilyAbility(cost.Mana{cost.O(1), cost.W}, 3),
+		},
+	}}
+}
+
+func newGiantDustwasp() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name:       "Giant Dustwasp",
+		ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.G, cost.G}),
+		Types:      []types.Card{types.Creature},
+		Subtypes:   []types.Sub{types.Insect},
+		Colors:     []color.Color{color.Green},
+		Power:      opt.Val(game.PT{Value: 3}),
+		Toughness:  opt.Val(game.PT{Value: 3}),
+		OracleText: giantDustwaspOracleText,
+		StaticAbilities: []game.StaticAbility{
+			game.FlyingStaticBody,
+			suspendFamilyAbility(cost.Mana{cost.O(1), cost.G}, 4),
+		},
+	}}
+}
+
+func newShadeOfTrokair() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name:       "Shade of Trokair",
+		ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.W}),
+		Types:      []types.Card{types.Creature},
+		Subtypes:   []types.Sub{types.Shade},
+		Colors:     []color.Color{color.White},
+		Power:      opt.Val(game.PT{Value: 1}),
+		Toughness:  opt.Val(game.PT{Value: 2}),
+		OracleText: shadeOfTrokairOracleText,
+		ActivatedAbilities: []game.ActivatedAbility{{
+			Text:           shadeOfTrokairAbilityText,
+			ManaCost:       opt.Val(cost.Mana{cost.W}),
+			ZoneOfFunction: zone.Battlefield,
+			Content: game.Mode{Sequence: []game.Instruction{{
+				Primitive: game.ModifyPT{
+					Object:         game.SourcePermanentReference(),
+					PowerDelta:     game.Fixed(1),
+					ToughnessDelta: game.Fixed(1),
+					Duration:       game.DurationUntilEndOfTurn,
+				},
+			}}}.Ability(),
+		}},
+		StaticAbilities: []game.StaticAbility{
+			suspendFamilyAbility(cost.Mana{cost.W}, 3),
+		},
+	}}
+}
+
+func newShivanMeteor() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name:       "Shivan Meteor",
+		ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.R, cost.R}),
+		Types:      []types.Card{types.Sorcery},
+		Colors:     []color.Color{color.Red},
+		OracleText: shivanMeteorOracleText,
+		SpellAbility: opt.Val(game.Mode{
+			Text: shivanMeteorSpellText,
+			Targets: []game.TargetSpec{{
+				MinTargets: 1,
+				MaxTargets: 1,
+				Constraint: "target creature",
+				Allow:      game.TargetAllowPermanent,
+				Selection: opt.Val(game.Selection{
+					RequiredTypes: []types.Card{types.Creature},
+				}),
+			}},
+			Sequence: []game.Instruction{{
+				Primitive: game.Damage{
+					Amount:    game.Fixed(13),
+					Recipient: game.ObjectDamageRecipient(game.TargetPermanentReference(0)),
+				},
+			}},
+		}.Ability()),
+		StaticAbilities: []game.StaticAbility{
+			suspendFamilyAbility(cost.Mana{cost.O(1), cost.R, cost.R}, 2),
+		},
+	}}
+}
+
+func newGargadon() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name:       "Gargadon",
+		ManaCost:   opt.Val(cost.Mana{cost.O(5), cost.R, cost.R}),
+		Types:      []types.Card{types.Creature},
+		Subtypes:   []types.Sub{types.Beast},
+		Colors:     []color.Color{color.Red},
+		Power:      opt.Val(game.PT{Value: 7}),
+		Toughness:  opt.Val(game.PT{Value: 5}),
+		OracleText: gargadonOracleText,
+		StaticAbilities: []game.StaticAbility{
+			game.TrampleStaticBody,
+			suspendFamilyAbility(cost.Mana{cost.O(1), cost.R}, 4),
 		},
 	}}
 }
