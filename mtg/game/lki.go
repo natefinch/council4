@@ -61,6 +61,10 @@ type ObjectSnapshot struct {
 	// BlitzDeathTrigger is present only if the granted dies ability was
 	// effective before departure (CR 603.10a).
 	BlitzDeathTrigger opt.V[TriggerOrigin]
+	// StickeredAbilities preserves the layer-six result before a stickered
+	// permanent left, including abilities it had lost. Never used for copies.
+	StickeredAbilities []Ability             `json:"-"`
+	StickeredOrigins   map[int]TriggerOrigin `json:"-"`
 	// SneakPaid and SneakPaidTurn preserve the permanent's sneak-paid state
 	// (CR 702.190b) for an ability that resolves after it leaves.
 	SneakPaid        bool

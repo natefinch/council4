@@ -64,6 +64,7 @@ func transformPermanent(g *game.Game, permanent *game.Permanent) bool {
 	if ruleEffectPreventsTransform(g, permanent) {
 		return false
 	}
+	refreshStickerTimestamps(g, permanent.Stickers)
 	if permanent.Face == game.FaceFront {
 		permanent.Face = game.FaceBack
 		permanent.Transformed = true

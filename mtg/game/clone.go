@@ -63,6 +63,7 @@ func (g *Game) Clone() *Game {
 		PlottedCards:                       cloneComparableMap(g.PlottedCards),
 		ForetoldCards:                      cloneComparableMap(g.ForetoldCards),
 		CardCounters:                       cloneMapFunc(g.CardCounters, cloneCounterSet),
+		CardStickers:                       cloneSliceMap(g.CardStickers),
 		ExileCounterExiledBy:               cloneComparableMap(g.ExileCounterExiledBy),
 		LastKnownInformation:               cloneMapFunc(g.LastKnownInformation, cloneObjectSnapshot),
 		LinkedObjects:                      cloneLinkedObjects(g.LinkedObjects),
@@ -278,6 +279,10 @@ func clonePlayer(p *Player) *Player {
 	clone.CommanderCastCounts = cloneComparableMap(p.CommanderCastCounts)
 	clone.ManaPool = p.ManaPool.Clone()
 	clone.ManaRiders = cloneSlice(p.ManaRiders)
+	clone.StickerSheets = cloneSlice(p.StickerSheets)
+	for i := range clone.StickerSheets {
+		clone.StickerSheets[i].Stickers = cloneSlice(p.StickerSheets[i].Stickers)
+	}
 	clone.Library = p.Library.Clone()
 	clone.Hand = p.Hand.Clone()
 	clone.Graveyard = p.Graveyard.Clone()
@@ -295,6 +300,7 @@ func cloneCardInstance(ci *CardInstance) *CardInstance {
 func clonePermanent(p *Permanent) *Permanent {
 	clone := *p
 	clone.MergedCards = cloneSlice(p.MergedCards)
+	clone.Stickers = cloneSlice(p.Stickers)
 	clone.Counters = p.Counters.Clone()
 	clone.CounterTimestamps = maps.Clone(p.CounterTimestamps)
 	clone.Attachments = cloneSlice(p.Attachments)
@@ -476,6 +482,8 @@ func cloneEmblem(e Emblem) Emblem {
 
 func cloneObjectSnapshot(s ObjectSnapshot) ObjectSnapshot {
 	s.MergedCards = cloneSlice(s.MergedCards)
+	s.StickeredAbilities = cloneSlice(s.StickeredAbilities)
+	s.StickeredOrigins = cloneComparableMap(s.StickeredOrigins)
 	s.ZoneCards = cloneSlice(s.ZoneCards)
 	s.Colors = cloneSlice(s.Colors)
 	s.Supertypes = cloneSlice(s.Supertypes)

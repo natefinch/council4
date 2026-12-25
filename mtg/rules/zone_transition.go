@@ -46,6 +46,12 @@ func cardZoneAbilities(g *game.Game, card *game.CardInstance, from zone.Type, fa
 	if !ok {
 		return nil
 	}
+	stickers := g.CardStickers[card.ID]
+	if len(stickers) != 0 {
+		stickered := game.CardDef{CardFace: *def}
+		applyCardStickers(&stickered, stickers)
+		def = &stickered.CardFace
+	}
 	var abilities []game.Ability
 	for i := range def.AbilityCount() {
 		abilities = append(abilities, def.BodyAt(i))

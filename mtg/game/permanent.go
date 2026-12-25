@@ -63,6 +63,8 @@ type Permanent struct {
 	// bottom for a permanent created by Mutate.
 	MergedCards []MergedCard
 
+	Stickers []PlacedSticker
+
 	// AbilityOriginID preserves a token top component's identity through Mutate.
 	// Zero uses the card instance ID, or ObjectID for an unmerged token.
 	AbilityOriginID id.ID

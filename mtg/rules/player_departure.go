@@ -50,6 +50,7 @@ func leaveDepartedOwnedObjects(g *game.Game) {
 		detachAttachmentsFromPermanent(g, permanent)
 		removePermanentFromBattlefield(g, permanent.ObjectID)
 		delete(g.CardCounters, permanent.ObjectID)
+		delete(g.CardStickers, permanent.ObjectID)
 	}
 	for _, obj := range g.Stack.Objects() {
 		owner, known := stackObjectOwner(g, obj)
@@ -74,6 +75,7 @@ func leaveDepartedOwnedObjects(g *game.Game) {
 			card.ZoneVersion++
 		}
 		delete(g.CardCounters, cardID)
+		delete(g.CardStickers, cardID)
 		delete(g.AdventureCards, cardID)
 		delete(g.PlottedCards, cardID)
 		delete(g.ForetoldCards, cardID)

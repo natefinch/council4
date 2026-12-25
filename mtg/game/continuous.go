@@ -179,6 +179,9 @@ type ContinuousEffect struct {
 	// unchanged. The legend rule and name-matching predicates read the resulting
 	// effective name.
 	SetName string
+	// InsertName adds a name sticker's words after the given number of words.
+	InsertName         string
+	InsertNamePosition int
 	// SetNameFromSourceChoice replaces the affected object's name with the card
 	// name stored under this key on the effect's source permanent.
 	SetNameFromSourceChoice ChoiceKey

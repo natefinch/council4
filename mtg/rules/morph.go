@@ -578,6 +578,7 @@ func (e *Engine) applyTurnFaceUpWithChoices(g *game.Game, playerID game.PlayerID
 		permanent.FaceDown = false
 		permanent.FaceDownKind = game.FaceDownNone
 		permanent.FaceDownCharacteristics = opt.V[game.FaceDownCharacteristics]{}
+		refreshStickerTimestamps(g, permanent.Stickers)
 		registerPermanentReplacementEffects(g, permanent)
 		emitFaceDownRevealEvent(g, permanent)
 		emitMergedTurnFaceUpRevealEvents(g, permanent)
