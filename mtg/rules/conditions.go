@@ -238,11 +238,17 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		}
 	}
 	matches := true
+	if c := cond.PlayerComparison; c.Exists {
+		if c.Val.Validate() != nil {
+			return false
+		}
+		matches = playerComparisonSatisfied(g, ctx, c.Val)
+	}
 	if c := cond.MostCommonPermanentColor; c.Exists {
 		if !slices.Contains(color.AllColors(), c.Val) {
 			return false
 		}
-		matches = mostCommonPermanentColor(g, ctx, c.Val)
+		matches = matches && mostCommonPermanentColor(g, ctx, c.Val)
 	}
 	if cond.ControlsMatching.Exists {
 		matches = matches && controllerControlsMatchingSelection(g, ctx, cond.ControlsMatching.Val)

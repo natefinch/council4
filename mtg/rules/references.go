@@ -369,6 +369,12 @@ func (r referenceResolver) player(ref game.PlayerReference) (game.PlayerID, bool
 	switch ref.Kind() {
 	case game.PlayerReferenceCaptured:
 		playerID, ok = ref.CapturedPlayer()
+	case game.PlayerReferenceUniqueLeader:
+		comparison, _ := ref.LeaderComparison()
+		leaders := comparePlayers(r.g, conditionContext{controller: r.resolvingController()}, comparison).leaders
+		if len(leaders) == 1 {
+			playerID, ok = leaders[0], true
+		}
 	case game.PlayerReferenceController:
 		playerID, ok = r.resolvingController(), true
 	case game.PlayerReferenceTargetPlayer:

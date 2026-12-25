@@ -397,10 +397,11 @@ const (
 	// designation (CR 723.3a).
 	PrimitivePrepare
 	PrimitiveGrantFlashbackUntilEndOfTurn
+	PrimitiveSetAllLifeTotals
 )
 
 // primitiveKindCount is the number of supported primitive kinds.
-const primitiveKindCount = int(PrimitiveGrantFlashbackUntilEndOfTurn) + 1
+const primitiveKindCount = int(PrimitiveSetAllLifeTotals) + 1
 
 // PrimitiveKindCount exposes primitiveKindCount to packages that need fixed-size tables.
 const PrimitiveKindCount = primitiveKindCount
