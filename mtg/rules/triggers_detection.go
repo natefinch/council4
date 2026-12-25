@@ -39,6 +39,7 @@ type pendingTriggeredAbility struct {
 	siegeDefeat                  bool
 	suspendCast                  bool
 	suspendUpkeep                bool
+	miracle                      bool
 	rebound                      bool
 	wardTargetID                 id.ID
 	capturedTargetControllerLKI  map[int]game.PlayerID
@@ -97,6 +98,9 @@ func (e *Engine) putTriggeredAbilitiesOnStackWithChoices(g *game.Game, agents [g
 		start = len(g.Events)
 	}
 	events := append([]game.Event(nil), g.Events[start:]...)
+	if len(g.MiracleRevealScopes) != 0 {
+		defer finishPendingMiracleReveals(g, events)
+	}
 	g.TriggerEventCursor = len(g.Events)
 	var pending []pendingTriggeredAbility
 	// Detecting triggered abilities is a pure read over every permanent; frame
@@ -159,6 +163,7 @@ func (e *Engine) putTriggeredAbilitiesOnStackWithChoices(g *game.Game, agents [g
 			SiegeDefeat:                 trigger.siegeDefeat,
 			SuspendCast:                 trigger.suspendCast,
 			SuspendUpkeep:               trigger.suspendUpkeep,
+			Miracle:                     trigger.miracle,
 			Rebound:                     trigger.rebound,
 			WardTargetStackObjectID:     trigger.wardTargetID,
 			Controller:                  trigger.controller,
@@ -190,7 +195,7 @@ func (e *Engine) putTriggeredAbilitiesOnStackWithChoices(g *game.Game, agents [g
 		log.addTriggeredAbility(TriggeredAbilityLog{
 			StackObjectID: obj.ID,
 			Controller:    obj.Controller,
-			SourceID:      obj.SourceID,
+			SourceID:      loggedStackSourceID(obj),
 			SourceName:    stackObjectSourceName(g, obj),
 			AbilityText:   ability.Text,
 		})
@@ -1089,6 +1094,7 @@ func pendingTriggeredAbilitiesFromEvent(event game.Event) []pendingTriggeredAbil
 			siegeDefeat:               captured.SiegeDefeat,
 			suspendCast:               captured.SuspendCast,
 			suspendUpkeep:             captured.SuspendUpkeep,
+			miracle:                   captured.Miracle,
 			event:                     event,
 			hasEvent:                  true,
 			wardTargetID:              wardTargetID,

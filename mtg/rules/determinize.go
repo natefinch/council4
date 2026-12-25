@@ -39,7 +39,7 @@ func determinize(g *game.Game, observer game.PlayerID, rng *rand.Rand) {
 		if g.CanSeePlayerInformation(observer, player.ID) {
 			player.Library.Shuffle(rng)
 		} else {
-			resampleHiddenHand(player, rng)
+			resampleHiddenHand(player, rng, revealedMiracleCards(g, player.ID))
 		}
 		if public {
 			player.Library.Add(top.CardInstanceID)
@@ -102,8 +102,9 @@ func resampleHiddenFaceDown(g *game.Game, observer game.PlayerID, rng *rand.Rand
 			continue
 		}
 		if !g.LookingAtHand(observer, player.ID) {
+			revealed := revealedMiracleCards(g, player.ID)
 			for _, cardID := range player.Hand.All() {
-				if !isCommanderCardID(g, cardID) {
+				if !isCommanderCardID(g, cardID) && !slices.Contains(revealed, cardID) {
 					pool = append(pool, cardID)
 				}
 			}
@@ -133,15 +134,19 @@ func resampleHiddenFaceDown(g *game.Game, observer game.PlayerID, rng *rand.Rand
 // resampleHiddenHand pools an opponent's hand and library, shuffles the pool, and
 // deals a fresh hand of the original size with the rest forming the library, so
 // the opponent holds a random, deck-consistent hand the searcher could not know.
-func resampleHiddenHand(player *game.Player, rng *rand.Rand) {
-	handSize := player.Hand.Size()
-	pool := append(player.Hand.All(), player.Library.All()...)
+func resampleHiddenHand(player *game.Player, rng *rand.Rand, revealed []id.ID) {
+	hidden := player.Hand.All()
+	if len(revealed) != 0 {
+		hidden = slices.DeleteFunc(hidden, func(cardID id.ID) bool { return slices.Contains(revealed, cardID) })
+	}
+	handSize := len(hidden)
+	pool := append(hidden[:len(hidden):len(hidden)], player.Library.All()...)
 	if len(pool) == 0 {
 		return
 	}
 	rng.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
 
-	for _, cardID := range player.Hand.All() {
+	for _, cardID := range hidden {
 		player.Hand.Remove(cardID)
 	}
 	for _, cardID := range player.Library.All() {

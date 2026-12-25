@@ -47,13 +47,21 @@ func (e *Engine) resolveTopOfStackWithChoices(g *game.Game, agents [game.NumPlay
 	recordEnteredBattlefield(g, log, eventsBefore)
 	log.addResolve(ResolveLog{
 		StackObjectID: obj.ID,
-		SourceID:      obj.SourceID,
+		SourceID:      loggedStackSourceID(obj),
 		Controller:    obj.Controller,
 		Kind:          obj.Kind,
 		Result:        result,
 		SourceName:    stackObjectSourceName(g, obj),
 		StartEntry:    startEntry,
 	})
+}
+
+func loggedStackSourceID(obj *game.StackObject) id.ID {
+	if obj.Miracle {
+		// Reveal the name, not an ID that tracks later hidden objects.
+		return 0
+	}
+	return obj.SourceID
 }
 
 // recordEnteredBattlefield logs each permanent that entered the battlefield while
@@ -85,6 +93,9 @@ func recordEnteredBattlefield(g *game.Game, log *TurnLog, eventsBefore int) {
 // (abilitySourceEffectiveName), else a token definition, the source card
 // instance for an ability, or the card instance a spell was cast from.
 func stackObjectSourceName(g *game.Game, obj *game.StackObject) string {
+	if obj.Miracle && obj.TriggerEvent.RevealedCardDef != nil {
+		return obj.TriggerEvent.RevealedCardDef.Name
+	}
 	if obj.Kind != game.StackSpell {
 		if name, ok := abilitySourceEffectiveName(g, obj.SourceID); ok {
 			return name
@@ -313,6 +324,9 @@ func (e *Engine) resolveTriggeredAbility(g *game.Game, obj *game.StackObject, lo
 }
 
 func (e *Engine) resolveTriggeredAbilityWithChoices(g *game.Game, obj *game.StackObject, agents [game.NumPlayers]PlayerAgent, log *TurnLog) string {
+	if obj.Miracle {
+		return e.resolveMiracleTrigger(g, obj, agents, log)
+	}
 	if obj.SiegeDefeat {
 		return e.resolveSiegeDefeat(g, obj, agents, log)
 	}
