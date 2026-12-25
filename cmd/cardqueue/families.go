@@ -23,6 +23,9 @@ type familyCard struct {
 	OracleID string `json:"oracle_id"`
 	Revision string `json:"revision"`
 	Name     string `json:"name"`
+	// Rarest is the card's paragraph on the fewest supported cards. It groups
+	// cards with no new paragraph by the mechanic that most recently landed.
+	Rarest string `json:"-"`
 }
 
 var (
@@ -70,11 +73,11 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 		}
 		return out
 	}
-	supported := make(map[string]bool)
+	supported := make(map[string]int)
 	for _, r := range queue.Records {
 		if r.Status == "registered" || r.Status == "implemented-verified" {
 			for _, p := range paragraphs(r.OracleID) {
-				supported[p] = true
+				supported[p]++
 			}
 		}
 	}
@@ -88,9 +91,13 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 			continue
 		}
 		var added []string
+		var rarest string
 		for _, p := range cardParagraphs {
-			if !supported[p] {
+			if supported[p] == 0 {
 				added = append(added, p)
+			}
+			if rarest == "" || supported[p] < supported[rarest] {
+				rarest = p
 			}
 		}
 		if len(added) > 1 {
@@ -102,7 +109,7 @@ func cardFamilies(queue manifest, corpus []carddata.ScryfallCard) []family {
 			group = &family{Key: key}
 			groups[key] = group
 		}
-		group.Cards = append(group.Cards, familyCard{OracleID: r.OracleID, Revision: r.Revision, Name: r.Name})
+		group.Cards = append(group.Cards, familyCard{OracleID: r.OracleID, Revision: r.Revision, Name: r.Name, Rarest: rarest})
 	}
 	var out []family
 	for _, group := range groups {

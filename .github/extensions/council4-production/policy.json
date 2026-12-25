@@ -1,5 +1,5 @@
 {
-  "version": "1.38.0",
+  "version": "1.39.0",
   "models": {
     "selection": {
       "model": "gpt-6-luna",
@@ -49,6 +49,11 @@
         "reasoningEffort": "high",
         "contextTier": "default"
       },
+      "review_fallback": {
+        "model": "claude-sonnet-5.5",
+        "reasoningEffort": "high",
+        "contextTier": "default"
+      },
       "dispute_review": {
         "model": "gpt-6.3-astra",
         "reasoningEffort": "high",
@@ -87,6 +92,9 @@
   "ciFixRounds": 1,
   "ciInfrastructureReruns": 2,
   "selectionBatchLimit": 4,
+  "triageRounds": 3,
+  "engineMinReach": 5,
+  "deferText": "(?i)\\bstickers?\\b|\\{TK\\}",
   "validationPackages": [
     "./cmd/cardqueue",
     "./mtg/game",

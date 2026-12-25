@@ -70,6 +70,12 @@ jobs:
       - name: Documentation-only change
         if: steps.plan.outputs.code != 'true'
         run: echo "No code changes; test suite not required."
+      # Each save starts from the restored cache, so it would only ever grow.
+      # Go refreshes an entry's time when it is used after an hour; older ones
+      # were not needed by this build.
+      - name: Drop unused Go cache entries
+        if: github.event_name == 'push' && steps.plan.outputs.code == 'true'
+        run: find ~/.cache/go-build -type f -name '*-[ad]' -mmin +75 -delete
       - name: Save Go cache
         if: github.event_name == 'push' && steps.plan.outputs.code == 'true'
         uses: actions/cache/save@v4
@@ -104,7 +110,7 @@ jobs:
             go-race-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
             go-race-${{ runner.os }}-${{ runner.arch }}-
       - name: Race test suite
-        run: go test -race -v ./...
+        run: .github/scripts/race-tests.sh
 
   race-cache:
     name: Race build cache
@@ -133,6 +139,12 @@ jobs:
       # main's race behavior is verified by the PR that landed it.
       - name: Build race test binaries
         run: go test -race -run '^$' ./...
+      # Each save starts from the restored cache, so it would only ever grow.
+      # Go refreshes an entry's time when it is used after an hour; older ones
+      # were not needed by this build.
+      - name: Drop unused Go cache entries
+        if: success()
+        run: find ~/.cache/go-build -type f -name '*-[ad]' -mmin +75 -delete
       - name: Save Go cache
         if: success()
         uses: actions/cache/save@v4

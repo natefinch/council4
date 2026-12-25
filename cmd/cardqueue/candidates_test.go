@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -39,12 +40,12 @@ func TestCandidatesPreferCommanderFamiliesRegardlessOfDecks(t *testing.T) {
 		{OracleID: "k", Name: "Blocked Deck Card", Revision: "rk", Status: "blocked", Blocker: 1446, Reason: "banding"},
 		{OracleID: "c", Name: "Claimed Backup", Revision: "rc", Status: "claimed", Owner: "run", Batch: "active"},
 	}, Batches: []batch{{ID: "active", Family: "backup", OracleIDs: []string{"c"}, Operations: []string{"backup"}}}}
-	view, err := candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, false)
+	view, err := candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	slices.Reverse(queue.Records)
-	again, err := candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, false)
+	again, err := candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, false, nil)
 	if err != nil || !reflect.DeepEqual(view.Candidates, again.Candidates) || !reflect.DeepEqual(view.Secondary, again.Secondary) {
 		t.Fatalf("input order affected production: %v, %+v", err, again)
 	}
@@ -84,7 +85,7 @@ func TestCandidatesPreferCommanderFamiliesRegardlessOfDecks(t *testing.T) {
 	queue.Records[1].Status, queue.Records[1].Blocker = "blocked", 3000
 	queue.Records[2].Status, queue.Records[2].Blocker = "blocked", 3000
 	queue.Records[3].Status, queue.Records[3].Blocker = "blocked", 1446
-	view, err = candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, true)
+	view, err = candidates(queue, corpus, "run", map[string]bool{"w": true}, 0, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,12 +109,70 @@ func TestCandidatesTailOffersTheLeastVerifiedLayoutFirst(t *testing.T) {
 		{OracleID: "n", Name: "Normal", Revision: "rn", Status: "unclaimed"},
 		{OracleID: "f", Name: "Flip", Revision: "rf", Status: "unclaimed"},
 	}}
-	view, err := candidates(queue, corpus, "run", nil, 0, false)
+	view, err := candidates(queue, corpus, "run", nil, 0, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(view.Candidates) != 2 || view.Candidates[0].Slot != "tail" || view.Candidates[0].Members[0].OracleID != "f" {
 		t.Fatalf("tail = %+v", view.Candidates)
+	}
+}
+
+func TestCandidatesOfferSiblingsOfALandedCardFirst(t *testing.T) {
+	legal := map[string]string{"commander": "legal"}
+	card := func(id, name, text string) carddata.ScryfallCard {
+		return carddata.ScryfallCard{OracleID: id, Name: name, Layout: "normal", OracleText: text, Legalities: legal}
+	}
+	corpus := []carddata.ScryfallCard{
+		card("s", "Landed", "Rampage 1\nFlying"), card("f", "Flyer", "Flying"),
+		card("a", "Sibling A", "Flying\nRampage 2"), card("b", "Sibling B", "Rampage 3"),
+		card("p", "Backup P", "Backup 1"), card("q", "Backup Q", "Backup 2"), card("r", "Backup R", "Backup 3"),
+	}
+	queue := manifest{Records: []record{
+		{OracleID: "s", Name: "Landed", Status: "implemented-verified"}, {OracleID: "f", Name: "Flyer", Status: "implemented-verified"},
+	}}
+	for _, c := range corpus[2:] {
+		queue.Records = append(queue.Records, record{OracleID: c.OracleID, Name: c.Name, Revision: "r", Status: "unclaimed"})
+	}
+	view, err := candidates(queue, corpus, "run", nil, 0, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := view.Candidates[0]
+	if first.Slot != "familiar" || !slices.Equal(first.FamilyIDs, []string{"a", "b"}) || len(first.Members) != 2 {
+		t.Fatalf("siblings sharing the landed mechanic are not grouped first: %+v", view.Candidates)
+	}
+	if view.Candidates[1].Slot != "family" || view.Candidates[1].Size != 3 {
+		t.Errorf("larger unsupported family should follow: %+v", view.Candidates)
+	}
+}
+
+func TestCandidatesHoldBackDeferredTextUntilNothingElseIsLeft(t *testing.T) {
+	legal := map[string]string{"commander": "legal"}
+	corpus := []carddata.ScryfallCard{
+		{OracleID: "x", Name: "Sticky", Layout: "normal", OracleText: "Put a sticker on it.", Legalities: legal},
+		{OracleID: "y", Name: "Back Sticky", Layout: "transform", CardFaces: []carddata.ScryfallCardFace{{Name: "Front", OracleText: "Fuse"}, {Name: "Back", OracleText: "Put a sticker on it."}}, Legalities: legal},
+		{OracleID: "n", Name: "Normal", Layout: "normal", OracleText: "Banding", Legalities: legal},
+	}
+	queue := manifest{Records: []record{
+		{OracleID: "x", Name: "Sticky", Revision: "r", Status: "unclaimed"},
+		{OracleID: "y", Name: "Back Sticky", Revision: "r", Status: "unclaimed"},
+		{OracleID: "n", Name: "Normal", Revision: "r", Status: "unclaimed"},
+	}}
+	stickers := regexp.MustCompile("(?i)sticker")
+	view, err := candidates(queue, corpus, "run", nil, 0, false, stickers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Candidates) != 1 || view.Candidates[0].Members[0].OracleID != "n" || !slices.Equal(view.Deferred, []string{"x", "y"}) {
+		t.Fatalf("deferred cards competed with other work: %+v", view)
+	}
+	view, err = candidates(queue, corpus, "run", map[string]bool{"n": true}, 0, false, stickers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Candidates) == 0 || view.Candidates[0].Members[0].Key == "" || len(view.Deferred) != 0 {
+		t.Fatalf("deferred cards were lost when nothing else remained: %+v", view)
 	}
 }
 
@@ -126,7 +185,7 @@ func TestCandidatesOfferOtherFormatSingletonWhenNoFamiliesRemain(t *testing.T) {
 		{OracleID: "a", Name: "Other", Revision: "ra", Status: "unclaimed"},
 		{OracleID: "b", Name: "Excluded", Status: "excluded"},
 	}}
-	view, err := candidates(queue, corpus, "run", nil, 0, false)
+	view, err := candidates(queue, corpus, "run", nil, 0, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

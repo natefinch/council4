@@ -7,11 +7,11 @@ import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, sp
 import { git, changes, stageReviewedTree, unresolvedConflicts, land, checkProtection, checkCoordinator, removeLandedWorktree, seedFromRetained } from "./git.mjs";
 import { assessChecks, classifyInfrastructure, pullRequestAPI } from "./pull-request.mjs";
 import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.mjs";
-import { predictRoute, stageRoute } from "./routing.mjs";
+import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } from "./routing.mjs";
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
-import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, triageSelection, probeChoice, probeTask } from "./selection.mjs";
-import { canPrepareNext, matchingSelection, previewSelection, selectionFingerprint,
+import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, selectionReach, probeChoice, probeTask } from "./selection.mjs";
+import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -1765,26 +1765,20 @@ test("Pending PR resume reuses its checkpoint without duplicate PR or validation
   assert.equal(services.calls.validation, 1);
 });
 
-test("CI overlaps one isolated selector without making the merge wait for it", async t => {
+test("The next unit is drafted during CI and continues on the squash without delaying the merge", async t => {
   const f = await repositoryFixture(t);
   const services = landingServices(f);
   const started = Promise.withResolvers(), merged = Promise.withResolvers();
-  const packet = selectorPacket(candidateView, 4);
-  const fingerprint = selectionFingerprint(candidateQueue, candidateView, packet);
-  const selected = { taskType: "card", title: "Alpha", keys: ["m1"], operations: ["backup"] };
-  let hint, previewPath, calls = 0, watches = 0;
+  const directory = path.join(path.dirname(f.repo), "run");
+  let early, calls = 0, watches = 0;
   services.prepareNext = async head => {
     calls++;
-    hint = await previewSelection(f.repo, path.dirname(f.work.path), head, undefined, async checkout => {
-      previewPath = checkout.path;
-      started.resolve();
-      assert.notEqual(checkout.path, f.work.path);
-      assert.equal(await git(checkout.path, ["rev-parse", "HEAD"]), head);
-      assert.equal(await git(checkout.path, ["branch", "--show-current"]), "");
-      assert.equal(await readFile(path.join(checkout.path, "card.txt"), "utf8"), "implemented\n");
-      await merged.promise;
-      return { fingerprint, selected };
-    });
+    const work = await earlyWorkspace(f.repo, directory, "run", 1, head);
+    started.resolve();
+    assert.equal(await readFile(path.join(work.path, "card.txt"), "utf8"), "implemented\n");
+    await merged.promise;
+    await writeFile(path.join(work.path, "next.txt"), "drafted during CI\n");
+    early = { index: 1, slot: "1-early", work };
   };
   services.api.checks = async (_cwd, head) => {
     const checks = successfulChecks(head);
@@ -1807,18 +1801,45 @@ test("CI overlaps one isolated selector without making the merge wait for it", a
   assert.equal(watches, 2);
   assert.equal(calls, 1);
   assert.equal(services.calls.merged, 1);
-  assert.ok(!(await git(f.repo, ["worktree", "list", "--porcelain"])).includes(previewPath));
-  const previous = { status: "landed", landing };
-  const work = { path: f.repo, base: landing.commit };
-  assert.deepEqual(await matchingSelection(hint, previous, work, fingerprint), selected);
-  const shifted = structuredClone(candidateView);
-  shifted.candidates[0].members[0].revision = "new-printing";
-  assert.deepEqual(selectorPacket(shifted, 4), packet);
-  assert.equal(await matchingSelection(hint, previous, work, selectionFingerprint(candidateQueue, shifted, packet)), null);
-  assert.equal(await matchingSelection(hint, { ...previous, status: "ci_failed" }, work, fingerprint), null);
-  assert.equal(await matchingSelection({ ...hint, head: f.base }, previous, work, fingerprint), null);
-  assert.equal(await matchingSelection({ ...hint, tree: "different" }, previous, work, fingerprint), null);
-  assert.equal(await matchingSelection(hint, previous, { ...work, base: f.base }, fingerprint), null);
+  const before = await changes(early.work.path);
+  const work = await adoptEarly(f.repo, directory, early, landing);
+  assert.equal(work.base, landing.commit);
+  assert.equal(await git(work.path, ["rev-parse", "HEAD"]), landing.commit);
+  assert.deepEqual(await changes(work.path), before);
+  assert.deepEqual(before.files, ["next.txt"]);
+  // A crash after the move adopts the same work again.
+  assert.deepEqual(await adoptEarly(f.repo, directory, early, landing), work);
+});
+
+test("A draft from a commit that did not land unchanged is kept aside, not adopted", async t => {
+  for (const mode of ["unpublished", "repaired head", "different tree"]) {
+    const f = await repositoryFixture(t);
+    const directory = path.join(path.dirname(f.repo), "run");
+    const work = await earlyWorkspace(f.repo, directory, "run", 1, f.base);
+    await writeFile(path.join(work.path, "next.txt"), "draft\n");
+    const other = await git(f.repo, ["commit-tree", await git(f.work.path, ["write-tree"]), "-p", f.base, "-m", "other"]);
+    await writeFile(path.join(f.repo, "other.txt"), "x\n");
+    await git(f.repo, ["add", "other.txt"]);
+    const changed = await git(f.repo, ["commit-tree", await git(f.repo, ["write-tree"]), "-p", f.base, "-m", "changed"]);
+    const landing = mode === "unpublished" ? { published: false, status: "ci_failed", head: f.base } :
+      mode === "repaired head" ? { published: true, head: other, commit: other } :
+        { published: true, head: f.base, commit: changed };
+    const early = { index: 1, slot: "1-early", work };
+    assert.equal(await adoptEarly(f.repo, directory, early, landing), null, mode);
+    assert.equal(await readFile(path.join(directory, "early", "1", "next.txt"), "utf8"), "draft\n");
+    // Its place and branch name are free for the replacement unit.
+    const replacement = await earlyWorkspace(f.repo, directory, "run", 1, f.base);
+    assert.deepEqual((await changes(replacement.path)).files, []);
+    assert.equal(await adoptEarly(f.repo, directory, early, landing), null, "replay");
+  }
+});
+
+test("Landing repeats validation unless the exact validated tree is still on the same base", () => {
+  const same = { main: "m", base: "m", tree: "t", validatedTree: "t" };
+  assert.ok(alreadyValidated(same));
+  for (const change of [{ main: "newer" }, { tree: "merged" }, { repair: true }, { tree: "", validatedTree: "" }]) {
+    assert.ok(!alreadyValidated({ ...same, ...change }), JSON.stringify(change));
+  }
 });
 
 test("No speculative selection beyond scope or ahead of a resume, Engine return or blocked handoff", () => {
@@ -1942,6 +1963,7 @@ test("Agents are started with the policy's explicit model, effort and context ti
     step: async (_key, fn) => fn(), phase() {}, log() {},
     session: {
       sessionId: "session", on: () => () => {},
+      rpc: { agent: { reload: async () => {}, list: async () => ({ agents: productionAgents.map(name => ({ name, tools: ["bash"] })) }) } },
       workflow: { getRunDetail: async () => ({ runId, workflowName: "test", status: "running", observedAt: 0,
         agents: [], consumed: { nanoAiu: 0, activeMs: 0 } }) },
     },
@@ -1951,6 +1973,45 @@ test("Agents are started with the policy's explicit model, effort and context ti
   assert.equal(calls.length, 1);
   assert.deepEqual({ model: calls[0].model, reasoningEffort: calls[0].reasoningEffort, contextTier: calls[0].contextTier },
     { model, reasoningEffort, contextTier });
+  assert.equal(calls[0].agent, "council4-author");
+});
+
+test("A review lost to its provider is asked once more of a different model", async () => {
+  const { review, review_fallback: fallback } = policy.models.engine;
+  assert.notEqual(fallback.model.split("-")[0], review.model.split("-")[0], "the same provider would apply the same filter");
+  const ask = answers => { const asked = []; return [asked, async model => { asked.push(model); return answers.shift(); }]; };
+  const verdict = { verdict: "approve", findings: [] };
+  for (const [phase, answers, models, expected] of [
+    ["review", [null, verdict], [undefined, fallback], verdict],
+    ["review", [null, null], [undefined, fallback], null],
+    ["review", [verdict], [undefined], verdict],
+    ["implementation", [null], [undefined], null],
+  ]) {
+    const [asked, run] = ask(answers);
+    assert.equal(await askReviewer(phase, run, fallback), expected);
+    assert.deepEqual(asked, models);
+  }
+});
+
+test("Each production stage runs as an agent limited to its job", async () => {
+  const tools = Object.fromEntries(await Promise.all(productionAgents.map(async name => {
+    const definition = await readFile(new URL(`../../agents/${name}.agent.md`, import.meta.url), "utf8");
+    assert.match(definition, new RegExp(`^name: ${name}$`, "m"));
+    // This flag also stops workflows from starting the agent.
+    assert.doesNotMatch(definition, /disable-model-invocation/);
+    return [name, /^tools: \[(.+)\]$/m.exec(definition)[1].split(", ")];
+  })));
+  for (const phase of ["selection", "split", "review", "re_review", "ci_review", "integration_review", "resume_proof"]) {
+    assert.ok(!tools[stageAgent(phase)].some(tool => ["edit", "create"].includes(tool)), phase);
+  }
+  assert.ok(!tools["council4-selector"].includes("create_issue"));
+  for (const phase of ["implementation", "probe", "validation_fix", "review_fix", "ci_fix", "integration_fix"]) {
+    assert.ok(tools[stageAgent(phase)].includes("edit"), phase);
+  }
+  const loaded = productionAgents.map(name => ({ name, tools: tools[name] }));
+  assert.doesNotThrow(() => checkAgents(loaded));
+  assert.throws(() => checkAgents(loaded.slice(1)), /not loaded/);
+  assert.throws(() => checkAgents(loaded.map(agent => ({ ...agent, tools: null }))), /no tool limits/);
 });
 
 test("Production refuses to run in GitHub Actions without launching agents", async () => {
@@ -2231,24 +2292,64 @@ test("Echoed selector names confirm keys without adding cards or consuming batch
     [{ oracle_id: "o", revision: "ro", name: "Outside" }]);
 });
 
-test("A selector abstention gets an exact singleton plan without claiming its unknown behavior works", async () => {
+test("A declined batch becomes the cheapest card to try, and new mechanics are set aside", () => {
   const packet = selectorPacket(candidateView, 4);
-  const args = { packet, view: candidateView, manifest: candidateQueue, id: "triage-1" };
-  const result = await triageSelection({ ...args, investigate: async member => {
-    assert.equal(member.key, "m1");
-    return { taskType: "card", keys: [member.key], operations: ["trigger dispatch"],
-      exceptions: ["target choice not yet proven"] };
-  } });
-  assert.deepEqual(result.plan.records, [{ oracle_id: "a", revision: "ra", name: "Alpha" }]);
-  assert.match(result.plan.batches[0].review, /target choice not yet proven/);
-  const swapped = await triageSelection({ ...args,
-    investigate: async () => ({ taskType: "card", keys: ["m2"], operations: ["trigger dispatch"] }) });
-  assert.equal(swapped.plan, undefined);
-  assert.equal(swapped.triage.oracleId, "a");
-  assert.match(swapped.problem, /Alpha's exact candidate key/);
-  const refused = await triageSelection({ ...args,
-    investigate: async () => ({ taskType: "none", rationale: "No applicable route found" }) });
-  assert.match(refused.problem, /No applicable route found/);
+  const offers = triageOffers({ packet, view: candidateView });
+  assert.deepEqual(offers.map(c => [c.key, c.size]), [["c1", 2], ["c2", 1]]);
+  const row = (key, scope, operations = ["trigger dispatch"]) => ({ key, scope, operations, missing: scope === "none" ? "" : "target choice" });
+  const args = { view: candidateView, manifest: candidateQueue, id: "triage-1", limit: 4 };
+  const names = (...assessments) => {
+    const { cheap } = rankOffers(offers, { assessments });
+    return cheap && triagePlan(cheap, args).records.map(r => r.name);
+  };
+  // A small extension beats a larger family that needs a new mechanic.
+  assert.deepEqual(names(row("c1", "new"), row("c2", "extension")), ["Desert"]);
+  // A family that fits is authored together; a suspected gap is tried on one card.
+  assert.deepEqual(names(row("c1", "none"), row("c2", "none")), ["Alpha", "Beta"]);
+  assert.deepEqual(names(row("c1", "extension"), row("c2", "extension")), ["Alpha"]);
+  assert.match(triagePlan(rankOffers(offers, { assessments: [row("c1", "extension")] }).cheap, args).batches[0].review, /target choice/);
+  // Naming no route is not evidence of cheap work.
+  const vague = rankOffers(offers, { assessments: [row("c1", "none", []), row("c2", "new"), row("c9", "none")] });
+  assert.equal(vague.cheap, null);
+  assert.deepEqual(vague.costly.map(r => r.candidate.key), ["c1", "c2"]);
+  assert.equal(rankOffers(offers, null).assessed, 0);
+  assert.deepEqual(selectionReach(candidateView, ["b", "d", "unknown"]), { b: 2, d: 1 });
+});
+
+test("A blocker finished by a later Engine unit no longer steers the selector away", () => {
+  const card = (gap, extra) => ({ status: "blocked", task: { taskType: "card", title: `Card ${gap}` },
+    result: { summary: "blocked", gaps: [{ id: String(gap) }] }, ...extra });
+  const engine = (issue, status, gaps = []) => ({ status, task: { taskType: "engine", id: `gap-${issue}`, issue }, result: { gaps } });
+  const open = units => openBlockers(units).flatMap(unit => unit.gaps);
+  assert.deepEqual(open([card(41), engine(41, "landed")]), []);
+  assert.deepEqual(open([card(41), engine(41, "already_supported")]), []);
+  assert.deepEqual(open([card(41), engine(41, "review_incomplete")]), ["41"]);
+  // A partial fix leaves its remainder open, and an earlier fix proves nothing
+  // about a later demonstration of the same issue.
+  assert.deepEqual(open([card(41), engine(41, "landed", [{ id: "#41" }])]), ["41"]);
+  assert.deepEqual(open([engine(41, "landed"), card(41)]), ["41"]);
+  assert.equal(openBlockers([{ status: "claim_failed", reason: "stale", task: { title: "x" } }]).length, 1);
+});
+
+test("Costly Engine work that opens few cards waits for cheaper work; stickers wait for everything", () => {
+  const records = waitingRecords(), issues = { 41: open(41) };
+  const facts = { scope: "new", mechanisms: ["sheet"], changes: ["identity"], passingRuntimeTest: "" };
+  const choose = (reach, extra = {}, change = {}) => {
+    const unit = blockedCard(41, ["x"]);
+    unit.task.reach = reach === null ? undefined : { x: reach };
+    unit.result.blockedCards = unit.result.blockedCards.map(card => ({ ...card, facts: { ...facts, ...change } }));
+    return chooseWork({ next: {}, issues, gaps: knownGaps({ records, units: [unit] }), records, minReach: 5, ...extra });
+  };
+  assert.equal(choose(6).kind, "engine");
+  assert.equal(choose(null).kind, "engine", "older ledgers have no reach");
+  const small = choose(2);
+  assert.equal(small.kind, "prepare");
+  assert.deepEqual(small.postponed.map(p => p.gap.issue), [41]);
+  assert.equal(choose(2, { retry: [41] }).kind, "engine");
+  assert.equal(choose(2, {}, { scope: "extension", changes: [] }).kind, "engine", "small extensions are cheap");
+  const held = choose(40, { deferred: new Set(["x"]) });
+  assert.equal(held.kind, "prepare");
+  assert.equal(held.postponed, undefined);
 });
 
 test("Historical blockers get one bounded probe only after their issue closes", () => {

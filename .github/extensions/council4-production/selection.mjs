@@ -1,3 +1,5 @@
+import { predict } from "./routing.mjs";
+
 export function issueNumber(value) {
   const text = String(value ?? "").trim();
   const match = /^(?:#|gap-|issue-)?(\d+)$/.exec(text) ?? /\/issues\/(\d+)$/.exec(text);
@@ -31,6 +33,7 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
           !blocked.reason?.trim() || !blocked.evidence?.trim() || !unit.worktree) continue;
       waiting.set(card.oracleId, { ...card, gap: blocked.gap, reason: blocked.reason, evidence: blocked.evidence,
         ...(blocked.facts && { facts: blocked.facts }),
+        ...(Number.isInteger(unit.task.reach?.[card.oracleId]) && { reach: unit.task.reach[card.oracleId] }),
         worktree: unit.worktree, ...(unit.base && { base: unit.base }),
         ...(unit.task.prerequisiteEvidence && { prerequisiteEvidence:
           unit.task.memberPrerequisites?.[card.oracleId] ?? unit.task.prerequisiteEvidence }),
@@ -68,7 +71,20 @@ const sameAttempt = (card, inspected) => [inspected.oracleId, inspected.worktree
   card.oracleId === inspected.oracleId && card.worktree === inspected.worktree &&
   card.revision === inspected.revision && card.evidence === inspected.evidence;
 
-export function chooseWork({ next, units = [], priorUnits = [], issues = {}, retry = [], gaps = [], cardsOnly = false, records }) {
+// Cards an Engine fix would open up: the waiting cards' families as counted
+// when they were selected. Unknown (older ledgers) is null, never zero.
+export function gapReach(gap) {
+  const known = gap.cards.map(card => card.reach).filter(Number.isInteger);
+  return known.length ? Math.max(gap.cards.length, ...known) : null;
+}
+
+// Complex or unproven Engine work that opens few cards waits until cheaper
+// work runs out. Defects and work of unknown reach keep their priority.
+const waitsForCheaperWork = (gap, minReach) => !gap.defect && gapReach(gap) !== null && gapReach(gap) < minReach &&
+  ["complex", "unknown"].includes(predict({ taskType: "engine", waitingCards: gap.cards }).complexity);
+
+export function chooseWork({ next, units = [], priorUnits = [], issues = {}, retry = [], gaps = [], cardsOnly = false, records,
+  minReach = 0, deferred = new Set() }) {
   const history = [...priorUnits, ...units];
   // An existing claim is stronger than priority and must never be displaced.
   if (next?.cards?.some(card => card.status === "claimed")) return { kind: "card", batch: next.batch, cards: next.cards };
@@ -83,6 +99,7 @@ export function chooseWork({ next, units = [], priorUnits = [], issues = {}, ret
     // on the same broad issue is not validated by an older fix.
     // A member the queue now blocks on a different issue waits for that one.
     const eligible = (gap?.cards ?? []).filter(card => {
+      if (deferred.has(card.oracleId)) return false;
       if (!unit.task.waitingCards.some(w => sameAttempt(card, w))) return false;
       const record = current?.get(card.oracleId);
       // A fully blocked return never published its reassessment. Only that
@@ -99,8 +116,10 @@ export function chooseWork({ next, units = [], priorUnits = [], issues = {}, ret
     return { kind: "followup", card: cards[0], cards, issue, revision, engineWorktree: unit.worktree,
       evidence: [unit.result.summary, ...unit.result.evidence].join("\n") };
   }
+  const postponed = [];
   if (!cardsOnly) {
     for (const gap of gaps) {
+      if (!gap.defect && !retry.includes(gap.issue) && gap.cards.every(card => deferred.has(card.oracleId))) continue;
       const issue = issues[gap.issue];
       if (issue?.state !== "OPEN" || issue.labels?.includes(parkedLabel)) continue;
       if (!gap.defect && gap.cards.every(c => c.repeated) && !retry.includes(gap.issue)) continue;
@@ -110,12 +129,32 @@ export function chooseWork({ next, units = [], priorUnits = [], issues = {}, ret
           w.oracleId === c.oracleId && w.worktree === c.worktree)) : !gap.cards.length || u.status !== "landed") &&
         (!allowRetry || !retry.includes(gap.issue) || ["landed", "already_supported"].includes(u.status)));
       if (alreadyTried(units, false) || alreadyTried(priorUnits, true)) continue;
+      if (!retry.includes(gap.issue) && waitsForCheaperWork(gap, minReach)) {
+        postponed.push({ kind: "engine", gap, issue });
+        continue;
+      }
       return { kind: "engine", gap, issue };
     }
   }
   const waiting = new Set(gaps.flatMap(g => g.cards.map(c => c.oracleId)));
   if (next?.batch && !next.cards?.some(c => waiting.has(c.oracle_id))) return { kind: "card", batch: next.batch, cards: next.cards };
-  return { kind: "prepare" };
+  return { kind: "prepare", ...(postponed.length && { postponed }) };
+}
+
+// Earlier units the selector should still treat as blocked. A gap that a later
+// Engine unit finished is no longer a reason to skip that card's family.
+export function openBlockers(units) {
+  return units.flatMap((unit, i) => {
+    if (["landed", "already_supported", "split"].includes(unit.status)) return [];
+    const finished = gap => units.slice(i + 1).some(later => engineIssue(later) === issueNumber(gap.id) &&
+      ["landed", "already_supported"].includes(later.status) &&
+      !later.result?.gaps?.some(rest => issueNumber(rest.id) === issueNumber(gap.id)));
+    const reported = unit.result?.gaps ?? [];
+    const gaps = reported.filter(gap => !finished(gap));
+    if (reported.length && !gaps.length) return [];
+    return [{ title: unit.task?.title, status: unit.status, reason: (unit.reason ?? unit.result?.summary)?.slice(0, 200),
+      gaps: gaps.map(gap => gap.id) }];
+  });
 }
 
 export function gapTask({ gap, issue }) {
@@ -195,25 +234,50 @@ export function selectorPacket(view, limit, history = []) {
   };
 }
 
-// An abstention is a reason to investigate one offered card, not a verdict on
-// the corpus. Keep the triage plan tied to that exact member.
-export async function triageSelection({ packet, view, manifest, id, waiting, investigate }) {
-  const member = (packet.candidates[0] ?? packet.secondary[0])?.members[0];
-  if (!member) return null;
-  const offered = (packet.candidates.length ? view.candidates : view.secondary)
-    .flatMap(candidate => candidate.members).find(candidate => candidate.key === member.key);
-  const selected = await investigate(member);
-  const triage = { oracleId: offered.oracle_id, revision: offered.revision, name: offered.name };
-  if (selected?.taskType !== "card" || !Array.isArray(selected.keys) || selected.keys.length !== 1 || selected.keys[0] !== member.key) {
-    const reason = typeof selected?.rationale === "string" ? selected.rationale.trim().slice(0, 300) : "";
-    return { triage, problem: `Triage did not return ${member.name}'s exact candidate key${reason ? `: ${reason}` : ""}` };
-  }
-  try {
-    const plan = planFromSelection({ selected, view, manifest, id, limit: 1, waiting });
-    return { triage, plan };
-  } catch (error) {
-    return { triage, problem: error.message };
-  }
+// The offered candidates, one representative each, that triage compares.
+export function triageOffers({ packet, view }) {
+  const offered = packet.candidates.length ? view.candidates : view.secondary ?? [];
+  return (packet.candidates.length ? packet.candidates : packet.secondary).map(short => {
+    const candidate = offered.find(c => c.key === short.key);
+    return { ...candidate, size: candidate.size ?? candidate.members.length };
+  });
+}
+
+const scopeCost = { none: 0, extension: 1, new: 2 };
+
+// A declined batch is a reason to compare the offered cards by what the Engine
+// is missing, not a verdict on the corpus. The cheapest fit wins and larger
+// families break ties; new mechanics are returned for a later reach decision.
+export function rankOffers(offers, answer) {
+  const assessed = new Map((answer?.assessments ?? []).map(row => [row.key, row]));
+  const rows = offers.flatMap(candidate => {
+    const row = assessed.get(candidate.key);
+    if (!row || !(row.scope in scopeCost)) return [];
+    // A route the reviewer cannot name is not evidence of cheap work.
+    const scope = row.operations?.some(op => op.trim()) ? row.scope : "new";
+    return [{ candidate, row, scope }];
+  }).sort((a, b) => scopeCost[a.scope] - scopeCost[b.scope] || b.candidate.size - a.candidate.size);
+  return { cheap: rows.find(r => r.scope !== "new") ?? null, costly: rows.filter(r => r.scope === "new"),
+    assessed: rows.length };
+}
+
+// A fitting family is authored together; a card with a suspected gap goes
+// alone, so finding the blocker costs one card's work.
+export function triagePlan({ candidate, row, scope }, { view, manifest, id, limit, waiting }) {
+  const members = scope === "none" ? candidate.members.slice(0, limit) : candidate.members.slice(0, 1);
+  const operations = row.operations?.filter(op => op.trim()) ?? [];
+  return planFromSelection({ view, manifest, id, limit, waiting, selected: {
+    keys: members.map(m => m.key), family: "triage", operations: operations.length ? operations : ["none identified"],
+    rationale: `Triage scope ${scope}`, exceptions: row.missing?.trim() ? [row.missing.trim()] : [] } });
+}
+
+// How many eligible cards share each selected card's family.
+export function selectionReach(view, oracleIds) {
+  const offered = [...view.candidates ?? [], ...view.secondary ?? []];
+  return Object.fromEntries(oracleIds.flatMap(id => {
+    const candidate = offered.find(c => c.members.some(m => m.oracle_id === id));
+    return candidate ? [[id, candidate.size ?? candidate.members.length]] : [];
+  }));
 }
 
 // Rebuilds the exact reviewed batch plan from the selector's chosen member

@@ -114,7 +114,7 @@ This is the authoritative validation policy; skills and guides link here.
   `go run github.com/magefile/mage@v1.15.0 lint`. Standalone lint CI is manual
   maintenance, not a default gate. Build and platform checks are needed only when affected or
   explicitly requested. By explicit user request, PR CI has `Tests` and required
-  `Race Tests` (`go test -race -v ./...`); race is not an extra local per-card gate.
+  `Race Tests` (every test with `-race`, via `.github/scripts/race-tests.sh`); race is not an extra local per-card gate.
   Manual `workflow_dispatch` choices `check=tests|lint|race` remain available.
 - Never recompile the Oracle corpus. The default registry determines support.
   Do not maintain support counts, completed-card lists or reports in Git.

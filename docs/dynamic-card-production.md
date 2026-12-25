@@ -32,7 +32,8 @@ explicit scope; preflight, reporting and telemetry-smoke do not.
 
 **User-directed landing policy:** use PRs and merge after CI, not direct main
 pushes. The remaining GitHub `Race Tests` protection stays enabled. CI now has a
-PR job named exactly `Race Tests`, running `go test -race -v ./...`; production
+PR job named exactly `Race Tests`, running every test under the race detector
+through [`race-tests.sh`](../.github/scripts/race-tests.sh); production
 agents themselves still run locally in Copilot, not in Actions.
 
 The workflow creates an isolated worktree per unit from fetched `origin/main`.
@@ -73,24 +74,28 @@ The PR's returned squash commit must appear in fetched remote main before the
 unit becomes `landed`; the original branch commit is not incorrectly required
 to be an ancestor after squash.
 
-There is one shared-repository integration lock. Claims, implementation and
-landing stay serial. A claim is not a writer lock. Unexpected commits, changed
-reviewed content, unsupported protections or conflicts stop safely.
-Local/unmerged PR work is preserved and
-never counted as delivered. The user's main checkout is never read or changed.
+There is one shared-repository integration lock, and landing stays serial. A
+claim is not a writer lock. Unexpected commits, changed reviewed content,
+unsupported protections or conflicts stop safely. Local/unmerged PR work is
+preserved and never counted as delivered. The user's main checkout is never
+read or changed.
 
-Since policy 1.35.0, while a fully admitted card PR waits for CI, the coordinator
-can ask the read-only selector to propose **one** new batch in a detached copy of
-the pending head. It never claims work, starts an author or changes the queue
-there. It skips the last unit, explicit resumes and higher-priority work. CI
-checks and merging proceed without waiting for the proposal.
+Since policy 1.39.0, the next card batch is selected, claimed and authored
+while a fully admitted card PR waits for CI. The draft uses the next unit's own
+worktree, on the exact commit CI is checking. It is never validated, committed
+or published there. Checks and merging do not wait for it. This skips the last
+unit, explicit resumes, Engine work and follow-ups.
 
-The next unit still starts from fetched `origin/main` and checks live priorities
-first. It reuses the selector's answer only for the verified squash of that
-exact head, with identical tree, corpus, candidate identities and ranking.
-Otherwise it selects normally. The coordinator rebuilds the plan and validates
-the claim as usual. `preview-` selection stages include the cost even when
-discarded; `ciSelection` on the next selection records `reused` or `stale`.
+After the PR lands, the next unit adopts the draft only if the squash has the
+same tree as that commit; it then moves the branch to the squash and continues
+with validation. Otherwise (for example after a CI repair) the draft is kept in
+`.cardwork/workflows/<run-id>/early/` and the unit starts again from
+`origin/main`. `early-` selection stages and the author's cost belong to the
+next unit even when its draft is not used.
+
+A landing repeats the affected tests only if something changed since they
+passed. With the same base and tree, `integration_validation` records
+`already validated`.
 
 Start from a clean coordinator checkout whose HEAD is on the ancestry of
 `origin/main`, or whose tree matches a commit on `origin/main` after a squash
@@ -167,7 +172,7 @@ Since policy 1.31.0, selection is card-driven. Card and Engine units keep separa
 3. The Engine worker confirms the issue on main. If an operation already works it returns `already_supported` with the exact path and executed evidence, not an empty PR. Otherwise it delivers the shared rule through the usual review and CI gates. Its unit records which card attempts it addressed.
 4. The next available card unit resumes those exact cards without spending a selection call, even when only one is waiting. Since policy 1.32.0 it returns up to four siblings together when each matches the Oracle ID, printing, retained worktree and demonstrated play the Engine worker inspected, none belongs to a saved batch, and the queue does not block it on a different issue. A saved batch member still resumes alone. Each member gets its original retained worktree and the checked Engine evidence, and lands or blocks individually through `settle`. The unit records `task.followups` (with `task.followup` kept as the first member for older readers) and `followupOutcomes` (`landed`, `blocked` with its gap, `stale` or `not_attempted`). A member attempted at one Engine revision is not paid for again there. It takes a fresh claim, checks the complete card on current main, and must meet normal admission requirements. Active ownership still wins. A second demonstrated blocker is a new handoff, not permission to work neighboring issues. Do not remove retained drafts until resolved.
 
-Policy 1.32.1 optimizes for **distinct newly verified Commander cards landed per active hour and per credit**. After ownership, proven prerequisites, returns and saved batches, `cardqueue -operation candidates` ranks families by the full number of eligible Commander cards sharing a paragraph. The selector favors three or four compatible cards that can reuse existing Engine operations. It sees short member keys, not Decklists, and can investigate a singleton when needed. There are no reserved slots or tie-breaks for sample decks. Earlier attempts move behind untried candidates. Other formats are fallback work.
+Policy 1.32.1 optimizes for **distinct newly verified Commander cards landed per active hour and per credit**. After ownership, proven prerequisites, returns and saved batches, `cardqueue -operation candidates` ranks families by the full number of eligible Commander cards sharing a paragraph. Since policy 1.39.0, cards whose every rules paragraph is already on a supported card (`familiar`) come first, grouped by their least common paragraph: they are the likely siblings of a card or Engine change that just landed. The selector favors three or four compatible cards that can reuse existing Engine operations. It sees short member keys, not Decklists, and can investigate a singleton when needed. There are no reserved slots or tie-breaks for sample decks. Earlier attempts move behind untried candidates. Other formats are fallback work.
 
 The coordinator rebuilds the reviewed plan from the current queue, checking the selected keys, operations, exceptions and rationale. Unknown, duplicate, stale, already-waiting and oversized choices (`selectionBatchLimit`, 4) are rejected. Family size is a search hint, not permission for Engine work or evidence that any card is complete.
 
@@ -176,16 +181,29 @@ secondary list offers candidates. If it also echoes names, they must match
 the keys exactly and in order; they never add cards or consume extra batch
 slots. CI previews and normal selections use the same checks.
 
-Since policy 1.38.0, a selector declining a batch is not a stop signal.
-The coordinator picks one ranked identity for a read-only triage pass. It
-needs a relevant existing Engine route to investigate, not proof the whole
-card already works. The normal card worker then either authors and validates
-the card or retains a concrete blocker for a later Engine unit. A failed
-triage plan is recorded rather than ending the run. The same printing does
-not return as fresh work in that run, but it can return after its Engine
-prerequisite is proven. A CI preview never launches this extra triage pass.
-Other-format singletons remain available when no ranked family or Commander
-singleton is left.
+A selector declining a batch is not a stop signal. Since policy 1.39.0 the
+coordinator then asks for one read-only comparison of the offered cards: what is
+each missing in the Engine? The cheapest is tried first, with larger families
+breaking ties:
+
+- **none**: existing operations appear to cover it. The family is authored together.
+- **extension**: one mechanism needs a small addition. One card is tried alone, so
+  finding the blocker costs one card's work.
+- **new**: it needs a new mechanism. The whole family is set aside for the run,
+  until an Engine change lands, and the next candidates are compared
+  (`triageRounds`, 3).
+
+If nothing cheaper turns up, the change that would open the most cards is
+funded. The normal card worker must still demonstrate the blocker first. A
+failed comparison is recorded and the run continues.
+
+The same rule applies to demonstrated blockers. Complex or unproven Engine work
+that would open fewer than `engineMinReach` (5) cards is postponed while cheaper
+work remains, and listed under `postponed` on the selection stage. Defects,
+`retryGaps` and handoffs from runs that did not record reach are not postponed.
+Cards matching `deferText` (stickers, which have no sheet catalog) wait until
+nothing else is left. The selector is only told about blockers that are still
+open; a blocker finished by a later Engine unit is removed.
 
 `probeBlocked: N` lets up to N historical probes take priority over new unreviewed cards, starting with closed blockers associated with the most eligible Commander identities. By default, the workflow looks for these probes only when it has no new candidates or runnable saved work, within the same unit budget; set `probeBlocked: 0` to disable them. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
@@ -380,6 +398,26 @@ implementation flags, and `always` reviews every card unit.
 The workflow does not treat model approval, strings in Verification, or passing
 constructor assertions as sufficient proof of correctness.
 
+### Agents and their tools
+
+Since policy 1.39.0 every production agent is one of three repository agents in
+[`.github/agents`](../.github/agents) with an explicit tool list:
+
+| Agent | Stages | Edit tools | Can file issues |
+| --- | --- | --- | --- |
+| `council4-selector` | selection, comparison, issue splits | no | no |
+| `council4-author` | implementation, probes and repairs | yes | yes |
+| `council4-reviewer` | every review | no | yes |
+
+All three have a shell, so a missing edit tool is not a sandbox; the coordinator
+still rejects changes made by selectors and reviewers. In a trial, a restricted
+agent started with about 9,000 input tokens instead of 47,000. These agents do
+**not** receive the repository instructions automatically, so the author and
+reviewer are told to read them first. Do not set `disable-model-invocation`: it
+also stops workflows from starting an agent. Each run reloads the agents and
+stops before spending credits if one is missing. Their definitions are part of
+the workflow revision.
+
 ### Adaptive model routing
 
 Policy 1.36.0 uses the existing card worker's `blockedCards[].facts`, not
@@ -421,8 +459,11 @@ if it passes the unit continues as complete (a fixer can repair the failure yet
 misattribute what remains). A lost `gh pr merge` response counts as merged only
 when GitHub shows that exact head merged. Since policy 1.29.1 an integration or
 CI review that does not approve fails only its unit (`landing_rejected`); the PR
-stays open with the findings and the run continues. Null/invalid agent
-responses and reviewer edits to the submission fail closed.
+stays open with the findings and the run continues. Since policy 1.39.0 a review
+that returns nothing (for example, stopped by a provider's content filter) is
+asked once more of `models.engine.review_fallback`, a different provider's model.
+If that also returns nothing, the unit is retained for `resumeUnits`. Other
+null/invalid agent responses and reviewer edits to the submission fail closed.
 
 The Engine author and independent reviewer share a pinned checklist built from
 the selected issue's acceptance text, demonstrated card behavior and affected
