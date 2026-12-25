@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -60,6 +61,7 @@ func main() {
 	blocker := flag.Int("blocker", 0, "precise open capability issue for block")
 	reason := flag.String("reason", "", "observed missing behavior for block")
 	exclude := flag.String("exclude", "", "candidates: comma-separated Oracle IDs already waiting elsewhere")
+	deferText := flag.String("defer", "", "candidates: regexp of Oracle text to hold back until no other work is left")
 	limit := flag.Int("limit", defaultCandidates, "candidates: ranked candidates to return")
 	probes := flag.Bool("include-blocked", false, "candidates: include unbatched Commander blockers by affected identity count")
 	oracleIDs := flag.String("oracle-ids", "", "admission-facts or view: comma-separated Oracle IDs to check")
@@ -70,7 +72,7 @@ func main() {
 		return nil
 	})
 	flag.Parse()
-	options := runOptions{exclude: *exclude, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview}
+	options := runOptions{exclude: *exclude, deferText: *deferText, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview}
 	if err := run(*operation, *path, *plan, *corpus, *list, *batchID, *owner, *blocker, *reason, options); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -81,6 +83,7 @@ type runOptions struct {
 	preview   bool
 	probes    bool
 	exclude   string
+	deferText string
 	limit     int
 	oracleIDs string
 	decks     []string
@@ -177,7 +180,13 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 				excluded[id] = true
 			}
 		}
-		view, err := candidates(queue, corpus, owner, excluded, options.limit, options.probes)
+		var deferText *regexp.Regexp
+		if options.deferText != "" {
+			if deferText, err = regexp.Compile(options.deferText); err != nil {
+				return fmt.Errorf("-defer: %w", err)
+			}
+		}
+		view, err := candidates(queue, corpus, owner, excluded, options.limit, options.probes, deferText)
 		if err != nil {
 			return err
 		}

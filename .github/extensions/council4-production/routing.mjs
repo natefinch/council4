@@ -22,7 +22,7 @@ function citesRuntimeTest(evidence, name) {
   return typeof evidence === "string" && evidence.split(/[^\p{L}\p{N}_/-]+/u).includes(name);
 }
 
-function predict(task) {
+export function predict(task) {
   if (task.taskType === "card") return { complexity: "routine", reason: "Card authoring with existing operations" };
   const mechanisms = new Set(), changes = new Set();
   let unknown = !!task.defect || !task.waitingCards?.length;
@@ -107,4 +107,23 @@ export function stageRoute(policy, task, phase, round, feedback, stages) {
   return { settings: config[next], workerSlot: next, repairKind: kind,
     routeReason: kind === "rules" ? "Behavioral failure" : kind === "mechanical" ? "Mechanical repair" : "Keep current implementer",
     ...(next !== previous && { escalatedFrom: config[previous].model }) };
+}
+
+// Each stage runs as a repository agent whose tool list is limited to its job.
+export function stageAgent(phase) {
+  if (["selection", "split"].includes(phase)) return "council4-selector";
+  if (["review", "re_review", "resume_proof", "ci_review", "integration_review"].includes(phase)) return "council4-reviewer";
+  return "council4-author";
+}
+
+export const productionAgents = ["council4-author", "council4-selector", "council4-reviewer"];
+
+// An unknown agent makes every ctx.agent call return null, which looks like a
+// failed worker. Confirm the restricted agents loaded before spending credits.
+export function checkAgents(agents) {
+  for (const name of productionAgents) {
+    const agent = agents.find(a => a.name === name);
+    if (!agent) throw new Error(`Production agent ${name} is not loaded; check .github/agents/${name}.agent.md`);
+    if (!agent.tools?.length) throw new Error(`Production agent ${name} has no tool limits`);
+  }
 }

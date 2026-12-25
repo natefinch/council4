@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -48,6 +49,9 @@ type candidate struct {
 	Paragraph string            `json:"new_paragraph,omitempty"`
 	Size      int               `json:"size"`
 	Members   []candidateMember `json:"members"`
+	// FamilyIDs lists every eligible member, including those not offered, so
+	// the coordinator can set aside a whole family.
+	FamilyIDs []string `json:"family_ids,omitempty"`
 }
 
 type candidateView struct {
@@ -55,6 +59,8 @@ type candidateView struct {
 	Candidates []candidate       `json:"candidates"`
 	Secondary  []candidate       `json:"secondary,omitempty"`
 	Historical []candidateMember `json:"historical_blocked,omitempty"`
+	// Deferred cards are held back until no other work is left.
+	Deferred []string `json:"deferred,omitempty"`
 }
 
 // readDeck parses a diagnostic input, never a production priority.
@@ -167,7 +173,7 @@ func admissionReport(queue manifest, corpus []carddata.ScryfallCard, registry *c
 	return facts, nil
 }
 
-func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, exclude map[string]bool, limit int, probes bool) (candidateView, error) {
+func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, exclude map[string]bool, limit int, probes bool, deferText *regexp.Regexp) (candidateView, error) {
 	if limit <= 0 {
 		limit = defaultCandidates
 	}
@@ -183,8 +189,17 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 		}
 	}
 	commander := func(id string) bool { return carddata.Commander(byOracle[id]) }
+	deferred := func(id string) bool {
+		if deferText == nil {
+			return false
+		}
+		card := byOracle[id]
+		return deferText.MatchString(card.OracleText) || slices.ContainsFunc(card.CardFaces, func(f carddata.ScryfallCardFace) bool {
+			return deferText.MatchString(f.OracleText)
+		})
+	}
 	eligible := func(r record) bool {
-		return r.Status == "unclaimed" && r.Batch == "" && !exclude[r.OracleID] && carddata.PieceKind(byOracle[r.OracleID]) == ""
+		return r.Status == "unclaimed" && !deferred(r.OracleID) && r.Batch == "" && !exclude[r.OracleID] && carddata.PieceKind(byOracle[r.OracleID]) == ""
 	}
 	member := func(r record) candidateMember {
 		return candidateMember{OracleID: r.OracleID, Revision: r.Revision, Name: r.Name,
@@ -196,6 +211,9 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 	blocked := make(map[int]int)
 	for _, r := range queue.Records {
 		byID[r.OracleID] = r
+		if (r.Status == "unclaimed" || r.Status == "blocked") && deferred(r.OracleID) {
+			view.Deferred = append(view.Deferred, r.OracleID)
+		}
 		if probes && r.Status == "blocked" && r.Batch == "" && !exclude[r.OracleID] &&
 			commander(r.OracleID) {
 			m := member(r)
@@ -213,7 +231,14 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 	used := make(map[string]bool)
 	var families, secondary []candidate
 	byIdentity := func(a, b candidateMember) int { return strings.Compare(a.OracleID, b.OracleID) }
-	known := make(map[string]bool)
+	familiar := make(map[string][]candidateMember)
+	ids := func(members []candidateMember) []string {
+		out := make([]string, len(members))
+		for i, m := range members {
+			out[i] = m.OracleID
+		}
+		return out
+	}
 
 	// Families: queue cards adding the same single new paragraph. Commander-
 	// legal members form the candidate; other formats are its secondary view.
@@ -226,8 +251,9 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 			}
 			m := member(r)
 			if f.Key == "" {
-				// No new paragraph does not mean these cards share an operation.
-				known[m.OracleID] = true
+				if m.Commander {
+					familiar[c.Rarest] = append(familiar[c.Rarest], m)
+				}
 				continue
 			}
 			if m.Commander {
@@ -241,11 +267,11 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 		why := "shares one new rules paragraph"
 		if len(primary) >= 2 {
 			families = append(families, candidate{Slot: "family", Why: why, Paragraph: f.Key, Size: len(primary),
-				Members: primary[:min(len(primary), maxCandidateMembers)]})
+				Members: primary[:min(len(primary), maxCandidateMembers)], FamilyIDs: ids(primary)})
 		}
 		if len(other) > 0 && (len(primary) > 0 || len(other) >= 2) {
 			secondary = append(secondary, candidate{Slot: "secondary", Why: why + " (other paper formats)", Paragraph: f.Key, Size: len(other),
-				Members: other[:min(len(other), maxCandidateMembers)]})
+				Members: other[:min(len(other), maxCandidateMembers)], FamilyIDs: ids(other)})
 		}
 	}
 	byReach := func(a, b candidate) int {
@@ -254,6 +280,17 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 	slices.SortFunc(families, byReach)
 	slices.SortFunc(secondary, byReach)
 	view.Secondary = secondary[:min(len(secondary), maxSecondary)]
+	// Cards whose every paragraph is already on a supported card come first:
+	// they are the likely siblings of a card or Engine change that just landed.
+	// That is a search hint, not proof the combination works.
+	var ready []candidate
+	for paragraph, members := range familiar {
+		slices.SortFunc(members, byIdentity)
+		ready = append(ready, candidate{Slot: "familiar", Why: "no new paragraph; check the combination", Paragraph: paragraph,
+			Size: len(members), Members: members[:min(len(members), maxCandidateMembers)], FamilyIDs: ids(members)})
+	}
+	slices.SortFunc(ready, byReach)
+	families = append(ready[:min(len(ready), limit/2)], families...)
 	// Offer a few fallbacks, not a quota of singleton work.
 	for _, c := range families[:min(len(families), limit-limit/4)] {
 		view.Candidates = append(view.Candidates, c)
@@ -262,29 +299,17 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 		}
 	}
 
-	// Prefer familiar paragraphs, then rotate through less-covered layouts.
+	// Rotate the remaining singletons through less-covered layouts.
 	verified := make(map[string]int)
 	byLayout := make(map[string][]candidateMember)
-	var familiar []candidateMember
 	for _, r := range queue.Records {
 		layout := byOracle[r.OracleID].Layout
 		if r.Status == "implemented-verified" && commander(r.OracleID) {
 			verified[layout]++
 		}
 		if !used[r.OracleID] && eligible(r) && commander(r.OracleID) {
-			if known[r.OracleID] {
-				familiar = append(familiar, member(r))
-			} else {
-				byLayout[layout] = append(byLayout[layout], member(r))
-			}
+			byLayout[layout] = append(byLayout[layout], member(r))
 		}
-	}
-	slices.SortFunc(familiar, byIdentity)
-	for _, m := range familiar {
-		if len(view.Candidates) == limit {
-			break
-		}
-		view.Candidates = append(view.Candidates, candidate{Slot: "tail", Size: 1, Why: "no new paragraph; check the combination", Members: []candidateMember{m}})
 	}
 	layouts := make([]string, 0, len(byLayout))
 	for layout := range byLayout {
@@ -322,6 +347,10 @@ func candidates(queue manifest, corpus []carddata.ScryfallCard, owner string, ex
 			view.Secondary = append(view.Secondary, candidate{Slot: "secondary", Size: 1,
 				Why: "ungrouped card in other formats", Members: []candidateMember{m}})
 		}
+	}
+
+	if len(view.Candidates) == 0 && len(view.Secondary) == 0 && len(view.Deferred) > 0 {
+		return candidates(queue, corpus, owner, exclude, limit, probes, nil)
 	}
 
 	// Short local keys the selector returns instead of copied identities.
