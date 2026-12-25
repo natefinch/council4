@@ -12,6 +12,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/natefinch/council4/internal/carddata"
@@ -51,7 +52,7 @@ type manifest struct {
 }
 
 func main() {
-	operation := flag.String("operation", "coverage", "coverage, view, check, next, families, candidates, admission-facts, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, claim, claim-followup, verify, release, block, format")
+	operation := flag.String("operation", "coverage", "coverage, view, check, next, families, candidates, admission-facts, settle, add-reviewed-batch, record-prerequisites, retire-batch, reassess, record-blockers, release-blockers, claim, claim-followup, verify, release, block, format")
 	list := flag.String("list", "", "coverage: supported or outstanding Commander cards instead of counts")
 	path := flag.String("manifest", "testdata/card-authoring/production.json", "saved queue")
 	plan := flag.String("plan", ".cardwork/production-plan.json", "reviewed continuation/evidence input")
@@ -60,6 +61,7 @@ func main() {
 	owner := flag.String("owner", "", "sole writer session identity")
 	blocker := flag.Int("blocker", 0, "precise open capability issue for block")
 	reason := flag.String("reason", "", "observed missing behavior for block")
+	issues := flag.String("issues", "", "release-blockers: comma-separated finished or disproved issues")
 	exclude := flag.String("exclude", "", "candidates: comma-separated Oracle IDs already waiting elsewhere")
 	deferText := flag.String("defer", "", "candidates: regexp of Oracle text to hold back until no other work is left")
 	limit := flag.Int("limit", defaultCandidates, "candidates: ranked candidates to return")
@@ -72,7 +74,7 @@ func main() {
 		return nil
 	})
 	flag.Parse()
-	options := runOptions{exclude: *exclude, deferText: *deferText, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview}
+	options := runOptions{exclude: *exclude, deferText: *deferText, limit: *limit, oracleIDs: *oracleIDs, probes: *probes, decks: decks, preview: *preview, issues: *issues}
 	if err := run(*operation, *path, *plan, *corpus, *list, *batchID, *owner, *blocker, *reason, options); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -86,6 +88,7 @@ type runOptions struct {
 	deferText string
 	limit     int
 	oracleIDs string
+	issues    string
 	decks     []string
 }
 
@@ -219,6 +222,18 @@ func run(operation, path, planPath, corpusPath, list, batchID, owner string, blo
 		}
 		if err := continueQueue(&queue, operation, batchID, owner, plan); err != nil {
 			return err
+		}
+	case "release-blockers":
+		var issues []int
+		for issue := range strings.SplitSeq(options.issues, ",") {
+			number, err := strconv.Atoi(strings.TrimSpace(issue))
+			if err != nil || number <= 0 {
+				return fmt.Errorf("release-blockers needs -issues with issue numbers, got %q", issue)
+			}
+			issues = append(issues, number)
+		}
+		if releaseTriageBlockers(&queue, issues, corpus) == 0 {
+			return nil
 		}
 	case "verify":
 		if err := verifyBatch(&queue, batchID, owner, inventory, registry, corpus, nil); err != nil {

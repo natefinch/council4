@@ -6,7 +6,9 @@ export function engineAcceptance(task, body) {
   const risks = [...new Set((task.waitingCards ?? []).flatMap(c => c.facts?.changes ?? []))].sort();
   return [
     { behavior: task.title },
-    ...(task.waitingCards ?? []).map(card => ({ behavior: `${card.name}: ${card.reason}` })),
+    ...(task.waitingCards ?? []).map(card => ({ behavior: `${card.name}: ${card.reason}`,
+      // A group can land without a part it hands back as its own gap.
+      ...(task.covers && { allowOutOfScope: true }) })),
     ...(task.defect ? [{ behavior: `${task.defect.name}: ${task.defect.evidence}` }] : []),
     ...(acceptance.length ? acceptance : [body.trim()].filter(Boolean)).map(behavior => ({ behavior, allowOutOfScope: true })),
     ...risks.flatMap(risk => risk === "hidden_information" ?

@@ -82,8 +82,9 @@ export function stageRoute(policy, task, phase, round, feedback, stages) {
     }
     return { settings: config.review, routeReason: "Independent review" };
   }
+  if (phase === "gap_check") return { settings: config.review, routeReason: "Independent check of reported Engine gaps" };
   const route = task.routing ?? predictRoute(policy, task);
-  if (phase === "implementation" || phase === "probe") {
+  if (["implementation", "probe", "gap_retry"].includes(phase)) {
     return { settings: config[route.slot], workerSlot: route.slot, routeReason: route.reason };
   }
   if (!["integration_fix", "validation_fix", "review_fix", "ci_fix"].includes(phase)) {
@@ -112,7 +113,7 @@ export function stageRoute(policy, task, phase, round, feedback, stages) {
 // Each stage runs as a repository agent whose tool list is limited to its job.
 export function stageAgent(phase) {
   if (["selection", "split"].includes(phase)) return "council4-selector";
-  if (["review", "re_review", "resume_proof", "ci_review", "integration_review"].includes(phase)) return "council4-reviewer";
+  if (["review", "re_review", "resume_proof", "ci_review", "integration_review", "gap_check"].includes(phase)) return "council4-reviewer";
   return "council4-author";
 }
 

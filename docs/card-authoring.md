@@ -471,6 +471,34 @@ with `AffectedSource: true` in its `StaticAbility.RuleEffects`. This checks the
 defending player's current artifacts when blockers are declared; it isn't
 landwalk and doesn't undo a block already declared.
 
+### Find the shared declaration first
+
+Most text of the form "if", "as long as", "only if", "during your turn" or
+"during turns other than yours" uses one shared type, `game.Condition`
+(`mtg/game/condition.go`). Look there before you look for a narrower flag. It
+covers turns, life totals, counts of permanents, graveyard and hand sizes, and
+what happened this turn (`EventHistory`). `Negate` inverts the whole condition.
+
+| Text | Where the `Condition` goes |
+| --- | --- |
+| A static ability that applies only sometimes, including cost changes for other spells | `StaticAbility.Condition` |
+| "Activate only if …" | `ActivationCondition` |
+| "When/Whenever/At …, if …" | `TriggerCondition.InterveningCondition` |
+| "This spell costs {N} less if …" | `CostModifier.ReductionCondition` with `AffectedSource` |
+| "If …" while an effect resolves | `EffectCondition.Condition` on the instruction |
+| A replacement effect that applies only sometimes | the replacement's `Condition` |
+
+For example, "During turns other than yours, spells you cast cost {1} less"
+(Naiad of Hidden Coves) is a `StaticAbility` with
+`Condition{SourceControllerTurn: true, Negate: true}` and an ordinary cost
+modifier. It was once reported as a missing rule because the author tried
+`RestrictedDuringControllerTurn`, which only a few rule effects read.
+
+If one field fails, that shows only that the field is wrong for the card. Before
+reporting a gap, say which shared declarations you ruled out and why.
+Production has a stronger model check each reported gap and sends the card back
+if a working route exists.
+
 Fix a broken shared authoring seam instead of selecting easier cards to hide
 low yield. When fixing an existing Engine operation, inspect every touched
 branch and preserve its other supported behavior, including choices, visibility,

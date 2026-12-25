@@ -1,5 +1,5 @@
 {
-  "version": "1.39.0",
+  "version": "1.40.0",
   "models": {
     "selection": {
       "model": "gpt-6-luna",
@@ -92,6 +92,7 @@
   "ciFixRounds": 1,
   "ciInfrastructureReruns": 2,
   "selectionBatchLimit": 4,
+  "plannedBatches": 3,
   "triageRounds": 3,
   "engineMinReach": 5,
   "deferText": "(?i)\\bstickers?\\b|\\{TK\\}",
