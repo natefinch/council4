@@ -150,6 +150,21 @@ func TestSurveilGraveyardsExpensiveCard(t *testing.T) {
 	}
 }
 
+func TestSurveilChoosesGraveyardSubset(t *testing.T) {
+	request := game.ChoiceRequest{
+		Kind: game.ChoiceSurveil, MaxChoices: 3,
+		Options: []game.ChoiceOption{
+			{Index: 0, Card: cardInfo("Dragon", 8, types.Creature)},
+			{Index: 1, Card: cardInfo("Forest", 0, types.Land)},
+			{Index: 2, Card: cardInfo("Giant", 6, types.Creature)},
+		},
+	}
+	got := (GenericStrategy{}).ChooseChoice(observationWithLands(t, 2), request)
+	if !slices.Equal(got, []int{0, 2}) {
+		t.Fatalf("surveil subset = %v, want the two uncastable cards", got)
+	}
+}
+
 func TestPaymentLosesLeastValuableCard(t *testing.T) {
 	strategy := GenericStrategy{}
 	request := game.ChoiceRequest{

@@ -993,8 +993,10 @@ func moveCardBetweenZonesWithPlacement(g *game.Game, playerID game.PlayerID, car
 }
 
 type zoneMoveOptions struct {
-	bottom        bool
-	faceDownExile bool
+	bottom                     bool
+	faceDownExile              bool
+	deferredZoneChanges        *[]game.Event
+	unloggedReplacementChoices bool
 }
 
 // moveCardBetweenZonesInBatch moves a card from one zone to another, applying any
@@ -1020,8 +1022,7 @@ func moveCardBetweenZonesWithEvent(g *game.Game, event game.Event, options zoneM
 	}
 	version := card.ZoneVersion
 	event.Kind = game.EventZoneChanged
-	replacement := replacementZoneChange(g, event)
-	replacement.destination = commanderReplacementDestination(g, card.ID, replacement.destination)
+	replacement := prepareCardMoveReplacement(g, event, options.unloggedReplacementChoices)
 	if card.ZoneVersion != version || !from.Contains(card.ID) {
 		return zone.None, false
 	}
@@ -1030,11 +1031,28 @@ func moveCardBetweenZonesWithEvent(g *game.Game, event game.Event, options zoneM
 	return replacement.destination, moved
 }
 
+func prepareCardMoveReplacement(g *game.Game, event game.Event, unlogged bool) zoneChangeReplacementResult {
+	pending := newZoneChangeReplacement(event)
+	result := pending.resolve(g, unlogged)
+	result.destination = commanderReplacementDestinationWithPrivacy(g, event.CardID, result.destination, unlogged)
+	return result
+}
+
 // simultaneousCardMove is one card of a simultaneous move out of a player zone,
 // identified by its exact zone incarnation.
 type simultaneousCardMove struct {
-	card     game.ZoneCardSnapshot
-	fromZone zone.Type
+	card        game.ZoneCardSnapshot
+	fromZone    zone.Type
+	eventAmount int
+}
+
+type simultaneousCardMoveOptions struct {
+	bottom                     bool
+	libraryArrangement         libraryArrivalArrangement
+	unloggedReplacementChoices bool
+	// graveyardOrder returns a permutation of the arrival indices, top first.
+	// It sees only actual graveyard arrivals, after replacement choices.
+	graveyardOrder func(owner game.PlayerID, arrivals []id.ID) []int
 }
 
 // moveCardsBetweenZonesSimultaneously moves several cards, possibly owned by
@@ -1043,16 +1061,18 @@ type simultaneousCardMove struct {
 // option (CR 903.9b), are determined against the pre-move state, owners in APNAP
 // order (CR 101.4, 400.6, 616.1); only then do the cards move together, in the
 // given order (which fixes their relative library placement). A card that has
-// left its source incarnation is skipped. Replacement shuffles wait until the
-// whole batch has moved so they cannot disturb its other members.
+// left its source incarnation is skipped. Replacement reveals precede placement,
+// and shuffles and zone-change triggers see the complete batch, not a prefix.
 //
-// With a non-nil arrange, the cards that arrive together in each owner's
+// With a non-nil libraryArrangement, the cards that arrive together in each owner's
 // library (one that no replacement shuffled) are then rearranged among the
 // positions they occupy, owners in APNAP order: randomLibraryArrivals puts them
 // in a random order ("in a random order", CR 401.2, 702.85a, 701.57a), and an
 // owner's ordering choice realizes CR 401.4. Choices and zone-change events
 // still follow the given order, so neither reveals the hidden library order.
-func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardMove, toZone zone.Type, bottom bool, simultaneousID id.ID, arrange libraryArrivalArrangement) bool {
+// With a non-nil graveyardOrder, owners order their actual graveyard arrivals
+// before any moves commit (CR 404.3).
+func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardMove, toZone zone.Type, simultaneousID id.ID, options simultaneousCardMoveOptions) bool {
 	type preparedMove struct {
 		move        simultaneousCardMove
 		owner       game.PlayerID
@@ -1082,16 +1102,47 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 			}
 			event := game.Event{
 				Kind: game.EventZoneChanged, Controller: owner, Player: owner, CardID: card.ID,
-				FromZone: move.fromZone, ToZone: toZone, SimultaneousID: simultaneousID,
+				FromZone: move.fromZone, ToZone: toZone, SimultaneousID: simultaneousID, Amount: move.eventAmount,
 			}
-			replacement := replacementZoneChange(g, event)
-			replacement.destination = commanderReplacementDestination(g, card.ID, replacement.destination)
+			replacement := prepareCardMoveReplacement(g, event, options.unloggedReplacementChoices)
 			prepared[index] = opt.Val(preparedMove{move: move, owner: owner, event: event, replacement: replacement})
 		}
 	}
+	if options.graveyardOrder != nil {
+		for _, owner := range owners {
+			var positions []int
+			var arrivals []id.ID
+			var entries []opt.V[preparedMove]
+			for i, entry := range prepared {
+				if !entry.Exists || entry.Val.owner != owner || entry.Val.replacement.destination != zone.Graveyard {
+					continue
+				}
+				if card, ok := available(entry.Val.move); ok {
+					positions = append(positions, i)
+					arrivals = append(arrivals, card.ID)
+					entries = append(entries, entry)
+				}
+			}
+			if len(arrivals) > 1 {
+				order := options.graveyardOrder(owner, arrivals)
+				for i, position := range positions {
+					// Graveyard placements prepend, so commit bottom first.
+					prepared[position] = entries[order[len(order)-1-i]]
+				}
+			}
+		}
+	}
 	moved := false
-	shuffle := make(map[game.PlayerID]bool)
+	shuffles := make(map[game.PlayerID]int)
 	arrived := make(map[game.PlayerID][]id.ID)
+	for _, entry := range prepared {
+		if entry.Exists && entry.Val.replacement.revealSource {
+			if _, ok := available(entry.Val.move); ok {
+				revealZoneReplacementSource(g, entry.Val.event, true)
+			}
+		}
+	}
+	var events []game.Event
 	for _, entry := range prepared {
 		if !entry.Exists {
 			continue
@@ -1102,27 +1153,32 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 		}
 		replacement := prep.replacement
 		replacement.shuffleIntoLibrary = false
+		replacement.revealSource = false
 		if moveCardBetweenZonesAfterReplacement(g, prep.owner, prep.move.card.CardID, prep.move.fromZone,
-			replacement, prep.event, zoneMoveOptions{bottom: bottom}, simultaneousID) {
+			replacement, prep.event, zoneMoveOptions{bottom: options.bottom, deferredZoneChanges: &events}, simultaneousID) {
 			moved = true
 			if replacement.destination == zone.Library {
 				arrived[prep.owner] = append(arrived[prep.owner], prep.move.card.CardID)
 				if prep.replacement.shuffleIntoLibrary {
-					shuffle[prep.owner] = true
+					shuffles[prep.owner]++
 				}
 			}
 		}
 	}
 	for player := range game.NumPlayers {
-		if shuffle[game.PlayerID(player)] {
+		// Separate replacement effects still cause separate shuffles (CR 701.24f).
+		for range shuffles[game.PlayerID(player)] {
 			g.Players[player].Library.Shuffle(g.RNG)
 		}
 	}
-	if arrange != nil {
+	for _, event := range events {
+		emitEvent(g, event)
+	}
+	if options.libraryArrangement != nil {
 		for _, owner := range owners {
-			if !shuffle[owner] {
+			if shuffles[owner] == 0 {
 				rearrangeLibraryArrivals(&g.Players[owner].Library, arrived[owner], func(placed []id.ID) []id.ID {
-					return arrange(owner, placed)
+					return options.libraryArrangement(owner, placed)
 				})
 			}
 		}
@@ -1274,7 +1330,12 @@ func placeMovedCardAfterReplacement(
 	event.FromZone = fromZone
 	event.ToZone = destination
 	event.SimultaneousID = simultaneousID
-	emitZoneChangeEvent(g, event)
+	if options.deferredZoneChanges != nil {
+		finalizeCardCounterTransition(g, event)
+		*options.deferredZoneChanges = append(*options.deferredZoneChanges, completeZoneChangeEvent(g, event))
+	} else {
+		emitZoneChangeEvent(g, event)
+	}
 	placeRedirectExileCounter(g, zoneOwner, cardID, replacement)
 	return true
 }

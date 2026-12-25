@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/natefinch/council4/mtg/cards"
@@ -8,6 +9,7 @@ import (
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
+	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/opt"
@@ -51,8 +53,8 @@ func TestTextbookTabulatorScenario(t *testing.T) {
 
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngineWithPrograms(nil, registry.Programs())
-	kept := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Top after surveil"}})
-	binned := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Surveilled card"}})
+	second := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Second looked-at card"}})
+	first := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "First looked-at card"}})
 	tabulatorID := addCardToHand(g, game.Player1, tabulatorDef)
 	setMainPhasePriority(g, game.Player1)
 	g.Players[game.Player1].ManaPool.Add(mana.C, 2)
@@ -77,14 +79,13 @@ func TestTextbookTabulatorScenario(t *testing.T) {
 	if !ok || enterTrigger.Kind != game.StackTriggeredAbility || enterTrigger.SourceID != tabulator.ObjectID {
 		t.Fatal("Textbook Tabulator's surveil trigger was not above the resolved creature")
 	}
-	choices := &choiceOnlyAgent{choices: [][]int{{1}, {0}}}
+	choices := &choiceOnlyAgent{choices: [][]int{nil, {1, 0}}}
 	surveilLog := &TurnLog{}
 	engine.resolveTopOfStackWithChoices(g, [game.NumPlayers]PlayerAgent{choices}, surveilLog)
 	library := g.Players[game.Player1].Library.All()
-	if len(surveilLog.Choices) != 2 || !g.Players[game.Player1].Graveyard.Contains(binned) ||
-		len(library) != 1 || library[0] != kept {
-		t.Fatalf("surveil choices = %d, graveyard has binned card = %v, library = %v; want one card in graveyard and the other on top",
-			len(surveilLog.Choices), g.Players[game.Player1].Graveyard.Contains(binned), library)
+	if choices.next != 2 || !slices.Equal(library, []id.ID{second, first}) {
+		t.Fatalf("surveil choices = %d, library = %v; want both cards kept in reversed order",
+			choices.next, library)
 	}
 
 	triggeringSpell := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{

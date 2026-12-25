@@ -14,6 +14,10 @@ import (
 // The card must still be in its library. The shared mover applies replacements
 // and records the actual arrival for the next commander SBA checkpoint.
 func putLibraryCardIntoGraveyard(g *game.Game, playerID game.PlayerID, cardID, simultaneousID id.ID) (zone.Type, bool) {
+	return moveLibraryCardToGraveyard(g, playerID, cardID, simultaneousID, zoneMoveOptions{})
+}
+
+func moveLibraryCardToGraveyard(g *game.Game, playerID game.PlayerID, cardID, simultaneousID id.ID, options zoneMoveOptions) (zone.Type, bool) {
 	return moveCardBetweenZonesWithEvent(g, game.Event{
 		Kind:           game.EventZoneChanged,
 		Controller:     playerID,
@@ -23,7 +27,7 @@ func putLibraryCardIntoGraveyard(g *game.Game, playerID game.PlayerID, cardID, s
 		ToZone:         zone.Graveyard,
 		Amount:         1,
 		SimultaneousID: simultaneousID,
-	}, zoneMoveOptions{})
+	}, options)
 }
 
 func millCards(g *game.Game, playerID game.PlayerID, amount int) []id.ID {
@@ -363,17 +367,20 @@ func (e *Engine) surveilCards(g *game.Game, agents [game.NumPlayers]PlayerAgent,
 	if !ok || amount <= 0 {
 		return
 	}
-	// TODO: replace sequential prompts with one partition+ordering choice.
-	for _, cardID := range peekLibrary(player, amount) {
+	cards := peekLibrary(player, amount)
+	switch len(cards) {
+	case 0:
+	case 1:
+		cardID := cards[0]
 		request := libraryChoiceRequest(game.ChoiceSurveil, playerID, "Surveil: choose where to put card.", []string{"top", "graveyard"})
 		request.Subject = cardChoiceInfo(g, cardID)
-		// Only the surveilling player looks at the card (CR 701.25a); a card
-		// kept on top stays hidden, so the public log omits its identity.
 		request.Private = true
 		selected := e.chooseChoice(g, agents, request, log)
 		if len(selected) == 1 && selected[0] == 1 {
 			putLibraryCardIntoGraveyard(g, playerID, cardID, 0)
 		}
+	default:
+		e.surveilMultipleCards(g, agents, log, playerID, cards)
 	}
 	emitEvent(g, game.Event{
 		Kind:                       game.EventSurveil,
@@ -382,6 +389,88 @@ func (e *Engine) surveilCards(g *game.Game, agents [game.NumPlayers]PlayerAgent,
 		Amount:                     amount,
 		PlayerEventOrdinalThisTurn: nextPlayerEventOrdinalThisTurn(g, game.EventSurveil, playerID),
 	})
+}
+
+func (e *Engine) surveilMultipleCards(g *game.Game, agents [game.NumPlayers]PlayerAgent, log *TurnLog, playerID game.PlayerID, cards []id.ID) {
+	// Even unlabeled indices could correlate previously known library
+	// positions with public arrivals or reveal where a known card was kept.
+	// Seat replay records the answers; the public log does not.
+	selected := e.chooseUnloggedChoice(g, agents, game.ChoiceRequest{
+		Kind: game.ChoiceSurveil, Player: playerID, Private: true,
+		Prompt:  "Surveil: choose cards to put into your graveyard.",
+		Options: surveilCardOptions(g, cards), MaxChoices: len(cards),
+	}, log)
+	bin := make([]bool, len(cards))
+	for _, choice := range selected {
+		bin[choice] = true
+	}
+	var kept, toGraveyard []id.ID
+	for i, cardID := range cards {
+		if bin[i] {
+			toGraveyard = append(toGraveyard, cardID)
+		} else {
+			kept = append(kept, cardID)
+		}
+	}
+	if len(kept) > 1 {
+		request := orderChoiceRequest(playerID, "Order the cards on top of your library (first nearest the top).", surveilCardOptions(g, kept))
+		request.Private = true
+		order := e.chooseUnloggedChoice(g, agents, request, log)
+		top := make([]id.ID, len(kept))
+		for i, choice := range order {
+			top[i] = kept[choice]
+		}
+		kept = top
+	}
+
+	switch len(toGraveyard) {
+	case 0:
+	case 1:
+		moveLibraryCardToGraveyard(g, playerID, toGraveyard[0], 0, zoneMoveOptions{unloggedReplacementChoices: true})
+	default:
+		e.putSurveilledCardsIntoGraveyard(g, agents, log, toGraveyard)
+	}
+
+	// Preserve these positions even when a replacement shuffles the library
+	// (CR 701.24g). This is not a zone change or reveal.
+	reorderLibraryTop(g.Players[playerID], kept)
+}
+
+func (e *Engine) putSurveilledCardsIntoGraveyard(g *game.Game, agents [game.NumPlayers]PlayerAgent, log *TurnLog, cards []id.ID) {
+	// A simultaneous batch has no public source order. Use stable card IDs,
+	// which do not encode the shuffled positions, for replacement requests,
+	// default placement, replacement reveals and zone-change events. The
+	// owner can still choose the actual graveyard arrivals' order (CR 404.3).
+	slices.Sort(cards)
+	moves := make([]simultaneousCardMove, 0, len(cards))
+	for _, cardID := range cards {
+		if card, ok := g.GetCardInstance(cardID); ok {
+			moves = append(moves, simultaneousCardMove{
+				card:     game.ZoneCardSnapshot{CardID: card.ID, ZoneVersion: card.ZoneVersion},
+				fromZone: zone.Library, eventAmount: 1,
+			})
+		}
+	}
+	moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, g.IDGen.Next(), simultaneousCardMoveOptions{
+		unloggedReplacementChoices: true,
+		graveyardOrder: func(owner game.PlayerID, arrivals []id.ID) []int {
+			request := orderChoiceRequest(owner, "Order the cards entering your graveyard (first nearest the top).", surveilCardOptions(g, arrivals))
+			// The order in which these cards were in the library was private.
+			request.Private = true
+			for i := len(arrivals) - 1; i >= 0; i-- {
+				request.DefaultSelection = append(request.DefaultSelection, i)
+			}
+			return e.chooseUnloggedChoice(g, agents, request, log)
+		},
+	})
+}
+
+func surveilCardOptions(g *game.Game, cards []id.ID) []game.ChoiceOption {
+	options := make([]game.ChoiceOption, len(cards))
+	for i, cardID := range cards {
+		options[i] = game.ChoiceOption{Index: i, Label: cardChoiceLabel(g, cardID), Card: cardChoiceInfo(g, cardID)}
+	}
+	return options
 }
 
 // digFilter carries the optional typed parameters of a Dig: an optional
