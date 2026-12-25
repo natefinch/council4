@@ -178,6 +178,11 @@ Policy 1.32.1 optimizes for **distinct newly verified Commander cards landed per
 
 The coordinator rebuilds the reviewed plan from the current queue, checking the selected keys, operations, exceptions and rationale. Unknown, duplicate, stale, already-waiting and oversized choices (`selectionBatchLimit`, 4) are rejected. Family size is a search hint, not permission for Engine work or evidence that any card is complete.
 
+Since policy 1.40.0 one selection plans up to `plannedBatches` (3) batches on
+different operations. Later units use the planned batches without another
+selection call, as long as their cards are all still free and untried. Ready
+Engine work and returning cards still go first.
+
 Since policy 1.36.1, the selector returns member keys when the primary or
 secondary list offers candidates. If it also echoes names, they must match
 the keys exactly and in order; they never add cards or consume extra batch
@@ -190,7 +195,9 @@ breaking ties:
 
 - **none**: existing operations appear to cover it. The family is authored together.
 - **extension**: one mechanism needs a small addition. One card is tried alone, so
-  finding the blocker costs one card's work.
+  finding the blocker costs one card's work. Since policy 1.40.0 a family smaller
+  than `engineMinReach` is set aside instead, because its Engine fix would only
+  be postponed.
 - **new**: it needs a new mechanism. The whole family is set aside for the run,
   until an Engine change lands, and the next candidates are compared
   (`triageRounds`, 3).
@@ -257,6 +264,41 @@ re-established. `maxTasks` must cover every resumed unit; any remaining units
 select work normally. This explicit recovery does not resume or modify the
 old run, or bypass its workflow-revision guard.
 
+### Gap checks
+
+Card authors sometimes report a missing rule when a shared declaration already
+covers it. Since policy 1.40.0 the card review model tries to disprove every
+gap a card author reports, before the gap can hold a card back or fund Engine
+work. A gap is disproved only by a probe it ran successfully. The author then
+gets one more try with that route, in the same unit, and the coordinator records
+the route on the issue once the card no longer needs it. Stages are named
+`gap_check` and `gap_retry`; a unit lists `disprovedGaps` in its result.
+
+A card waiting on an issue that has since closed returns to ordinary selection,
+at most once per run.
+
+### Engine groups
+
+A group fixes one shared cause behind several gaps in one Engine unit, instead
+of adding a special case per card. To make one, open an issue labeled
+`Engine Group` with:
+
+- the shared cause, and the general operation to build;
+- a line `Covers: #1, #2` listing the issues it replaces (an issue belongs to
+  the lowest-numbered group naming it);
+- a `## Done when` list, with a real card for each behavior. The reviewer checks
+  each item. Behavior no card needs doesn't belong in the group.
+
+Open groups run in issue order, after defects and before single gaps, and are
+never postponed for low reach. Cards waiting on any covered issue count as
+waiting on the group and return together after it lands. Landing closes the
+covered issues, except any the unit reports as unfinished. Keep groups small
+enough to review in one PR, and split a larger area into several.
+
+To check that a group is general, hold back a few cards that need it, leave them
+out of the issue, and see whether they can be authored afterwards with no more
+Engine work.
+
 ### Backlog triage
 
 The separate `council4-engine-triage` workflow ranks the open
@@ -281,6 +323,11 @@ ordinary gaps. Apply refuses unverified output. Issues labeled `Parked` or
 4. Record queue blockers in a PR:
    `go run ./cmd/cardqueue -operation record-blockers -owner <you> -plan .cardwork/triage/<run>/blockers-plan.json`.
    These associations inform backlog planning; they are not demonstrated Engine work orders.
+5. When an issue is finished or turns out to be wrong, return its guessed cards to
+   ordinary selection with
+   `go run ./cmd/cardqueue -operation release-blockers -issues 2261,2185 -corpus <pinned corpus>`.
+   It releases only triage guesses, never a blocker someone demonstrated by play.
+   Landing an Engine unit does this for its own issue and the issues it covers.
 
 Reviews land changes that are strictly better than their base. A finding blocks
 only if it is a regression (works on the base, breaks now), an acceptance

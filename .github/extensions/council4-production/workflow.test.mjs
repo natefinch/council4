@@ -10,8 +10,8 @@ import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.m
 import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } from "./routing.mjs";
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
-import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, selectionReach, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
+import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, selectionReach, probeChoice, probeTask } from "./selection.mjs";
+import { askReviewer, recheckGaps, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -413,7 +413,8 @@ test("An invalid selector answer is a unit problem, not a thrown run error", () 
   assert.equal(selectionProblem({ taskType: "none" }), null);
   assert.equal(selectionProblem({ taskType: "engine", id: "gap-3742", title: "t", instructions: "i" }), "No valid card selection returned");
   assert.throws(() => checkSelection({ taskType: "card", title: "t" }), /Incomplete selection/);
-  assert.equal(selectionProblem({ taskType: "card", title: "t", keys: ["m1"] }), null);
+  assert.equal(selectionProblem({ taskType: "card", batches: [{ title: "t", keys: ["m1"] }] }), null);
+  assert.equal(selectionProblem({ taskType: "card", batches: [] }), "Incomplete selection");
 });
 
 test("Actual usage receipts deduplicate, survive reload, exclude unrelated agents and preserve model attribution", async t => {
@@ -945,6 +946,65 @@ test("Landed Engine issues and fully finished split parents are closed", async (
   assert.equal(calls.filter(c => c.startsWith("issue close")).length, 0);
   assert.deepEqual((await closeLandedIssue("/repo", 3404, [{ id: "#3417" }], { url: "pr/1" }, undefined, gh)).closed, [3404, 3355]);
   assert.match(calls.find(c => c.startsWith("issue close 3404")), /Remaining work is tracked in #3417/);
+});
+
+test("Landing a group closes the issues it covers, except one it left unfinished", async () => {
+  const states = { 50: "OPEN", 41: "OPEN", 42: "CLOSED", 43: "OPEN" };
+  const gh = async args => {
+    if (args[1] === "view") return JSON.stringify({ state: states[args[2]] });
+    if (args[1] === "close") { states[args[2]] = "CLOSED"; return ""; }
+    throw new Error("404");
+  };
+  const { closed } = await closeLandedIssue("/repo", 50, [{ id: "#43", description: "other mechanism" }], { url: "u" }, undefined, gh, [41, 42, 43]);
+  assert.deepEqual(closed, [50, 41]);
+  assert.equal(states[43], "OPEN");
+});
+
+test("A group funds one Engine unit for every covered gap and returns their cards together", () => {
+  const groups = engineGroups([{ number: 51, state: "OPEN", body: "Covers: #42, #9" },
+    { number: 50, state: "OPEN", body: "Shared cause.\n\nCovers: #41, #42\n" }]);
+  assert.deepEqual(groups.map(g => [g.issue, g.covers]), [[50, [41, 42]], [51, [9]]]);
+  const records = [["a", 41], ["b", 42], ["c", 77]].map(([id, blocker]) => ({ oracle_id: id, name: id, revision: "r", status: "blocked", blocker }));
+  const unit = { status: "blocked", worktree: "/w", task: { taskType: "card", id: "cards", reach: { a: 1, b: 1, c: 1 } },
+    claim: { cards: records.map(r => ({ oracleId: r.oracle_id, revision: r.revision, name: r.name })) },
+    result: { blockedCards: records.map(r => ({ oracleId: r.oracle_id, gap: r.blocker, reason: "missing", evidence: `probe ${r.name}` })) } };
+  const issues = { 50: open(50), 51: open(51), 77: open(77) };
+  const gaps = knownGaps({ records, units: [unit], groups });
+  assert.deepEqual(gaps.map(g => [g.issue, g.cards.map(c => c.oracleId)]), [[50, ["a", "b"]], [51, []], [77, ["c"]]]);
+  const choice = chooseWork({ next: {}, units: [unit], gaps, issues, records, minReach: 5 });
+  assert.equal(choice.gap.issue, 50, "a group is chosen work, not postponed for low reach");
+  const fix = { status: "landed", task: gapTask(choice), worktree: "/fix", landing: { commit: "new" }, result: { summary: "shared", evidence: ["PASS"] } };
+  assert.deepEqual(fix.task.covers, [41, 42]);
+  // Its cards come back in one batch, and each clears its own recorded blocker.
+  const back = chooseWork({ next: {}, units: [unit, fix], gaps, issues, records });
+  assert.deepEqual(back.cards.map(c => c.oracleId), ["a", "b"]);
+  const task = followupTask(back, { corpus_sha256: "pin", records }, "resume");
+  assert.equal(task.memberPrerequisites.a[41].runtime_revision, "new");
+  assert.equal(task.memberPrerequisites.b[42].runtime_revision, "new");
+  // A closed group adds no work, and one with no waiting cards is built once.
+  const closed = knownGaps({ records: [], groups: [{ ...groups[1], state: "CLOSED" }] });
+  assert.deepEqual(closed, []);
+  const later = { issues: { ...issues, 50: { ...open(50), state: "CLOSED" } }, gaps, records, next: {} };
+  const empty = chooseWork({ ...later, units: [] });
+  assert.equal(empty.gap.issue, 51);
+  assert.notEqual(chooseWork({ ...later, units: [{ status: "blocked", task: gapTask(empty) }] }).gap?.issue, 51);
+});
+
+test("A reported gap is checked first, and a disproved one goes back to the author", async () => {
+  const card = (oracleId, gap) => ({ oracleId, gap, reason: "missing", evidence: "probe" });
+  const answer = { status: "blocked", blockedCards: [card("a", 41), card("b", 42)] };
+  const row = (oracleId, supported = true) => ({ oracleId, supported, route: supported ? "Condition" : "", evidence: "PASS" });
+  const never = async () => assert.fail("nothing was disproved");
+  for (const cards of [[row("a", false)], [row("unknown")], [{ ...row("a"), evidence: " " }]]) {
+    assert.equal(await recheckGaps({ answer, check: async () => ({ cards }), retry: never }), answer);
+  }
+  assert.equal(await recheckGaps({ answer, check: async () => null, retry: never }), answer);
+  const finished = { status: "complete", blockedCards: [card("b", 42)] };
+  const fixed = await recheckGaps({ answer, check: async () => ({ cards: [row("a"), row("b", false)] }), retry: async () => finished });
+  assert.deepEqual(fixed.blockedCards, finished.blockedCards);
+  assert.deepEqual(fixed.disprovedGaps, [{ oracleId: "a", gap: 41, route: "Condition", evidence: "PASS" }]);
+  // A lost retry keeps the author's own result.
+  assert.equal((await recheckGaps({ answer, check: async () => ({ cards: [row("a")] }), retry: async () => null })).status, "blocked");
 });
 
 test("A remainder naming the split parent keeps the parent open", async () => {
@@ -2056,13 +2116,14 @@ test("Each production stage runs as an agent limited to its job", async () => {
     assert.doesNotMatch(definition, /disable-model-invocation/);
     return [name, /^tools: \[(.+)\]$/m.exec(definition)[1].split(", ")];
   })));
-  for (const phase of ["selection", "split", "review", "re_review", "ci_review", "integration_review", "resume_proof"]) {
+  for (const phase of ["selection", "split", "review", "re_review", "ci_review", "integration_review", "resume_proof", "gap_check"]) {
     assert.ok(!tools[stageAgent(phase)].some(tool => ["edit", "create"].includes(tool)), phase);
   }
   assert.ok(!tools["council4-selector"].includes("create_issue"));
   for (const phase of ["implementation", "probe", "validation_fix", "review_fix", "ci_fix", "integration_fix"]) {
     assert.ok(tools[stageAgent(phase)].includes("edit"), phase);
   }
+  assert.ok(tools[stageAgent("gap_retry")].includes("edit"));
   const loaded = productionAgents.map(name => ({ name, tools: tools[name] }));
   assert.doesNotThrow(() => checkAgents(loaded));
   assert.throws(() => checkAgents(loaded.slice(1)), /not loaded/);
@@ -2367,8 +2428,25 @@ test("A declined batch becomes the cheapest card to try, and new mechanics are s
   const vague = rankOffers(offers, { assessments: [row("c1", "none", []), row("c2", "new"), row("c9", "none")] });
   assert.equal(vague.cheap, null);
   assert.deepEqual(vague.costly.map(r => r.candidate.key), ["c1", "c2"]);
+  // An extension too small to fund is not tried while other work is left.
+  const small = rankOffers(offers, { assessments: [row("c1", "extension"), row("c2", "none")] }, 5);
+  assert.equal(small.cheap.candidate.key, "c2");
+  assert.deepEqual(small.costly.map(r => r.candidate.key), ["c1"]);
   assert.equal(rankOffers(offers, null).assessed, 0);
   assert.deepEqual(selectionReach(candidateView, ["b", "d", "unknown"]), { b: 2, d: 1 });
+});
+
+test("A planned batch runs once, and only while all its cards are free", () => {
+  const { records } = candidateQueue;
+  const batch = (...ids) => ({ plan: { records: records.filter(r => ids.includes(r.oracle_id)) } });
+  const planned = [batch("a", "b"), batch("d")];
+  const pick = extra => nextPlanned({ planned, records, ...extra });
+  assert.equal(pick(), planned[0]);
+  assert.equal(pick({ units: [{ status: "validation_failed", claim: { cards: [{ oracleId: "b" }] } }] }), planned[1]);
+  assert.equal(pick({ waiting: new Set(["a"]) }), planned[1]);
+  assert.equal(pick({ records: records.map(r => r.oracle_id === "a" ? { ...r, status: "implemented-verified" } : r) }), planned[1]);
+  assert.equal(nextPlanned({ planned: [batch("t")], records }), null);
+  assert.equal(nextPlanned({ records }), null);
 });
 
 test("A blocker finished by a later Engine unit no longer steers the selector away", () => {

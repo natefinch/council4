@@ -162,6 +162,33 @@ func TestRecordBlockersMarksUnbatchedCardsAndSchedulesTheGap(t *testing.T) {
 	}
 }
 
+func TestReleaseBlockersReturnsOnlyTriageGuessesForTheNamedIssues(t *testing.T) {
+	for name, scenario := range map[string]struct {
+		reason string
+		issues []int
+		status string
+	}{
+		"guess on a finished issue": {"Backlog triage: needs #4100", []int{7, 4100}, "unclaimed"},
+		"guess on another issue":    {"Backlog triage: needs #4100", []int{7}, "blocked"},
+		"demonstrated by play":      {"observed: no combined search", []int{4100}, "blocked"},
+	} {
+		q, plan, corpus, inventory := continuationFixture(t)
+		blocked := plan.Records[0]
+		blocked.Blocker, blocked.Reason = 4100, scenario.reason
+		if err := continueQueue(&q, "record-blockers", "", "writer", reviewedPlan{CorpusSHA256: q.CorpusSHA256, Records: []reviewedRecord{blocked}}); err != nil {
+			t.Fatal(err)
+		}
+		releaseTriageBlockers(&q, scenario.issues, corpus)
+		if err := validate(q, corpus, inventory); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		r := q.Records[slices.IndexFunc(q.Records, func(r record) bool { return r.OracleID == blocked.OracleID })]
+		if r.Status != scenario.status || (r.Status == "unclaimed") != (r.Blocker == 0 && r.Reason == "") {
+			t.Fatalf("%s: got %+v", name, r)
+		}
+	}
+}
+
 func TestBatchWithoutPrerequisitesIsReadyOnExistingOperations(t *testing.T) {
 	q, plan, corpus, inventory := continuationFixture(t)
 	plan.Batches[0].Prerequisites = nil

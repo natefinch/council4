@@ -61,116 +61,6 @@
    ]
   },
   {
-   "issue": 3544,
-   "reason": "Backlog triage: needs #3544 (Engine: connive and cleanup hand-size discard choices reveal undiscarded hand cards in the game log)",
-   "oracle_ids": [
-    "005c181a-05db-4c15-9893-65103cca338e",
-    "0fe6c042-1182-4392-8938-fee36149d74f",
-    "170ee399-d3cd-40ef-a340-193c0f0f6002",
-    "182baad0-ec6e-4e93-9dfc-7c80b37005de",
-    "1f2fb1dd-82e4-45fa-b2a9-7df7b8a4d533",
-    "286be139-1ddf-4b04-86b2-cf17a06c262a",
-    "2f15abe7-54aa-40ed-a15d-5b827f1c3923",
-    "436501ca-0998-43fc-975f-87c2d34caab3",
-    "49da6a78-f3b2-4691-975c-efbb644311f3",
-    "5278728e-9203-4d18-97a5-1c4f751a5acf",
-    "584f9c45-9737-47bb-8ba4-a7cd9b0b2c1f",
-    "58ce3c79-8903-41be-8494-56d7953074ad",
-    "5b7bbc76-22cc-482e-8d65-34cff34c93c8",
-    "60ead8a5-11fb-4eeb-99bf-0caaf1de1731",
-    "69ddca4b-5cc0-45f3-b2e6-a047c8d601be",
-    "7324d8c0-3a30-452b-b05d-ec7b6a98666c",
-    "aa5b06a4-90c3-45e7-ab83-cb5c96ded21d",
-    "b0672aa3-3207-4ff8-af8f-bdabacbb4d04",
-    "b0870f91-c544-446a-8f7b-a8d03fdb0a2a",
-    "b2f43df5-ec64-4375-b67f-b198732ab0b1",
-    "b43350a8-fc4d-41ed-becd-f0277512bb5f",
-    "b5b0e85f-6651-4667-829c-2253ff8b130d",
-    "bec686dd-a9ea-4db5-bc20-8e40420b9a9b",
-    "c4660b3c-a234-4a3e-83e7-e2fa9d556685",
-    "c91e64d4-e687-4ccd-a56e-796cff6e052c",
-    "cb660c6d-dc8b-4779-8613-6acf19418baa",
-    "cd2888aa-71f3-47ee-ba33-7bb95d5bc836",
-    "eaca2576-020b-4af4-b348-6d1b56116c41",
-    "fe7cc414-42d0-4dad-8516-7a0be0860a67"
-   ]
-  },
-  {
-   "issue": 3420,
-   "reason": "Backlog triage: needs #3420 (Engine: count simultaneous assigned damage when calculating trample excess)",
-   "oracle_ids": [
-    "0068a341-92a5-470e-a565-9ace69eb04a8",
-    "01635d21-aeda-4754-9d94-68fcd0cd6556",
-    "01add64a-205d-4c0e-a393-89e7a1a0ea44",
-    "01e311d2-8fe6-4e64-9575-3ef266985f0b",
-    "03a4b997-4738-41a9-933f-e1f765e3a75a",
-    "04260930-ff38-4b35-9ec4-e89196a4f2c7",
-    "04559759-1afd-4785-badc-c3416041f016",
-    "045bf1fd-f375-47a0-9983-7e2ebfed7854",
-    "04dc245b-011f-4207-ab5c-1528037200f5",
-    "0501af1f-c67c-4cb1-aced-4be426c83316",
-    "05e910aa-cf84-468c-8a48-256588cbbf08",
-    "06607cba-76ba-4145-a5b5-24d3428142ac",
-    "0695af85-7405-4512-bb97-42517a532ada",
-    "0718ea67-ced3-46bc-9164-8841e6bd73ae",
-    "07db0374-3297-49c3-886d-a6bb42f7bb18",
-    "07e15387-f346-4fa0-b556-d1c52d4acc07",
-    "086a911f-9ed4-4260-ae46-58c9333b95f5",
-    "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
-    "09619943-6aec-4080-ace5-a0c6ebb23f1c",
-    "3989308a-4c0f-493a-b38f-cb4f5019dfe7",
-    "43230d70-4d60-4ceb-bb45-fbc043280652",
-    "6e1aa07a-5d9b-4daf-8dc4-c1717360855f",
-    "6f571092-7244-4223-aa14-f5133cc000d8",
-    "9110339d-72ba-4132-801f-cd2fd738b71d",
-    "b6c0ee14-2028-4e8b-9acd-ff78821bca9b",
-    "fe01c96b-eb78-4477-bec2-944b2a28c778",
-    "fffcb71f-e802-436e-917d-eaa6607ab74f"
-   ]
-  },
-  {
-   "issue": 3367,
-   "reason": "Backlog triage: needs #3367 (Card Support: competing Opposition Agents — controlled owner should choose which Agent's exile applies to each find)",
-   "oracle_ids": [
-    "006bbd8b-2007-419d-8b84-9ff73f2f95b7",
-    "020c26ba-ed46-47c3-925c-b9f32500f503",
-    "0259f063-3e3f-4e07-9066-f748d4819829",
-    "02d0b0fd-ff73-4e26-be44-d85c743d51e4",
-    "049d8b06-db90-4b9c-8195-d987b3ef1005",
-    "04e2afbe-0c08-42bc-93e6-662066a958bf",
-    "0635ab65-fc1a-4e43-9e11-3a1ad3093830",
-    "06425cb9-d157-4155-a727-78656df12458",
-    "0678beaf-564c-4e98-b45f-a544925683a1",
-    "07b6326a-b73d-422b-bcb5-c508aa3fc558",
-    "09027657-bc9a-4702-88c1-e5b3534ad188",
-    "09f99b5a-66cf-4178-ae64-29f2004fe899",
-    "0c1d5e6b-f6b6-4dc6-9bc1-3cc00b78da36",
-    "0c7019a7-3cca-481a-9af0-abedb89c15ad",
-    "0c9ec9a1-738a-4f69-b367-5dbf3d046bf1",
-    "0e5b40dc-debf-48a1-8398-5ea00b5a5166",
-    "0eecdfb3-3b05-4051-a660-060ff6df80ef",
-    "0f07d3d0-1f79-4d50-ab3e-f9dc5ef59482",
-    "0f786c99-d245-4b11-bcce-6e13fb1255cc",
-    "0fa5803b-3604-46c7-9774-bf70e4a2b925",
-    "0fdfe986-0216-468b-aac8-bbcf588fd894",
-    "10180e2f-90c5-4d41-ba44-16b14948f923",
-    "1198ec53-9050-417d-812f-692e1378d346",
-    "11a46cb6-ab01-4630-9541-782db2ef3b91",
-    "1206b672-e075-45ba-97d4-7c3012be062d",
-    "12684e95-2652-4c3c-b2c7-021b62344d77",
-    "12c78cc4-7fbe-4639-bef7-bf959a0d6d68",
-    "12c98c1e-7e02-473d-b494-ad8a0731fe82",
-    "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
-    "1f076303-d160-4e02-aa1e-9ed6040c3735",
-    "64219e17-1302-4a43-85d2-8a6214448890",
-    "8a280ba8-6b7b-46dd-9c2b-6d0027cfff30",
-    "b2c53124-e422-4786-8135-67c350d71a36",
-    "c95309e9-5c2f-4518-b2fd-825d3d0a4ae0",
-    "d00a089b-7d0d-4b89-902b-7b914e892178",
-    "e6ad1be9-f13d-4590-b3db-e2d0fff46f03"
-   ]
-  },
-  {
    "issue": 2257,
    "reason": "Backlog triage: needs #2257 (Card Support: kicked/conditional damage to a SECOND target (\"it also deals N damage to another target\"))",
    "oracle_ids": [
@@ -179,44 +69,6 @@
     "329f6434-8f1b-4a10-8feb-2a9dc5f2712b",
     "a41760a2-d359-4581-b8d3-c1b572ac15c2",
     "f5af6d60-decd-4e04-8841-da2d3000a405"
-   ]
-  },
-  {
-   "issue": 3562,
-   "reason": "Backlog triage: needs #3562 (Engine: hide newly exposed library top until casting finishes)",
-   "oracle_ids": [
-    "0077740a-528b-4ee3-b331-fac321b95302",
-    "021d654e-b731-40d0-a18e-eaff43f9fdb9",
-    "032fdd08-2ea7-442e-8162-0a8e5a585253",
-    "04238d49-941e-4298-8ef6-8e8e723f4034",
-    "044ea111-ce87-49ab-98f7-ae8447f48ac5",
-    "07c7e4d4-6452-437b-9f17-b0ec1fd9f702",
-    "0a1dc797-7531-4494-afe6-add6ac3f74c0",
-    "0efe1357-bfbb-42c0-9cc9-6a919d686c66",
-    "12d91743-1ccb-4f2b-b2a9-1c2b34f7c8eb",
-    "1392cfbc-ea8a-4eb3-8680-ddd12a3bbb6d",
-    "150cefd2-061d-43b2-8470-c17be0144021",
-    "157813c8-af83-41b5-9ffb-4abd167c1bfc",
-    "1726f9cd-6f18-4509-b95b-bca82ba795a4",
-    "1779af8e-38fc-4043-b5fa-ee16a7ea840c",
-    "18994c4c-9b5d-4b58-a5c3-646fbc92f9c7",
-    "18aee20d-ab73-4fdb-a65c-101beae5fcf5",
-    "18ba355d-a25f-4a5d-b734-11739b0b86af",
-    "18d4c57b-e2bf-47a0-8823-c4a79498a7ff",
-    "1aae80a5-079c-48f3-aad1-563931e1a031",
-    "1abe8246-d2f9-407b-8c16-83da0a6b7de3",
-    "1aff8653-12c5-4549-915f-ac2fd6dfd43b",
-    "1e6f2997-a84b-4302-9d8b-ca4928961d24",
-    "1e8ff8b3-5b7f-47f2-9321-7a3b6f6e88aa",
-    "1fb3b5a3-ca4b-4cbf-ab58-71c960f3efd0",
-    "2015f455-988e-444c-93df-23fab179ef87",
-    "21695c70-f746-4d77-b6d3-e2713a5c929e",
-    "22a33139-a730-4792-9dd5-2c0f99f96855",
-    "285046f6-b3c4-4eb7-8712-9dffebabc762",
-    "29439669-c9be-46f3-a62f-16de51fefe88",
-    "2ad60059-7a29-40a8-b595-3932f1222d33",
-    "2b87bcac-ec64-4012-9e75-f459d3640eb3",
-    "2c75623c-59f4-4449-ab43-9d1225185ad9"
    ]
   },
   {
@@ -264,272 +116,6 @@
     "d5bd40fc-6138-4752-b3ff-b1e5fa269214",
     "d9717522-358b-41ac-9183-8a6b3981f921",
     "f545870d-b628-4acb-88c7-37c2d72a5a85"
-   ]
-  },
-  {
-   "issue": 1555,
-   "reason": "Backlog triage: needs #1555 (Card Support: token-with-abilities creation (Mutable Explorer))",
-   "oracle_ids": [
-    "0089acfe-da66-4dd7-b1e5-4d7407f58257",
-    "011558f3-3c23-430e-a08b-8f91238e7971",
-    "01160cb5-6d83-4317-9522-74083b3a83bb",
-    "0171861e-98d5-4e58-834f-899d8ad7acea",
-    "021b4745-4a15-462c-a6b0-2dee1dc9d196",
-    "04ddb495-e9b0-47bf-b892-c7ae7b87c10c",
-    "062ffa63-1985-4409-b3ad-d42407ee755a",
-    "0639bd82-084f-47d5-b158-05dfc29efa40",
-    "0642fb0d-73cb-4989-852c-3233fe36c3b4",
-    "06ccec61-27d2-4079-80b5-29ebd3a980ee",
-    "071f5b4b-6a1e-4dc3-9c08-b79713191811",
-    "07617648-6490-4719-acec-7705671f7e01",
-    "07a28621-e617-46b0-af3e-2efb03b5056a",
-    "08a0c661-5ed5-47a6-aa1d-3114bf5db3fb",
-    "08e8a63c-9fcc-48cf-a9af-15cbaeec943f",
-    "095dabda-4570-4764-8d62-4a29eb19d3e6",
-    "09ab1278-811f-4b97-bd34-7493d6e081e9",
-    "0a66ce8b-af99-411f-8ecb-52a5d2f6af3d",
-    "0a994401-d37c-4e30-9410-422e7ae5a715",
-    "0acc9372-58b4-43bf-ab82-1f95831c81d4",
-    "0b768f8f-2213-45b9-bced-8fb1bbb441c3",
-    "0d60c095-4c6c-4618-8ef3-508f3d454efa",
-    "0ec54683-a65c-461d-862e-585b6499d6a5",
-    "10721d62-dc68-43b4-bfa2-dcb8cf8ea980",
-    "1095fcd9-8127-4345-9052-fccb350296d3",
-    "11765eaf-87a1-48bd-90c1-7a5f21be5918",
-    "11e3f1d3-9d78-4c00-b965-e14407fd5210",
-    "1202725c-170b-42d7-9f82-a431a987f30e",
-    "13ee85c3-a16a-41ac-bbaa-c7549c700a03",
-    "15260fa6-6062-423a-a248-81292ea46178",
-    "17fd42f6-f388-4ffc-8fec-ca9ada2506ee",
-    "1ff00f5b-4bf9-4724-8bb5-6b9a9eb0ec7f",
-    "2160c837-342b-409f-a1db-0ec5ac023ccf",
-    "23bd166b-d766-4d03-8016-6708481d2195",
-    "242c39b4-5ef0-469a-a852-738f79d93bd6",
-    "2a4cde8f-38e0-439b-9928-95ab23317f70",
-    "34b36022-0d93-48cc-a2cc-90ca4d65dc31",
-    "3aa4c374-b146-4890-a8e1-717f214d9741",
-    "4052f710-6ba7-406f-8fb7-653a684a80e0",
-    "53f1bcff-55fb-4d38-b108-dcbed623f488",
-    "5675ac63-b69b-41b9-a7ed-4085a4e431b2",
-    "5a2dfff5-9dba-42f5-bcca-918c16f23807",
-    "68d3084b-0f4b-44a6-8954-6ebaf1db9269",
-    "68d61090-a97f-47e9-bc64-7e5c7f8acbf7",
-    "7c22e6ba-5570-460b-962e-b7c0fbb3f394",
-    "7fd8a508-335c-4d5a-9916-23bf26dfff38",
-    "837c5d0e-0a33-4f9d-ae25-68a687bdf640",
-    "86429128-235d-4c27-9529-7921d4315eba",
-    "db19a27a-ee22-4931-ae3c-0ce21f456ea6"
-   ]
-  },
-  {
-   "issue": 2095,
-   "reason": "Backlog triage: needs #2095 (Card Support: kind-specific mass counter removal (\"remove all \u003ckind\u003e counters from this/it\"))",
-   "oracle_ids": [
-    "008cb342-79f5-4df6-a6b7-0e9e22ed693f",
-    "062b4d84-5ba3-417b-b8e1-65afce7b05e3",
-    "12436f2f-eaed-4b46-8570-81316ce15962",
-    "1edee40f-d153-4d67-aee7-ef08e11e4a79",
-    "2fd61c9f-44d2-48d7-a271-8e4208407cca",
-    "3075dadd-240f-4455-9286-9f1d48f53a3f",
-    "33005c63-fe9f-4051-b781-eacf1ca5eec6",
-    "3d3fd8a2-78d4-4f52-8fcd-0c6fa93f0043",
-    "3d98a656-1737-486f-9b25-449b7c871d1f",
-    "5d02b0d9-cc53-4967-84bb-8b7f5c489b5c",
-    "655ae8e7-372b-4d8d-b33f-4aca46831abb",
-    "76f839b0-1d4c-4ad9-b44f-a8a13d6d109f",
-    "7cf29c48-ba07-4af3-b846-7f81046f4059",
-    "8f167e2f-7b89-4ae2-8332-7c978f71522e",
-    "935bcf49-ec8b-4ad6-b12d-77dc7cccf1d4",
-    "940909b2-f59e-4f87-a119-675efd60a5bc",
-    "b0a16783-31c2-4b2a-835d-774dc385f99a",
-    "b1393388-b8b3-4c54-a086-f5e6d9908972",
-    "b3998d9c-56b1-486c-818c-a6882e999d54",
-    "b69d2bd6-3e99-4c51-89af-0acedd48739e",
-    "ba3bfe0c-2bd6-469c-802c-440b7caf7fb5",
-    "bcb2f489-9d58-424d-96c1-a124a8d25a14",
-    "bdbf70da-af38-4827-9b8b-39f553ebd34a",
-    "cd5bc95d-4915-4c5a-9b57-2730adf69797",
-    "ce785306-eaf5-42b3-9840-884cd690ae0a",
-    "e03b553a-3d0d-453e-ad3e-f7d4b9fb2624",
-    "e600136a-8b4f-4725-a29e-021e0cfc7d0a",
-    "e6b20c30-88c2-4cb0-a5e4-46f1df924a7c",
-    "f2ecb354-8f79-4c39-989e-7aa37ec75154",
-    "f44ffa35-bd88-4996-8b20-46329565df9b",
-    "ffeb792a-6df0-46c1-badc-4deb857f7d48"
-   ]
-  },
-  {
-   "issue": 3347,
-   "reason": "Backlog triage: needs #3347 (Engine: observation views expose no delayed-trigger or triggered-ability details (text, bound permanent, pending triggers))",
-   "oracle_ids": [
-    "008d5896-6fc9-4aaa-8c6f-a44c2feb98bb",
-    "01076e04-3106-4968-8ef4-b26fc3786699",
-    "02b6900b-219f-4832-8f93-6ef27ee76c0c",
-    "03d2d7dd-54b6-469e-8b1c-c48db8cc0925",
-    "0636090b-49e0-45b4-a68d-48b1cdc0c54d",
-    "068699a9-dd5c-428b-96eb-fd085dda71e9",
-    "0d8730b5-f7ba-48b0-928d-d8b7685347d3",
-    "15d5b198-edbe-40f3-87e2-d72f7f0c58ab",
-    "1fb02bad-0d1f-437f-a269-f51cc19b280f",
-    "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
-    "2802fc92-49a0-43c8-bc10-24882eeee3f1",
-    "33b31fb0-71ce-408a-a256-2a5a3b085cb6",
-    "42a9aeac-5b9c-4675-8c96-7c8ce7e9098c",
-    "4f754f11-3b6d-4a4e-86d7-7495e475ef74",
-    "56edd306-8676-49c4-b3c3-5ff840536c3a",
-    "575a0dc2-206a-406a-90b3-72a92f2ea87a",
-    "70113003-be5e-406a-9aec-cb480468c36d",
-    "af7db15c-93af-4c7e-a028-42181d91a923",
-    "dba1d231-6b03-44ad-ab8c-be0c8fe1b6db"
-   ]
-  },
-  {
-   "issue": 3389,
-   "reason": "Backlog triage: needs #3389 (Engine: copied permanents retain original replacement abilities)",
-   "oracle_ids": [
-    "009a4073-5946-4131-928c-c5c373745344",
-    "026b7221-0caf-4c8b-8c1b-e7de836797b7",
-    "0a094c5f-cefb-4ba1-90c8-dd78ae8efe95",
-    "14221c18-7801-49c9-a2c8-53b8c5181d63",
-    "1916f120-4418-404a-aed5-b95ebf60d3a3",
-    "20ec130f-05b4-4fbf-a54f-5874ae7ef90f",
-    "23df9146-9fce-4769-b017-87aa36c79300",
-    "25443ea4-3177-4e29-a2b1-f3fee60b3205",
-    "25ba6f57-3d50-4c3e-ab55-284e91d684a6",
-    "2b8c2882-dbca-466a-a0af-dd1d65edfe7c",
-    "2c3c3bec-00f0-4de2-b929-73f1c9276ec4",
-    "327b89dd-2ec5-4498-9ddb-c097851e69a3",
-    "400c9fd8-c307-4b27-af6a-73e100717881",
-    "4372b729-dc3d-4469-8fc5-811cc787d653",
-    "48cf6b88-6bca-49d4-9951-36d98befa588",
-    "5bbcfb73-cccc-47b0-81ae-17eb7c33ff5e",
-    "5e719329-612e-4ad5-ac95-6eb5328738ab",
-    "677bd655-b240-4862-912c-29209fb295e1",
-    "68f34b1c-e06b-4859-b7c0-62148341e38c",
-    "693c071a-d6b5-4a96-8fe3-8c61fa9406bc",
-    "6a71deb3-6659-47ea-8687-136cf75fa381",
-    "6aea681e-88d2-48df-a717-3ce0bc95205b",
-    "6d39d218-254a-4886-907a-89df605d7ce4",
-    "727ef984-1643-4a09-8283-a665508e85dd",
-    "7e0062fb-aff8-4c41-96eb-1af656d8b195",
-    "7e93ea61-bc16-4d22-a5e5-e6ba0f7ae14f",
-    "7ecc506e-bed0-4ae2-9d2f-5143ef63f62c",
-    "81cb888c-c4d3-45a2-a03e-bfd91a2af2be",
-    "8d24e181-74c1-4913-a18a-59378ec7d9e7",
-    "9a8f6e5e-6cde-49df-861c-a26cb09c9b12",
-    "9be1d4b1-064d-4051-aafc-ca48def28e3b",
-    "9eaeb54b-73a8-43cc-b4d8-ed8b5eb19646",
-    "a200daec-983c-4ea6-ae98-1c963b50fbb1",
-    "a4f8012e-9880-45b0-9eba-d74c207d3242",
-    "a5a2d17d-5759-46fb-8e44-694bd3b72f5d",
-    "a70d8e3d-a62d-4c4c-890b-e502e48c4475",
-    "a7ac5d98-805e-4212-be94-333a0c0c44a7",
-    "a8c047fc-20a9-4c62-b8a6-9ead56d60ad0"
-   ]
-  },
-  {
-   "issue": 2347,
-   "reason": "Backlog triage: needs #2347 (cardgen: delayed-trigger surveil (Grim Javelineer))",
-   "oracle_ids": [
-    "00cfbea0-e862-468b-90d5-7478eb9847c0",
-    "03c47f1c-02a7-428c-a126-9e85325ebc71",
-    "04e3d36f-5dec-422c-a371-15e135fdface",
-    "1c7ca399-7d85-452b-97c0-5d7f6c0eeb12",
-    "202e45d6-8c7a-46db-85fb-634aa77b4097",
-    "27a4b633-5a62-4d8c-8cc6-44959c311de9",
-    "36b19ec0-d581-4213-bfae-1d7808a2f60d",
-    "43feb61f-5de0-41b6-b678-9785c476dc08",
-    "59642d6f-8a25-4f79-9e81-643eac775658",
-    "5b18d2fd-bc65-49a2-b812-c217f125571d",
-    "5b3326a5-18c5-4d45-90e1-f6d00ca2bced",
-    "65dcad6b-9a87-4313-bc71-682e1de262d0",
-    "66d57851-2844-4b9d-be78-e90fc620b750",
-    "6a555c10-4dc2-455d-87b4-c7fdbf3d29a6",
-    "8ee64f9d-54c4-4a75-a8ac-6bb0a060b960",
-    "bd31487e-e95a-4d90-8c85-742aa83c3e90",
-    "d6bf5e22-8d33-43a9-8824-435068e0a87a",
-    "e1905321-180b-41d2-b7ef-0974ab90f188",
-    "ff77074f-48ef-4c01-8ede-4e9be3e483f4"
-   ]
-  },
-  {
-   "issue": 3348,
-   "reason": "Backlog triage: needs #3348 (Engine: simultaneous exile-to-library disposal batch (linked cards and cascade/discover remainders))",
-   "oracle_ids": [
-    "00e8b4c9-3a79-4864-a730-c0081d397c5b",
-    "016718df-2eb5-499f-adea-18231c0375b3",
-    "0623c51a-e829-413f-a3a0-817c0902821e",
-    "0a69c3dd-52a3-4ef6-b53f-b0780e0dc5f8",
-    "0b65dc8d-a8bf-4fa1-a44e-6a3782d18c0f",
-    "0b95c115-6745-4ce1-896b-9021e93c161e",
-    "0efedec3-b57c-4395-ad72-19d79560c99f"
-   ]
-  },
-  {
-   "issue": 3601,
-   "reason": "Backlog triage: needs #3601 (Engine: animated summoning-sick basic lands can pay for spells)",
-   "oracle_ids": [
-    "01081f81-f588-43ab-8d47-13593aa19ce1",
-    "0380e99c-18f9-4472-8223-bb208e5f0963",
-    "0b331f27-0d78-4d22-b546-36c5dec37606",
-    "13d600e6-86b4-4813-8f34-75f23717f433",
-    "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
-    "2084a7f6-226b-4fb4-a30e-703f674d33b4",
-    "2146fa14-dc6a-4e13-bed0-dda235784ee6",
-    "237b8528-a199-45f4-8efc-96d67119f738",
-    "28fcf855-6372-4d6b-b3fd-76f85247f309",
-    "2b0afb89-0944-4861-b9c3-e909e2ac215e",
-    "2c6658c3-8c0e-46c9-8127-bc5b77eb0dab",
-    "2ce20f43-9357-448f-bb40-7315feb08433",
-    "301af2b2-e2f7-4220-a3f5-7702fb62664a",
-    "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
-    "3741206f-8ef5-4b8f-ae4c-df3ab0a17683",
-    "39d7569e-62b0-4f37-813a-0985632c66c9",
-    "41f53bb5-8a62-4e6b-b9c3-5aa530a036bc",
-    "4566fb92-448e-4b3f-9045-9d74323c35d1",
-    "468f9b8e-4423-4131-8611-d34b0aa3d96f",
-    "49d189dd-9ce7-434f-931b-7110cd5255e7",
-    "4a25fab1-cabb-44b9-8a69-01fc1fc46bd4",
-    "4b1c5278-76a9-4c96-b13a-0737aefb79d9",
-    "54dd35ee-6f89-460d-9370-72bc3fa6840a",
-    "5591efbc-1b2c-489a-b4f3-935c9b6bd71a",
-    "5c326102-005d-463c-b9f7-14b034b66baa",
-    "5e113f0f-4469-4276-82e1-0a804f3de444",
-    "65e4fbd1-4935-495e-9897-bad5a0cfd935",
-    "66b46257-b64c-4672-bf47-12bf0bcd6f8f",
-    "685a7f67-6809-4386-990f-c52d1846a584",
-    "6a381297-ebce-403c-b1dc-b7405fa6902c",
-    "70401db7-edbc-402f-98ef-be74bd316273",
-    "7488ce54-37c6-475c-b327-59f52f2b1424",
-    "7b4aa101-3c8a-44b3-9d87-91a4fe4fbae4",
-    "7c42123d-c8e2-4571-b07d-f782e9ad1f8b",
-    "7d5e734f-3efc-4124-b1d8-4fe3e9d3db28",
-    "dcbcbf42-4654-487a-acad-21f2606d229b"
-   ]
-  },
-  {
-   "issue": 2185,
-   "reason": "Backlog triage: needs #2185 (Card Support: conditional spell cost reduction gated on turn event-history (\"if you've drawn/gained this turn\", ~8 cards))",
-   "oracle_ids": [
-    "010ec11a-0484-486d-b7c0-de65593bf457",
-    "04633ecd-eac0-426a-83a5-8e88262fca30",
-    "179cc807-5150-4513-88b2-73cb05009b7d",
-    "25f5cca6-a414-46d9-82e3-ce2fa21b14ca",
-    "2edf106d-f504-430e-ad9c-50fc95b0ad9c",
-    "3bed0b60-5944-44bb-9ddd-c82f323e6d20",
-    "3cc64ce6-45e2-4dc3-9b28-d7206a131873",
-    "3f6101a5-3038-45b0-8302-b2e4127b9510",
-    "544acde0-850d-4c4f-8389-e22930d87345",
-    "5e8a2416-e311-41ac-a3cd-be1c2441d542",
-    "5ec4f81e-ede4-4d45-b768-16583f6f5b8d",
-    "695a84b5-96b0-4e48-b615-15624efab3b7",
-    "76e6c0e7-593a-4b4a-9eb6-a912f9c3f26f",
-    "91f7672c-3090-48f4-8586-0426341c3159",
-    "99a6d7fe-40a1-4f2f-a3f6-6777884d5d1a",
-    "bc1c9ca8-2f00-4761-bd85-1329287ae7ac",
-    "db070312-9a27-435f-8b23-e538441103ec",
-    "ea43fd04-e9fa-42fb-ba20-22dcc21c6c43",
-    "ef06e10c-553b-45b8-abf0-1d2e87c22128"
    ]
   },
   {
@@ -588,90 +174,6 @@
    ]
   },
   {
-   "issue": 3189,
-   "reason": "Backlog triage: needs #3189 (Card support: follow-up gaps from CR 607 linking and graveyard-selection consolidation (#2641, #2642))",
-   "oracle_ids": [
-    "01591d42-4ef8-471d-beda-d31186bba6a6",
-    "0285bd20-f49e-48f7-8c8c-960f9fbe4d34",
-    "08826de5-a2d7-4732-a5f7-f580507a7844",
-    "08dcda8e-704d-444e-a7ca-34586a7f42a7",
-    "0dc78b1e-581e-4f28-bf35-e2082553d6a9",
-    "0e26b429-0469-474a-818a-2d4696c38a05",
-    "0eb1d539-6301-46b0-903e-487eda34253f",
-    "10e286b0-7245-4c30-a7a9-6d4a9c49b0a7",
-    "15cef63b-903e-4f1b-a128-e59157e07c36",
-    "175c76c8-f36c-4948-aaa8-0208eac5f0d3",
-    "19f5a25a-97fc-41e6-bb26-7c35f4b4e37c",
-    "1b9a5170-39c0-4cbf-a041-f3c15f1359ae",
-    "2a114ff8-fa7d-41b8-b412-6232fbb68efc",
-    "2fbb6703-3517-4117-9ca4-45e90a6216ce",
-    "48060406-dd5a-4df5-84e9-3e797f0248cd",
-    "4d891515-39da-492e-ac19-1aa524245449",
-    "4ee401bf-dc86-41a9-84f9-57aa0a314d08",
-    "55eb3c21-6834-4c62-8ab9-54b901531fed",
-    "896fc91a-1f57-45e2-b135-37bc9c2c80a7",
-    "8a1e8435-16f2-475b-a8a9-7b9f0cf4594a",
-    "97cb993c-90ae-49ff-8ccb-b4fe317a43ef",
-    "a5b0f351-5536-41ec-aa09-1e5344a0effb",
-    "b047cd3f-9129-41cc-8b91-b0dc970f5068",
-    "bb7389fa-ab01-4ca2-bd18-03cf5b4cedf6",
-    "c0171343-9c0f-4001-8f4e-a5af9256c4d2",
-    "c1d54d0c-53fc-474c-ba89-2aa1be3bf27d",
-    "c6dc70de-4fa5-466b-af28-0ced885d4e12",
-    "d03fd358-ff3f-45ab-9601-07dbb535cb51",
-    "e12da2a1-e390-4487-b154-69e439cb7b05",
-    "e3559565-0512-4525-addb-bf27903bcd13",
-    "ebb88893-427f-496c-82a8-94d2bafb5e4c",
-    "eff736bc-d311-4bef-9c7e-de4ebe32e46f",
-    "f6ed46e2-08f9-4e89-aae3-e5dd7f30f007"
-   ]
-  },
-  {
-   "issue": 3360,
-   "reason": "Backlog triage: needs #3360 (Engine: only a plotted or foretold card's owner may cast it from exile through plot/foretell)",
-   "oracle_ids": [
-    "01766d9b-b2af-4a27-9e65-08c82e7d7637",
-    "02a45719-ee4a-49c4-96ec-a140cd6e1547",
-    "0507a9d2-cbad-4a7b-b888-fbd5ac1ed02f",
-    "09117016-5fd1-4590-9867-aad65d3097e3",
-    "0998768a-1632-4da1-8310-352582501c4b",
-    "0ec5a688-a884-410c-adee-ab784789d6e8",
-    "0ff7440b-b831-40a9-81c4-99d77bf93b8d",
-    "186bfdac-ce9c-476f-89b6-ef467487fca5",
-    "1eae48aa-f01d-4398-a68e-3b5af0542ab1",
-    "293c6f8f-9e6b-4267-a15d-1d5ce95fb5b4",
-    "31cc5d9d-9384-4a9b-ba7f-6a4edbcb7a35",
-    "334c284e-7bc3-4c18-9f8d-4d846f80008e",
-    "42820e09-f817-4485-a96a-ac2b0b798269",
-    "48b43d53-9a8a-47a2-8610-a54d276d7be7",
-    "491dc110-b459-412e-8a0b-45e5744ee8d1",
-    "494f8c29-7626-43ed-b0b8-fb9afd4cd5d3",
-    "495ebe60-f0e5-4f0f-9d99-b2c64c95dbf4",
-    "49e3c192-862f-483e-abd1-e22863ea88dd",
-    "4aa119f7-d411-4188-956e-547f7d14e789",
-    "4d720849-56cd-4b78-b9a7-7b9484702f0f",
-    "51e0a61d-69f0-475d-b40b-50d69252800d",
-    "58020778-554c-4af6-8484-0b90f64bc5d9",
-    "603e518c-8f12-432c-ae03-790db5be77bf",
-    "6a0a7b02-10e6-4dbf-8356-659095519480",
-    "6bdc4996-f7d9-4dc4-b70a-aa63f6816b1d",
-    "7089512e-f9b6-4d8e-bccc-29e6785cc041",
-    "764f6412-c4ff-4eec-9a9d-870661f97f8b",
-    "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0",
-    "7d22c7ed-2f45-42af-b999-b921f4f4db25",
-    "91740570-1a97-4513-8af9-b32c363daf15",
-    "9355db6e-d8eb-43be-9c1d-04f1806dc366",
-    "97489ef7-98c3-4700-bbe6-185215d41b25",
-    "99915b5a-5092-4900-8824-6de2aab1b2c1",
-    "9fda1239-97ca-41f0-8bfa-040484769396",
-    "a498ca5f-7743-47b7-a57a-471efa1a99e8",
-    "ab31b652-ddf2-480f-a955-e8b5c87728f9",
-    "bb9bb65e-504f-4edd-8d47-d0efa03e7d17",
-    "bbe41a21-f8ad-4e5c-88d8-2a41dfd32d13",
-    "bc0da02c-2b85-4ddc-9ce0-63934dd14164"
-   ]
-  },
-  {
    "issue": 1580,
    "reason": "Backlog triage: needs #1580 (Card Support: Room cross-door unlock special action + dual-door permanent state)",
    "oracle_ids": [
@@ -710,88 +212,6 @@
     "e7a1c21b-5966-4ce0-a925-0b3cb3c3db00",
     "ec86a45f-046c-4aab-9b82-422c6f39142e",
     "f6d8e6cb-0878-4f2c-9a89-ce84cb4f5bbc"
-   ]
-  },
-  {
-   "issue": 3618,
-   "reason": "Backlog triage: needs #3618 (Plan replacement decisions for multi-card single-player discards before moving any card)",
-   "oracle_ids": [
-    "018107d1-ebf7-4657-bc91-c8374af55cc5",
-    "06d60b71-a9f9-4a7f-ad69-15d760b6e5c3",
-    "0d420e41-43e9-41d6-832c-5a9f410c994e",
-    "0f4350ad-dc44-4942-b097-e4033e29d659",
-    "19a2f0a0-9e68-4982-a5f5-b77d805befd7",
-    "1d8e0d40-ab2c-46e2-80c2-69dfdd47aefc",
-    "1e7b18a3-43eb-4491-bb19-99f261a94719",
-    "1ea71ea2-65ca-4907-b857-dbd1ba8efacd",
-    "1fd78bf7-43ba-4e09-834b-14bfc1fd9d0d",
-    "22113051-c971-4108-953b-95356d21323a",
-    "24059283-edbd-4817-9f35-4be02f07b8f8",
-    "248e0dfa-0bcb-402c-badf-ca59f02792f7",
-    "25434ea3-bcfa-4dae-a16e-10ab87ce32af",
-    "25597913-aa17-4e3b-a4e9-371ce1459160",
-    "25b30117-03ef-49a5-8743-2d1c167d4bc3",
-    "27da0af7-85d3-42aa-9426-b86c5e464f81",
-    "29182a24-3bdb-4fd0-8a1d-a196340c0858",
-    "2b34b361-7b0e-4464-874c-ceb501bc5ecc",
-    "338c06ec-47b5-47e7-9fe1-39ff381b36a5",
-    "3a5937de-5957-47a9-9bd4-0dc7f8b833ef",
-    "3c970f43-17da-4187-a084-efd53b579067",
-    "955504bc-050a-42a2-b2e4-ab213183b2be",
-    "df54b79d-f31d-4582-86c0-1d34ec77be0f"
-   ]
-  },
-  {
-   "issue": 3421,
-   "reason": "Backlog triage: needs #3421 (RandomAgent returns invalid answers to numeric choices)",
-   "oracle_ids": [
-    "01bc8bfa-2e46-4324-a848-cc68bc9330d0",
-    "0221330a-3e7a-40aa-9c78-85c88a4c1a53",
-    "03c1e376-1410-4321-90fe-a6997e8db85a",
-    "04477339-7ed5-4770-9e5c-6e481ffcc858",
-    "063b0f5d-af27-4681-87b9-b553f6887061",
-    "06c25d71-f3f4-4089-b9bc-de96fbad73a5",
-    "07b28ed7-eab8-4560-9994-3befcba876d3",
-    "08bc10fd-8901-4836-ad4d-a867e1bcba77",
-    "09342fd7-3dad-431e-8b87-de8a9287e757",
-    "0b9b5856-9396-4a55-8675-58cd171df708",
-    "0d49187a-1c37-4c3a-afc2-fac2bbc6b29a",
-    "0de0bc10-9699-47f9-bb98-b5bac2063756",
-    "0ff9c0cc-4fb3-4117-9a8e-5b51f62306c4",
-    "100218ce-1572-4bce-bb00-d2df5f68705c",
-    "103d9ad0-d655-4bd5-a899-e9f8869e333d",
-    "11293f96-3263-45e5-89fc-850df6b25a63",
-    "119585c7-ddfa-47ed-b2f8-488ebc156222",
-    "1322734c-3c3e-4885-a6d2-d6460a16fca2",
-    "132401fb-6754-4190-9c85-1e57e7f63ed6",
-    "13daa21c-278d-45bd-9a6e-a77d6a558453",
-    "141d9b88-5326-4e3d-8f16-5293246fab88",
-    "1a7c5807-afdc-4855-afd5-39839d96fc77",
-    "1a840210-204d-41cd-afc0-46abf7ea5f87",
-    "1a91ca69-e890-41dc-866b-3aabf10c9a9c",
-    "1aee3a93-d064-4d10-9fe6-879a1f342c1f",
-    "1b704798-0c69-4c18-ac7e-42933ce90028",
-    "1d5f0a1c-88e0-4603-97af-8ed47766812e",
-    "1d85eec2-80db-466c-bd48-d2a12866e8bd",
-    "1db6a042-303e-4b76-bb6c-63df846fd6c9",
-    "7e97a242-0bac-4f18-9228-e98ecca36254"
-   ]
-  },
-  {
-   "issue": 3549,
-   "reason": "Backlog triage: needs #3549 (Engine: graveyard-to-stack cast events attribute the move to Player1)",
-   "oracle_ids": [
-    "01c179aa-533e-47e1-b6e5-c35587a39680",
-    "2c654772-c786-4966-a46e-9556bbf31d7c",
-    "3b6f608d-f27d-44cd-b0a1-0e1e1aa1c98a",
-    "6777863c-e52c-4a7c-b8d2-a16b1438b3d2",
-    "7f993ac7-c2cd-413c-a106-2c051a77ebf6",
-    "a3275d80-112b-4839-a014-e44ef48d2e6b",
-    "aef4ab0e-c81f-428c-ab23-64504a9fb989",
-    "d75b2b8e-05c9-47da-b359-a867256d78ea",
-    "ddc85b23-113a-46e9-ab09-fae9312c72fa",
-    "df1c0d06-2109-4297-9271-8a003fc892bc",
-    "f652c593-e8fa-42ff-a8b4-206556b273de"
    ]
   },
   {
@@ -841,84 +261,6 @@
    ]
   },
   {
-   "issue": 3569,
-   "reason": "Backlog triage: needs #3569 (Engine: offer cast choices when casting a copy of an exiled card)",
-   "oracle_ids": [
-    "01f8db27-1191-488e-b0d5-172821613c15",
-    "1c3e6980-97fe-4e15-93a0-368280da8608",
-    "1e36a42f-58e2-49bc-8c14-7f75e1d8ef98",
-    "40362fe0-a1a9-4d76-8c35-eac474b91af5",
-    "4cd2e1c2-5f14-4ac9-9c88-899af6ad9f80",
-    "4f0c3154-1917-4bb5-9ba2-446943a88808",
-    "505cb78d-b292-4d16-b3f2-110164b4cc93",
-    "5bc3c4e2-087d-4255-a576-0b17ed1e8c3f",
-    "61747805-0c34-4beb-8cbf-97bac7a998d0",
-    "6290233b-b015-4909-8aba-bf8d65cc37b5",
-    "6b8c69ac-1856-4070-9489-798a6b224268",
-    "740fe41a-16bb-4c97-a03c-f678f15a0a0c",
-    "8ea414c1-88cf-46d4-9a54-6dee9847c537",
-    "9aa8eef1-fc67-4d54-9783-4d0175a76741",
-    "ac136d46-32b7-4222-a840-b8be011c1872",
-    "b446b485-c10b-4175-bb49-16ac2f9e7718"
-   ]
-  },
-  {
-   "issue": 3345,
-   "reason": "Backlog triage: needs #3345 (Engine: face-down casting from hand ignores flash permissions (Leyline of Anticipation + morph/disguise))",
-   "oracle_ids": [
-    "02095128-82cd-4531-b47e-471307746f81",
-    "05221ba6-53fd-4f45-b8b4-493724f75963",
-    "055e1799-8188-48f4-854e-d3e28363084f",
-    "0790c8bd-a094-49b5-8843-e8b02cba145b",
-    "0cfbbb26-9e1c-4b79-8b32-dcc05739f5ea",
-    "0e7b02fd-f2a3-493c-939b-ff9bca337774",
-    "0f5da28f-b97c-45d5-87d4-b8ba8638ca8f",
-    "10796fe6-edf8-427b-986c-e7666a72ec8d"
-   ]
-  },
-  {
-   "issue": 3356,
-   "reason": "Backlog triage: needs #3356 (Engine: model 'spend mana as though it were mana of any color/type' as a spending permission, not a mana-cost rewrite)",
-   "oracle_ids": [
-    "020aae46-cdba-4c37-9c54-283727c09994",
-    "0fb70b94-0847-4155-8953-cb53fef82ef1",
-    "13cb958f-1e66-4219-901a-ff58275c8475",
-    "1a168ba5-8e11-41dd-8f8a-8cb23bbde056",
-    "1acbbf61-edf7-4f67-968b-6832c2dd54d1",
-    "283054ed-5fbd-4202-bc02-294079aaff03",
-    "287aae84-b098-456e-b9cb-8eac51c36360",
-    "3c958b5f-680b-45fc-8c3d-27b23677436e",
-    "4254c048-7207-4ca0-bd20-ebb418d9ed1a",
-    "467c526a-02a7-405d-98de-c632ea83519b",
-    "4cf10cb6-b082-4c0d-89e9-43cd39716201",
-    "4d504d5f-02a4-4104-89b7-88884483f53a",
-    "4df0d381-fc05-4d30-9307-48963aa2ecfd",
-    "4f0c72ff-cd93-46a6-8649-2cd9ce8b8625",
-    "5513a221-dfff-4e02-8037-dcff3d0381d7",
-    "56c412be-daab-4461-931f-1e2ea8ecd75d",
-    "579f9a86-a1af-4c2a-a7e5-8fea0bd0eb61",
-    "57ff1665-0a7b-4d98-bd8f-cc07cf04f701",
-    "61a23402-3244-4b5e-9134-98e1f82eda65",
-    "6807167a-e290-4259-940e-3cbbfa75d0a1",
-    "68b51d58-7566-4a26-8c31-8da32799bea7",
-    "6f52008f-3365-4cf9-9cae-8e761d657902",
-    "770894c0-01e7-4c1e-bcfb-989eee221dd2",
-    "7849426d-895d-4dfe-a94d-b8df634618a5",
-    "7923ef4a-b1be-4f6a-b17b-4eab101390de",
-    "7a0bc265-6b40-48d6-a588-c9624df7d1bc",
-    "7a3e50a5-c163-4c41-b62d-d52c233c55b7",
-    "7bc4c7e2-6758-4a85-84e7-03ab93981106",
-    "7c9e351d-2e6c-4050-9c3d-b15bb9255a4d",
-    "821e8648-222c-4b33-a8bd-e8bfff7dcd9e",
-    "8676f007-bf5f-4312-968c-59f4549f7d51",
-    "88e936c3-cab9-430f-baa1-930ff557cbf6",
-    "8bad4e43-4375-4e7f-897e-d28be72308d7",
-    "8c612741-2b30-43b3-bd3f-7df19662d298",
-    "907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57",
-    "c52fc8a1-43c6-41f8-b010-03be7c89ef1d"
-   ]
-  },
-  {
    "issue": 2290,
    "reason": "Backlog triage: needs #2290 (Card Support: divided-damage amount gaps (X cardinality, X-plus-N, dynamic where-X-is))",
    "oracle_ids": [
@@ -931,47 +273,6 @@
     "baa85b14-1c9f-4a19-9f07-93e3192c597d",
     "be19d5ef-15ed-422d-8799-63eabfdbaae3",
     "d2110083-b30f-43f1-9352-7536f5e19d3c"
-   ]
-  },
-  {
-   "issue": 2285,
-   "reason": "Backlog triage: needs #2285 (Card Support: broaden \"next time a source would deal damage, prevent\" variants beyond to-you/all/color)",
-   "oracle_ids": [
-    "022dae2e-7fc3-486e-9168-59652d9ab21c",
-    "1e105ab7-fb10-4cfd-ac2f-5e11488cf1b0",
-    "1e1d4d81-4a45-41b5-a781-ae2227b4f4c0",
-    "21565b0d-f814-49ca-8613-f40040c4ba6c",
-    "22647b1a-5a7c-41b5-b820-b2e9f49c7aad",
-    "2c964157-d414-4d4e-822b-12ce61e882ff",
-    "2e61e9c0-a2b9-4a24-8cb0-5160accce183",
-    "35e2730e-b3aa-4080-aae8-7b3ad1e59848",
-    "397f53f7-f801-4442-a778-2f26ac246b62",
-    "429368e6-3de1-4a44-a062-86cbbb73e243",
-    "469c4b77-733e-472b-aeae-6015b409beb2",
-    "4ad57fbf-69f3-4367-b061-ed8e0b83b9af",
-    "4d9d5dbb-25ab-41a5-a277-3ee5f9ef579b",
-    "605dd1b5-8946-4bd0-b31b-e99bf63a1bc4",
-    "66805334-1015-4b41-ba9b-116de94b0744",
-    "7071aee8-b5ca-4be5-9ba0-2df7e3af303b",
-    "72d1c789-e79f-4f15-80d0-981d4120b085",
-    "7818d6e0-74d8-46ae-94f6-d2a349c9507b",
-    "959b672e-d4e4-49a1-874a-5148f040fadd",
-    "9e9ec33b-b923-40e5-81a8-e1e78df63ec7",
-    "9f9882f5-2338-4881-b418-b15348a462b4",
-    "a1ed2274-7774-4c65-a95b-28ae5e225994",
-    "a524ae69-2594-467d-af0a-27b9984d4300",
-    "b03eb0c4-89a4-420d-8a23-1a868a07d9cf",
-    "bffb7d30-b9a4-4529-a3fc-c82d6cd4b599",
-    "c425fe26-0027-4319-80a9-a053925651cb",
-    "cceba6f3-b1c0-45ee-826c-b871d24c7208",
-    "d7c2f27c-8c82-4283-a17d-f979ee636542",
-    "d8328d27-e27f-4c84-8ab5-cabb80a34f54",
-    "db121503-8a34-498a-829c-72c33798369b",
-    "ddfc7dac-f921-4529-935c-6c588890c522",
-    "e2f73743-95e7-4f03-9b98-5ab5ebc4b724",
-    "e4acac65-112b-48fc-bea3-44747c1389a3",
-    "eaaf7c30-f463-4115-a40e-7dc717063413",
-    "eb7fe094-2237-40c8-b831-93498c93b768"
    ]
   },
   {
@@ -1009,185 +310,11 @@
    ]
   },
   {
-   "issue": 3220,
-   "reason": "Backlog triage: needs #3220 (Preserve empty prepared cast-face characteristic snapshots)",
-   "oracle_ids": [
-    "027989e7-20c4-4773-b6b4-20337cc5fe8c",
-    "08c7a6f5-7e25-4f8d-9e4a-aec7248e45fa",
-    "0bb896ba-e15e-43a9-9120-e674d7ba003c",
-    "0fc0554d-da45-49d2-941b-3f6c6458e823",
-    "143a269a-b9ee-48ba-bd7b-4aa46eb36778",
-    "15df3467-c67e-4ae2-9e6f-ffb6ad288a5a",
-    "19ba0f2d-4de3-49a0-be7d-da0aa220cd8a",
-    "223504ba-174a-46f2-a4a2-5d663a82dfd3",
-    "24547885-2e2c-4118-9d5e-4058471f289b",
-    "258f5045-3aa7-4b95-a15f-3172577294a8",
-    "2a7504b9-220d-412e-9381-b6a8a3750241",
-    "2faa8dc1-0370-458c-9aef-44f81a9b5cd5",
-    "33fa949c-f29e-4a98-9381-ecfa9e5c3f6d",
-    "348c67ef-9ccc-4651-9038-efdf1ad1b36a",
-    "3c83ea11-7141-41a2-ba77-1ed2722dfe74",
-    "3f4d1ae1-d5c6-4afb-94c8-8e0ae4891501",
-    "47bce63e-8edb-43c1-b273-4b86da5c616b",
-    "49b86b51-e1ef-4e27-84d2-66166481e0a5",
-    "566533af-5e67-463f-ac33-dfcf1ec735c9",
-    "5b90f8ed-84b2-4306-9dfa-b5654ea0e4cd",
-    "63d50d5e-56de-44c4-b906-b2a21a56e3f3",
-    "6614dbe5-d7c7-4a51-91db-912764050269",
-    "6bd38092-7788-4bb6-9447-16c56e11e603",
-    "6dccf583-1045-4058-86cc-ebbcc8de080e",
-    "6f7c29ff-955c-496b-9300-2efb9e99ba2d",
-    "759406d7-44ae-4260-9ef5-3bb2c92f751a",
-    "763882f9-a7ad-4fb1-bdf4-c9a158d4b68e",
-    "76d9c310-9d06-43e8-87a9-fb03318a6cb8",
-    "790e3c9e-7d94-43f7-bc14-d83c7d4c889e",
-    "7b9a574f-6d56-421b-8fbd-94da1e6e3ce1",
-    "7d32c63d-aa9e-4f5d-a3e6-51377a786009",
-    "7ed52301-81ea-4e7f-b985-cfab0593cae4",
-    "85d87087-48ee-4dc8-a1c0-9c9ccb885adc",
-    "885d68de-db97-4c9e-bb44-8e561a482dde",
-    "88d0a394-79e2-42ac-9a37-1a7b78231941",
-    "88f9a7e3-0b35-43e4-b16a-19c54a1e4e2c",
-    "8a446307-d9ff-4854-90e6-9cdff5b77aa6",
-    "d60e14b4-f750-40cc-85b5-17c87ae8a584",
-    "f85eea8f-5887-4921-a943-d15e0ad1e028"
-   ]
-  },
-  {
    "issue": 2194,
    "reason": "Backlog triage: needs #2194 (Card Support: counter placement on combat-relation groups (blocking/blocked-by source))",
    "oracle_ids": [
     "02847b0d-03a1-4e30-902e-60bdf6952c58",
     "f9078d79-3250-44e8-aba1-ab52e0ba4425"
-   ]
-  },
-  {
-   "issue": 3397,
-   "reason": "Backlog triage: needs #3397 (Engine: consider life payments when Phyrexian and generic mana compete)",
-   "oracle_ids": [
-    "0297eeb2-47ec-4f9a-b1ad-4e7286994f00",
-    "03dafab4-841f-41cb-8f2e-8188f5177837",
-    "05d09c55-f551-4cb4-a8d2-4811dccc848d",
-    "37714eb9-a39d-4534-a2d3-27908c418f8a",
-    "55e42539-3fe2-4c84-9978-c071d6fc6aa0",
-    "88bbbc00-0704-4dc0-897f-93184b2e1eed",
-    "9a1fbe72-4a17-42be-8e23-d7d30a5e59c1",
-    "9c8845d6-fa65-4731-b348-dc724fc2d285",
-    "aacd1aae-1bf0-43e4-99f4-c6d738af812c",
-    "e45f0a12-e1ca-432f-a208-9359dd18513d",
-    "f8b9dd54-0837-47f4-ad14-7a0322d46d5f"
-   ]
-  },
-  {
-   "issue": 3611,
-   "reason": "Backlog triage: needs #3611 (Engine: put rebound delayed trigger on stack at upkeep)",
-   "oracle_ids": [
-    "02a8a5cc-62ce-4ae5-aa7d-760124af7d7b",
-    "0a911cb2-caae-4378-bf09-1c5b0751dd35",
-    "34ef174e-1b3d-43d5-9f72-3d35befbdd7f",
-    "489a60f1-83f8-465b-918f-7d63d4f76d14",
-    "51545f6e-d0e3-4b4c-bc73-c731f85e26b0",
-    "5fb8be5a-3666-4680-84e2-341cb269df07",
-    "77d5f298-06b4-49d1-9b33-f1f176665ba2",
-    "c6815bbb-24a5-4c9f-bf30-6190bc766d05",
-    "c96d67fb-359c-4439-aa1b-598d9bca2880",
-    "ca29588c-f117-418e-be9e-fa2ee89862ca",
-    "e1de0c94-0ecc-425a-9b92-27c2745d07e7",
-    "e4cf3710-8600-4f95-abb2-faefdc25693d",
-    "e715d33e-3d60-4623-b843-db0b906ae98b",
-    "fa482ded-b24c-4f9e-948e-d0620e907b8b"
-   ]
-  },
-  {
-   "issue": 3219,
-   "reason": "Backlog triage: needs #3219 (Implement actual Clash outcomes and library choices)",
-   "oracle_ids": [
-    "02f35851-c1be-4162-a6f8-7897325555a7",
-    "09e84398-7782-48d0-8411-9055d253395c",
-    "0a0be326-643f-449f-a7ff-13b5ae569f20",
-    "0e2a283b-c06a-4b54-a627-5b4959318b1a",
-    "11a372c7-3c7c-431c-9532-f2bae93f1c33",
-    "1b2e0a60-844e-4db7-91fd-323497ab3cbf",
-    "1f64d70d-ea38-4419-be91-8b68aab3401e",
-    "229b1e23-8e91-46e8-b0c3-1c5b2c9411da",
-    "2445fb97-a9c9-4078-8a8e-64b8c3951c4a",
-    "2c132e6f-2e9e-4b39-81a8-f88c32173cd5",
-    "2f857ef6-c1e5-4b85-b3fb-8163be4895b5",
-    "314a9604-34ec-4529-bd14-7b63be28669f",
-    "317ab0b3-1163-4893-a881-4c397feb213d",
-    "398d57bb-4653-4652-aa42-7cea4317be0a",
-    "3c5e269e-1baa-4b40-8e0f-1763ac85dc6b",
-    "4a3fba0c-50b1-4139-834e-c8fc8e1315bb",
-    "60040023-7bf0-42e0-ab30-46a730675564",
-    "6d19e2bb-2e5f-4e55-bb86-de01ea35263d",
-    "78304a06-4c9a-4cdf-b67f-067d88762381",
-    "7f527852-bf7d-43a3-be0b-784c73ed88aa",
-    "81641cf1-2dcf-4cd3-ab92-7f5e8e20cb84",
-    "819351c6-b0d6-42dc-9bd9-d1a3851aad7c",
-    "8e353b5f-0692-430e-9558-59818275b13b",
-    "97b0b719-d948-4671-97ba-1b2be8cc55e4",
-    "9b3b81cf-f020-4e1e-95c7-db44ca153dc1",
-    "9c966ba3-3408-4bdd-a4cf-97c9183e1115",
-    "a2f5a5fd-14dc-48e8-bdb0-984a83288023",
-    "af64ce09-b7d9-4db9-905e-c4356f242ced",
-    "b420e429-9dec-4993-a45f-3458795e5cbe",
-    "bdec1d22-2f89-424b-b48f-46c9158943af",
-    "c48ce36d-46c3-4432-8711-1b10f12efc90",
-    "c95e75fb-2bf2-431c-b7ca-d84236bffe5c",
-    "dd1b4235-f053-4c46-8993-ae8d7860a0f3",
-    "e5a06062-0513-48af-b92a-420ebbeb1695"
-   ]
-  },
-  {
-   "issue": 2184,
-   "reason": "Backlog triage: needs #2184 (Card Support: conditional spell cost reduction gated on the spell's target (\"if it targets X\", ~41 cards))",
-   "oracle_ids": [
-    "03008c7d-c738-473d-a968-1922b2899d1a",
-    "15211eaa-d906-4b95-8942-2f49d3cb4b81",
-    "19becb14-3774-4732-b792-d2d0e5a94b35",
-    "19c22e08-29b6-4b3d-bf6e-28a5add620bb",
-    "1e0bb57a-f5c7-45e9-b5b9-5bb3ec930108",
-    "2550c2ae-834d-46e7-9ab4-d7bf7bfa6a78",
-    "2b1bec38-5aaf-4ca0-9a04-fb4367c59c1e",
-    "2ecda58d-9aa9-4857-bdc5-b6b7b70a79c0",
-    "33f89437-885b-4850-88b7-239f5dfcc8b1",
-    "36ac8fc6-98ad-499b-9adf-046433e2c122",
-    "45d5cd4c-7285-4507-8cbf-eace7a734f41",
-    "48390b8d-db41-48a5-9bac-316660ab7252",
-    "4940783f-2534-41c1-b614-5dabb0dff405",
-    "52f03e73-3dba-44c2-b256-10e7e208b961",
-    "5da5d8a3-009e-4d8a-977e-6ebc73ba2682",
-    "7068637c-b025-41a5-be31-df1850f33b68",
-    "7578a192-82e5-43ff-8dee-225f313c484a",
-    "7def9bfe-6a59-4300-8134-fce7508dca38",
-    "83f0b573-58a0-457d-80e5-6e0b690e5f4e",
-    "873694c0-c100-4d24-a74f-1ab26442dd18",
-    "89e209f3-c474-453f-9659-ccebfc88bc0f",
-    "9300874a-32a9-4869-b3e1-1b996403df4e",
-    "a45065e9-951a-4c6d-80b6-bd86a49f7439",
-    "ae3da0be-2a3f-498a-8854-73d0a5526ec2",
-    "afe8fd01-f0c7-46a5-9e9c-e8b9599cd19a",
-    "b6d61d96-a56a-4f4c-a196-05e03fe16ed2",
-    "b8306385-ec89-49f5-ac83-7522e4f0546c",
-    "d5e67016-1740-42f8-8be2-9eb9d4adb142",
-    "ded4009d-be23-4e36-a7a3-9e07230712ee",
-    "e8434c77-10df-4456-af27-acb95d624189",
-    "fc532d1d-6cf5-4b59-afb3-325d0bc0db77",
-    "fcea912b-58b1-4068-ac4d-1bc89aa7f33c",
-    "fdac480b-03b5-4ece-b42a-e6928b609419"
-   ]
-  },
-  {
-   "issue": 3382,
-   "reason": "Backlog triage: needs #3382 (Engine: mandatory target changes may incorrectly retain legal original target (CR 115.7a))",
-   "oracle_ids": [
-    "032a5616-bbaf-4659-86c4-43edf29b9788",
-    "2fb505c6-3d28-4b83-9820-4b9db64c8304",
-    "4baa8f05-1ef8-4770-8c66-ef5f0f02a717",
-    "561aed01-322b-4699-b7b0-f4416075aa9b",
-    "573151f0-00d4-4a8a-8a09-745c5f376532",
-    "769748a8-d861-46f9-8fcd-18c3f0585bd6",
-    "9769ed80-b546-49f5-9329-689e619dabdd"
    ]
   },
   {
@@ -1222,59 +349,6 @@
     "c00adb98-81dc-490f-9e0f-7f8546ef22ce",
     "df166d0e-f944-404d-83b9-8cf53e220774",
     "ee626bd3-c18b-4d26-a9bd-8c23bdc02090"
-   ]
-  },
-  {
-   "issue": 2256,
-   "reason": "Backlog triage: needs #2256 (Card Support: \"the damage can't be prevented\" rider is silently dropped on deal-damage spells)",
-   "oracle_ids": [
-    "03bf7a90-78c1-4e83-8553-e22d85e49876",
-    "12a88c08-11e3-4f51-a17c-ca06452bac6f",
-    "2608df54-dfbe-417d-aef5-49afbdfb03da",
-    "271d8db6-8606-46d7-9812-75aa22fcfd8e",
-    "2b947703-751a-4d95-b5de-e2d6b1fcb502",
-    "314a5c76-1a68-433b-a383-1834400254a8",
-    "35a0e085-df04-454d-b4d3-42db387bbad0",
-    "47543892-4d60-4c6b-a6a4-69b9172af01e",
-    "479adf64-f42c-4cb6-bf25-648c044bca8b",
-    "4e9df979-c1c2-4de1-944e-c5e2d782e66e",
-    "5eff8a06-e0d6-435a-a7c0-db9f9d98636a",
-    "6a4ef075-9254-4d36-9572-622833fae54e",
-    "84050a10-e1f1-413e-aa21-5c1f47bb2a64",
-    "9911c2f8-fafb-4979-898e-e86b726e3538",
-    "a0ce2f5a-9c0b-4801-9105-72f84d8a4a1f",
-    "a6fc0b0c-9ba2-47f2-ab92-26fd20d0f86d",
-    "c4c6083a-b0b5-4c6b-9f11-9f4fe38417c2",
-    "c8da73ed-2834-4094-8723-a4ad75660290",
-    "ca54e14c-67ee-4de2-bc0f-19a5f9461d37",
-    "cad19ad2-3ea9-43f5-bb5a-b0793402fab0",
-    "d619cce4-036a-4da2-ae64-f43fc095ebe9",
-    "dc55e69e-e1b8-4129-902c-c71bcb952418",
-    "de41081e-713c-4005-90f7-65d9426208f1",
-    "f1ba56e3-3d09-4610-88e7-8681b5736105",
-    "f76a0e5b-74c1-4ee8-b502-e8b988086de4",
-    "f7be3da5-55b2-46f2-a5aa-277dee242b94",
-    "f90174b3-effc-4c81-8cb0-856a0646516d",
-    "fb901095-2ea4-4b9e-ad5a-2892894dc4c3"
-   ]
-  },
-  {
-   "issue": 3408,
-   "reason": "Backlog triage: needs #3408 (Engine: linked free exile casts must allow Adventure and split spell faces)",
-   "oracle_ids": [
-    "03d3fee8-f7de-4152-8c18-6d279cc6c125",
-    "0b1f2522-960c-405f-9622-4cadbc7ba545",
-    "16da9e4b-c6ee-4e70-8653-31ca147f3b01",
-    "212af747-2ac1-4d33-9456-8b3cc8988f5d",
-    "21591447-c045-4317-8d0e-705627aa157b",
-    "2554a591-8592-4a9f-a4dc-eb9a7e6dc3eb",
-    "2ab857cc-64b9-4115-8fa5-6dfae9edbdb5",
-    "3ecc4b57-3e0c-48b8-9952-e4b63b6bc45d",
-    "4ae2750e-3650-42df-a539-ea4cb72fa136",
-    "56fd8895-3be2-4591-86fa-87567d9cdc14",
-    "5af2689d-c45c-4d45-b6a9-f32e8410b336",
-    "6dd7e861-7ae2-49e6-a9ab-8fd761939e22",
-    "7bc3f92f-68a2-4934-afc4-89f6d0e8cf98"
    ]
   },
   {
@@ -1341,20 +415,6 @@
    ]
   },
   {
-   "issue": 1577,
-   "reason": "Backlog triage: needs #1577 (Runtime: honor the Fuse keyword (cast both halves of a fuse split card combined))",
-   "oracle_ids": [
-    "043370fd-9cfe-47ce-8019-e915cee1ae95",
-    "0741151a-fec0-4ed3-9295-0d0f56d24165",
-    "41841bbf-1c51-494b-b299-c997cce88e44",
-    "5b8472c8-a7e7-46f2-aecf-e954082a5ef5",
-    "a0593a5b-6f76-4eb3-a1b1-9794d2d36c92",
-    "a7df5dc0-2564-4288-bc53-59affd896f79",
-    "cb3072c7-393c-43d9-a2c9-f918bd0fd7be",
-    "d4424585-9564-4ec2-8267-3f5438e1f29e"
-   ]
-  },
-  {
    "issue": 2187,
    "reason": "Backlog triage: needs #2187 (Card support: qualified landwalk keywords (snow / legendary landwalk))",
    "oracle_ids": [
@@ -1363,114 +423,6 @@
     "57f2aa02-f5f3-42a5-939d-5cc94200951e",
     "89f87341-c18f-4dc7-ba2e-81305383231e",
     "ef8c324a-582b-401e-add1-1985c5596908"
-   ]
-  },
-  {
-   "issue": 3467,
-   "reason": "Backlog triage: needs #3467 (Engine: resolve suspend time-counter triggers on the stack)",
-   "oracle_ids": [
-    "04cf02dc-f053-414e-87d8-1537f25bcbf4",
-    "0fcfef04-a954-4423-82b0-c70dc64a8fbc",
-    "12778951-7b11-400b-98ed-06434d7ecc11",
-    "15e4938d-1cd3-4670-9de5-2dc10abe4c19",
-    "1732cd31-1393-426f-a2fe-9b6b3f27136b",
-    "1773c4e8-dc08-482a-9f26-30ef96c5b200",
-    "2097ac9e-0f9b-4cd0-8537-2518195e4549",
-    "27a1f42c-0b86-4609-9609-1fa9cab7e7c9",
-    "2b166d97-c2c1-4642-b151-9bb1ad32e362",
-    "2b8afa9f-4236-4c02-a8d5-3c145caecfd6",
-    "2c7c42e1-b097-4443-aa02-1f1dfcbb9732",
-    "2f30ffd2-9910-4fbd-96f9-d66f1da506e9",
-    "2fdde5f7-a235-43a4-88a5-2faaf5900bd6",
-    "38132f50-9e2d-433b-9f2f-9bd0a7925b68",
-    "3871cad2-e793-4c41-ac79-f84cbc2634a5",
-    "3939fbe0-3be4-41ef-828d-c93f2cb33b4f",
-    "3afe854a-7daa-4745-a5d9-04879e5d940a",
-    "3e84d719-bb76-43a4-b61a-fee30c3aac68",
-    "406b4b1d-756b-4062-897d-3693832086a0",
-    "515c522f-51d5-4f6d-b9b1-ea3c7f6a378e",
-    "5297c493-59ec-43e9-9980-8ae03e3264d8",
-    "530f088d-bfa1-4410-b1aa-ade8abdb2b7a",
-    "54de4a7f-86f4-4029-80f7-bc25d6509cc8",
-    "5a1d5b0d-335f-4ae4-94d8-60494fedb570",
-    "5f31a2d6-649a-40f4-89ce-95c635340e9e",
-    "5f4e45c1-2bd2-4741-bb97-b6a324c574ba",
-    "61834b70-1b3e-49e6-aaf4-ee7d72155e51",
-    "629133e2-af20-4107-bc82-11ba32d5e2a6",
-    "673ddb72-d800-49c3-9ea9-ff74a0e20a97",
-    "6cf5edd6-1ca2-46a5-83b4-7ddff590ef96",
-    "6d23f074-d84c-429b-9322-adc731f54a5b",
-    "724d933c-6e5f-458c-9b39-83b4662693ea",
-    "73f808f0-3d56-46c9-967b-d452bb3611af",
-    "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3",
-    "87efff06-b6cb-4a8f-937b-e50e367fd896",
-    "8a515f67-f868-494b-8bd7-de63fe14477b",
-    "8ace3c6b-b2b3-4cd1-9828-dcb9ba5b71ae"
-   ]
-  },
-  {
-   "issue": 3353,
-   "reason": "Backlog triage: needs #3353 (Engine: scope Adventure exile permission to the resolving controller (CR 715.3d))",
-   "oracle_ids": [
-    "04dc2e9c-312c-4af8-950c-6a7ed859c9be",
-    "06374e6d-62fa-4833-81cd-b4d0a35e7365",
-    "0a364b66-95df-480b-a733-e90f6d5c4d2b",
-    "0e7405e3-e9e6-4213-a73f-e0c01a7d6721",
-    "10c48d19-d91f-4674-b186-477acaf08e5a",
-    "2802069f-201e-43a7-b5d3-43a95951a2ec",
-    "299ffd3a-29cf-4667-b191-dd30d09f799c",
-    "2e728381-6db0-4c66-883d-82d718fef833",
-    "2f2d75a0-d751-4c74-b357-8f92a992447f",
-    "31af78dd-e962-4d9a-b696-f3048be03486",
-    "34d34f2c-06ff-4acf-8f2f-ff867774b777",
-    "3ca07da2-29a1-40ce-a7f3-4838e95ca1d9",
-    "5df44b8d-b337-49d8-8427-34253f52cb47",
-    "65d257c2-b3be-4244-a74c-bc4b5d7cedc3",
-    "67dec976-bcf5-4995-8da1-cd570862d3cf",
-    "68f36dfa-bbd2-4860-b09b-37e35136be72",
-    "6c370299-9803-4cb5-97ba-c17831797b54",
-    "6d4e7943-1fdf-4085-8af0-658badbd0cb8",
-    "79b69b38-c01d-499a-a865-8c1cecf9fae0",
-    "7e84aff5-2cb6-4214-befd-3d2de31229e5",
-    "89f1aefd-feb6-45ce-a992-707d027714e7",
-    "8c90b558-de07-4689-9427-da68d823c2e8",
-    "a73d9109-36e0-40ea-ab06-5c5f7eb4ac54",
-    "a78b063a-7f74-465a-9670-34f927f4bfe9",
-    "adca3929-4ecc-45bc-932e-604bcc32550a",
-    "af6438b9-3fde-45c9-af69-dff686c1e0de",
-    "c0abbed2-d213-47ef-8d6c-4a21efb9a55f",
-    "c5632f18-7904-4a29-82be-6a6ef8e85e18",
-    "c8bc28ea-5630-49d5-963a-5789fa83f3c7",
-    "d40e5a76-6c9a-47eb-b412-d3056cf36b3f",
-    "d6d72f5f-8f5d-4180-b514-f22ff5482902",
-    "db6fbdc9-1c45-416f-a08e-2082f65adb65"
-   ]
-  },
-  {
-   "issue": 3357,
-   "reason": "Backlog triage: needs #3357 (Engine: enumerate group cast/play-from-exile permissions in legal actions)",
-   "oracle_ids": [
-    "04e7f739-fe50-440d-aa3d-e547295044a8",
-    "35c416c6-f522-4b4c-93db-75c4e01843d1",
-    "3df11e5c-19aa-441c-a889-6b40eb3fdabf",
-    "409305b3-5373-4376-8096-c04a73184cef",
-    "4ce83f8c-b27e-4e5b-b19b-76b66aaa904b",
-    "504cc26d-3fd5-4391-9d30-f0614e5c8bbc",
-    "928d977e-cff0-4e0e-83bb-16d73a754f35",
-    "9d5f712a-d46c-4d7e-8fea-45fdadb458df",
-    "a06fa827-900b-46d4-8f48-b4e15964951a",
-    "aa41e0e6-d04e-48d6-8450-02b972dd0bb1",
-    "ad786230-4045-46af-bc89-078d45891e5b",
-    "aeaf7768-ed67-487d-8506-e667babb88ba",
-    "b391a4ce-52ce-4a8c-bbe5-6053951ee1d4",
-    "b39d98c3-0173-4d7c-83d0-f80db82fc9ba",
-    "bd7c5a8b-cf62-41e1-a664-b16e3e5d142b",
-    "ccdf3399-b836-47ab-802d-af5a9c24d759",
-    "d06eedb4-bd5a-4864-9505-a570a745d165",
-    "dfea918b-5702-4c12-ba36-e6aa4ace09c7",
-    "e537bd23-7368-459b-badf-b7b7c112c88a",
-    "e5fdd6fd-6492-47ec-8b74-9ff22ff9849a",
-    "fcc7ed01-ff64-4ffe-9b83-daa4132fd92d"
    ]
   },
   {
@@ -1578,52 +530,6 @@
    ]
   },
   {
-   "issue": 2173,
-   "reason": "Backlog triage: needs #2173 (cardgen: transliterate diacritics in generated card filenames (blocks El-Hajjâj))",
-   "oracle_ids": [
-    "063e05b0-554f-4b55-9feb-e11f3927f3a6",
-    "1e3b97d2-8fda-4510-9697-f36ca9ca2ab0",
-    "1ea3ba2d-e88f-4879-92f2-681637094b45",
-    "1ee3753c-3b6e-4182-9305-2ab757f485f0",
-    "1f139012-fa71-4f5f-8c57-6847bff95678",
-    "222fd9fc-7af4-4269-bbb9-cd7b8ac029bd",
-    "2b62a716-7831-4c76-8f2d-b99b04e33350",
-    "2e94bfb2-9f7d-43af-8995-6cd5ffb15b21",
-    "2fa6f1b1-00af-433f-b8e1-36db99cd9bba",
-    "3246eff5-8739-469f-a401-e5de927dd6bb",
-    "392f6cd3-3895-42b3-8bb9-6b0c6a689a29",
-    "3acef3dc-61ee-48e0-9b2e-a8e29d5f4ac7",
-    "3f8e7a45-4c6e-4ee6-93d0-b7de9715ec97",
-    "436e7548-f8d5-43af-947d-b382da0d19b3",
-    "43dc4b0c-e437-4abc-a3fb-48bd3098de88",
-    "43fbfeec-bcaf-48b8-befe-b7346fec5a3a",
-    "48a62778-7c11-486f-a0e1-020c283a7ef9",
-    "5b79b68a-db71-4638-824e-ab89b1716c86",
-    "65259ba4-956d-46a3-abd9-791d02015b41",
-    "653217b1-1e92-49a7-81d9-fc4d70d4f27f",
-    "6b974499-bf1c-4e5b-a72c-c72220f4e591",
-    "70b69803-1870-4441-954b-dba5b433fcb2",
-    "7798a4d9-1c1d-48e6-b9a2-ecd6aec1efa7",
-    "7de2a364-4383-437a-b6d6-55e4721a0141",
-    "7f9116e1-9aab-470b-90eb-f51a3fbb3c0e",
-    "7f9a8845-d760-44a7-a4c9-8a20dba4e14a",
-    "820052b3-d217-4b30-acc4-fa5af7465e9e",
-    "8331d2ff-3729-4014-8dcb-278644d2632a",
-    "8364cf93-c323-46f4-854f-ae872e484438",
-    "840de40b-590e-4bf0-8d16-22b0eff61202",
-    "84702796-389a-4d7b-804b-de6ebd80a883",
-    "88159872-d37d-4847-b048-e4a9af6437bd",
-    "8d3c9646-2b6b-4315-939d-5a920efc0a60",
-    "8f98806e-c6b7-44af-b436-88acf36d25ec",
-    "9924c189-3c82-431a-b570-7805b2a406f0",
-    "9966cac0-331f-4627-be5a-5060a6ac5a32",
-    "9ce17fde-71ec-482a-b9f9-78681bc894d8",
-    "9df60bb7-2dd4-4d22-b814-f52145356424",
-    "a25ba5cc-6ff8-4215-b70d-7e86e15e3c1a",
-    "a375b935-c02b-44bc-a942-37c5de58b1e4"
-   ]
-  },
-  {
    "issue": 1683,
    "reason": "Backlog triage: needs #1683 (Card support: compound 'gets +1/+1 and is all creature types' static on attached object (Stalactite Dagger))",
    "oracle_ids": [
@@ -1668,18 +574,6 @@
    "oracle_ids": [
     "0679dcef-e1c3-4739-a769-18a4ffdcfde7",
     "30820f71-9fd4-453c-b377-c2e0b01c07a7"
-   ]
-  },
-  {
-   "issue": 3555,
-   "reason": "Backlog triage: needs #3555 (Engine: reentered creature incorrectly inherits its earlier attack for boast)",
-   "oracle_ids": [
-    "06b77a80-4968-4385-960a-fb66bb4faa94",
-    "06b7987d-c876-4369-9c2d-ce1d35a01097",
-    "1207881c-4c03-48e1-9ca7-a2330e8053d1",
-    "3dce6c6c-599f-4e35-ae15-728c5e78dee1",
-    "e0c00a74-bdf8-4fee-8042-42c5878e9e3c",
-    "fb81e4d3-1d8c-4779-be62-87cf49277e51"
    ]
   },
   {
@@ -1734,63 +628,6 @@
     "361b965f-2ce7-49f8-84e7-7325ea0c948d",
     "4012b400-7dcd-43d6-8806-39a3cb743d8f",
     "c75bdc5f-22f2-4558-bb8f-5a53ff7ab1ac"
-   ]
-  },
-  {
-   "issue": 2323,
-   "reason": "Backlog triage: needs #2323 (Card Support: qualified / elided-subject sacrifice-then sequences (greatest-power, \"sacrifice the rest\", continuation subject))",
-   "oracle_ids": [
-    "07799012-7051-400e-adde-b54b41b80c70",
-    "0ba134d8-ee7d-48ec-8dc6-57942b8e9261",
-    "0da4988f-47ca-4786-ac33-edbc9cfd6785",
-    "0fe602b7-9f88-4d3d-af24-7790df867ed5",
-    "151388a4-a24b-4089-a323-e7c1d5e6490a",
-    "17fa98cd-ed8f-483f-9525-7e989a82ebb2",
-    "1ae29791-aa7c-4050-bf72-dd0f739b11b8",
-    "1d45f248-5b83-4377-a3ba-4eae48e63ca1",
-    "1f0548f8-5dec-44b5-b5a9-e55fa4366e08",
-    "1f1f1ae7-dd00-4825-832e-3a049cf8ce73",
-    "20e7a93f-77ce-466b-8586-35d390689d0c",
-    "22fa2860-d746-4429-b7e3-3403bef27f7b",
-    "2588f348-d7a3-46c8-9ace-dca53ed5ef99",
-    "2e3cc9b6-7849-4385-a487-c8f5364174e7",
-    "2ee46c98-aee7-459a-80fa-4ed9d8a3acda",
-    "31b4e85d-89fc-4712-8f05-7ec097b1d3b6",
-    "334e83cd-b513-4bd4-89a2-86875667e6c4",
-    "416608a1-89a4-44ce-8fd0-fab6b023d3d4",
-    "45754ecb-1da7-4d03-b98f-7c13dc2d4119",
-    "4a7b89b2-5fe9-4d39-9d42-3ca78bcf6d40",
-    "4abda0ad-0a2b-4bd9-81c7-56329e62311d",
-    "4b0b4d16-1d2b-497e-a1ae-bfb89eece665",
-    "4b5d9c76-8be8-4e25-b978-9750df3d8c15",
-    "4c68282b-776f-463a-9652-f611538c53ee",
-    "506714a8-b9c2-443a-a9e8-ef9130e674ba",
-    "518cf9ce-14aa-4f51-81bf-f8c2692a4244",
-    "53463d3d-fa97-46fb-a73b-35bb0e0dac72",
-    "5458689c-48e0-48b6-bda8-048fa4718734",
-    "5a647f28-6e26-4262-8593-d582e0a691f7",
-    "5b287dcc-f853-4df1-8ddf-5b8b2adc2873",
-    "60e95faf-1496-4298-9588-52b50b05fc6b",
-    "60ff5af4-eb95-4544-9f63-d42c22112486",
-    "69acaa6f-3ba2-420c-9069-02958f844121",
-    "71d2a0fe-5426-4fa3-85a4-564c37184996",
-    "789bf406-38f0-4888-b2ff-c4a95ac79283",
-    "822ef47e-3f1b-40a6-8c5c-fea3d7deba5b",
-    "8f3705ff-e8e5-48e7-ab68-df6849d78867",
-    "9270eb03-4600-40cc-83a5-ea987d5d4978",
-    "933afaa3-3b23-454c-9465-8f2ba9652b4f",
-    "96480e86-70a8-401d-abf8-a7d509311b73",
-    "995c8dac-fd27-468a-abd4-02372cf0c850",
-    "9df2e909-ed13-456a-9636-7398732009a9",
-    "af247e2f-b271-4f5b-ab98-4579d2c17c21",
-    "b548578c-4910-402c-8e78-498924e0a9be",
-    "ca79d130-6387-47b0-bde8-f45dd93f9221",
-    "d8b59cc3-766f-4350-971f-edf721fcc5be",
-    "dd69ef80-d30c-4b15-aec8-4154dc20cb25",
-    "e1d294e8-67b1-4a4a-86b8-f98f28a327d9",
-    "ee81f37b-2a81-46d7-8d2f-9091123846c4",
-    "f0d8bde1-76db-4bd2-ae90-3e3a3418de0b",
-    "f1b1cf99-b44c-4bcc-b0ed-98f69e66c54a"
    ]
   },
   {
@@ -1863,30 +700,6 @@
    ]
   },
   {
-   "issue": 1446,
-   "reason": "Backlog triage: needs #1446 (Simulate banding combat damage-assignment rule)",
-   "oracle_ids": [
-    "0887dc95-3e75-4f72-bf05-4067d3785376",
-    "18b1f96f-de35-4f0a-8b0e-81576471fd15",
-    "1cfeb5c4-a2d0-4872-a907-a6d484be85a5",
-    "20fa17d4-9c3e-470b-9993-a4a2799e33d1",
-    "35e4ed0e-8ce2-4729-a009-0d6be8f47663",
-    "4b9922b9-c5b5-467e-8a5b-1e45e862194d",
-    "507ce455-bd02-49f9-bf64-4b2d21ffe0ea",
-    "8ddbe82b-7fc9-4b2c-85de-dc747adbb3ca",
-    "977f0d8d-4359-44ae-8f22-2103ea909c40",
-    "9879a4f3-3b9c-45cf-af03-7f2ae4c689b4",
-    "af147bb6-aa46-4fc9-af96-de3740c19fd5",
-    "bf29b215-d4f5-4641-97ef-b65d4c463e72",
-    "bf6ea878-044b-40a8-a21b-0191a948a69a",
-    "cdf89ad2-ce08-4708-88c2-8acdc861526d",
-    "d33b3591-c01f-4ac4-8626-7cbfdabaf90d",
-    "d410027b-1c22-461e-939d-06a2c851352e",
-    "e7b91fba-8d96-4040-95e8-f0023b65c497",
-    "f71f01bc-caae-426b-a25a-bfbfeb9feb67"
-   ]
-  },
-  {
    "issue": 2466,
    "reason": "Backlog triage: needs #2466 (Card Support: attached-recipient exile blocked by other unsupported features)",
    "oracle_ids": [
@@ -1894,46 +707,6 @@
     "42989c6d-75d9-4ddd-bb9f-f18c0eb005fe",
     "d8599f06-f030-4575-8497-307a4d7ec182",
     "e5345c28-7046-4ff3-a5d6-eeb7a0fb230b"
-   ]
-  },
-  {
-   "issue": 3251,
-   "reason": "Backlog triage: needs #3251 (Prevent non-X spell retarget choices from targeting the host itself)",
-   "oracle_ids": [
-    "08bb1f33-b232-4382-a268-4804d4e72d29",
-    "095d9719-0db6-43de-8e4f-a0035a4c65ed",
-    "0bf299da-1854-4153-baea-3cee2eb01ee8",
-    "144d0817-348c-4171-aa7e-3468b23cf97d",
-    "18e421c0-2879-4ad8-b027-397f168dfbc2",
-    "22e89c6d-2304-4def-8a74-e53a6271e9b9",
-    "23e6df25-90db-42a4-8658-e592e67be15e",
-    "24a7e1d2-0bc9-40a9-a606-f0017bde3dab",
-    "2631130e-63e2-43a3-914a-648e76722203",
-    "2b08e5f7-c771-4e03-8560-15de6a8bec71",
-    "30e3e48c-98dc-4d27-b7ea-e81d39f7d24e",
-    "3735559f-efe5-43ad-9b3e-3ef127c0ceda",
-    "402506fa-6bd5-4814-8353-90c148dd576c",
-    "4563ae4b-6226-4cc9-abde-582d0ab83433",
-    "4db030f5-d7c4-4aa0-ae2e-12943e2683d7",
-    "53231b31-fb3c-4b30-bfe9-0ee8e754247b",
-    "536c1112-694f-42f8-a7b1-604389e54a95",
-    "5f725d51-e133-488c-9ca9-1c7b0523b5bd",
-    "61495793-b0c7-40a5-ad3e-9df8e2b8096b",
-    "61be7df8-cc78-4822-9e70-f226a8a96c9d",
-    "6556c4c0-b10d-4208-821b-0c0a49abd188",
-    "6629a48b-be9a-4636-8add-69d096a1ca7e",
-    "66deb3f3-0314-427e-9cb8-6befa365ae94",
-    "675de007-a71e-4036-8204-140c67871b7f",
-    "69e12b1f-0fd9-43a9-b3db-fe08290442c6",
-    "70e10cb9-ae27-4dba-9a0d-34a78f924774",
-    "8514f20a-50c7-4319-84cb-2bf263548234",
-    "85845b6c-abb5-4591-b987-a375972cf25b",
-    "869c9bc4-2b21-40c3-8b1c-c83269c856d0",
-    "8c35fd11-be45-4984-bd83-6e4f3fbc47a9",
-    "93989dd7-2d3e-46e2-8e92-8d0479796087",
-    "946675f5-8998-4f1b-934b-85ffe6e2f002",
-    "dd06c11c-c4fd-414e-ac63-5556f31491f5",
-    "fb98f6b7-5986-4c5d-98fc-e5c4106f48bf"
    ]
   },
   {
@@ -1972,38 +745,6 @@
     "c11fef0f-972d-4756-9902-fd3e3af00707",
     "e294d85f-caf2-4939-99d3-7ca5bba2b8d1",
     "fb29737c-2dfa-4139-988b-29dc8b829c08"
-   ]
-  },
-  {
-   "issue": 2098,
-   "reason": "Backlog triage: needs #2098 (Card Support: extend self-animation to X/X, base-P/T form, quoted granted abilities, cost-reduction riders)",
-   "oracle_ids": [
-    "0953772c-9374-4616-9c04-5838aaf626c9",
-    "0ca4e80e-c19c-4b74-b531-c5a4dc5a8ba9",
-    "12367806-5924-485c-814a-5b67dd79235e",
-    "340de307-982a-4b26-9dc0-99113dc766cd",
-    "58d8ff36-4a4d-40e0-b812-3d23b2c7606a",
-    "5d4ea910-3b16-4f98-89be-c1b2cfff4bf0",
-    "741c51f1-cfbe-4c29-ac8f-ca6bcd2652f9",
-    "771f5e29-b4d1-4466-8510-ce3f89ad7173",
-    "784c039d-a9b2-4b22-a937-c8f7b475e96a",
-    "864d9db7-34ca-4440-8d6d-096f9eddedd4",
-    "8be62f5c-0ab2-4869-97a2-d8a69a3fde95",
-    "8d38194e-b607-4ff4-9c19-0e8636d463bf",
-    "8da29533-f389-4bc2-ab9b-b469f893a362",
-    "9317e70d-3d01-4652-b9ea-b4015a0f7b80",
-    "98066238-28f8-41e3-903a-d367927f23ca",
-    "a34a70b8-02e5-4e8c-a9e7-b21c5a11dddf",
-    "a8c70dab-1e27-4a9c-bd2d-910d5720d02d",
-    "b657b3df-9287-44cf-a1cd-a80ead71a553",
-    "ba8156cd-2e78-4763-b61d-8bc85b2f3657",
-    "c6284597-1983-4a21-a461-724135220e0d",
-    "cd51cc2d-0d39-4aba-b0ea-70e8118149bc",
-    "cfa3f2a4-2724-4bc1-bdaf-244051db95ed",
-    "dd42b9eb-c341-4712-88ee-fce38aace663",
-    "eb2094cf-b4be-4f52-8615-e179ef7c741d",
-    "f3bf22cf-0a6f-4fb6-ba82-63ce290308d6",
-    "f451b8f0-1ff5-4e8d-9f30-9352d83ed687"
    ]
   },
   {
@@ -2071,74 +812,6 @@
    ]
   },
   {
-   "issue": 2226,
-   "reason": "Backlog triage: needs #2226 (Card Support: set creature base power/toughness effect (~15 cards))",
-   "oracle_ids": [
-    "0a570fdb-2104-4592-b158-5b5d88f1d087",
-    "124c3af4-8545-479a-b44c-446da1c8b535",
-    "16cb916d-bb19-42ec-9a01-969e9d067b40",
-    "1759547a-52b3-4bae-817a-658a6fd047e3",
-    "23f9bee4-ac7e-4828-82c0-576fee0d29b7",
-    "2cd10c6c-f946-457e-9175-92501322f7a5",
-    "2d785e3e-8e19-4eea-b09f-9a30c792dba1",
-    "2ee13155-a3b8-4cad-8e68-5d2c5aba3bb4",
-    "3a3fd911-b71c-49eb-aadb-cfa80b9e3a3a",
-    "3b9bc41a-a43f-4be7-9452-f61f5ad5b482",
-    "3f0dc347-adac-428b-8f04-858799e91243",
-    "40f5f8b9-5c2c-41d4-8b83-55a2e51ced64",
-    "60b6e96a-63e6-4520-b2dd-b20b7dfbcd57",
-    "697f3fd9-1577-4f69-bdf8-db1f673d3505",
-    "73c44cf5-a601-4625-9550-e722fba2ec0b",
-    "8420f73d-fdcf-4425-b9a7-c9d359fc028d",
-    "8ea607cd-c14b-4bb1-aba1-c5cdc397a825",
-    "984adc49-421b-488f-b316-ed7323c5735b",
-    "9e7bd032-8946-4d72-9910-b224823bc940",
-    "9efb3aa4-0023-4e0e-8bd4-f4dff1b3be66",
-    "b1412eda-e3a4-41b2-932e-795a0ba0f7f8",
-    "c6861c50-d336-4352-a76d-ec22a86ec09e",
-    "cddb3ec4-01a2-4f4d-a690-3486c73c3df8",
-    "d427e61d-5b30-4d2a-bad2-2e7f016036ca",
-    "d5a4edda-fb04-43fa-8e0e-cc9f19b0776b",
-    "e67a820b-6249-478e-91db-9827e44aa60a",
-    "e93782e3-1b93-459a-a7de-06c3b6591e6f",
-    "f8640899-2458-40f2-98a3-35c402ee9a7a",
-    "fa9a6617-fd89-490e-9ca5-8e6da99d89ed"
-   ]
-  },
-  {
-   "issue": 1751,
-   "reason": "Backlog triage: needs #1751 (Card support: attacks-for-the-first-time-each-turn extra combat + exert (Aurelia, Combat Celebrant))",
-   "oracle_ids": [
-    "0a73289f-0f0b-4316-be21-8edcbb08bd7c",
-    "0aa875dc-89ae-4e7a-b10d-aadde8e2b95c",
-    "0e31d70e-2b5e-4c32-81cf-aed2a13e8aa5",
-    "21932be9-cdfb-48d9-87c7-3d62eca98150",
-    "3d699db7-cc52-4ee3-947b-0ba291bf037a",
-    "4853bb11-2994-4caf-9981-8a480d472004",
-    "48bf69ec-0030-44ee-9fbd-6c204b64da7d",
-    "4e40a68a-5e0c-4f4f-9757-02f8139797e2",
-    "517502e4-4588-4327-b2c0-451f4531fecc",
-    "55b308b2-6e5b-438e-afee-d9b7d4960322",
-    "5b3ef91a-5804-43cc-a947-f25f33b7b88c",
-    "5d3be0d2-0940-4904-9f12-de592c990bdb",
-    "5e15ff93-99a0-4000-918e-4bd2c257188d",
-    "6ab8958b-10a2-4601-a609-7a372a47f36c",
-    "8c95230b-7a4a-4293-ab5f-2070d951082b",
-    "8e638c52-e7b9-445b-adcf-77b58e06c2ba",
-    "8f064160-3afe-408a-85b4-b335eae8571c",
-    "9af1750e-90cc-446a-9ba2-d44e03c9d01b",
-    "a422a5b0-1aff-4d07-bcc5-edfbda09dc44",
-    "b5582be1-6c2f-4052-80da-bf8f1913567b",
-    "b75c3902-633e-4d24-acde-d7a9cc8f466e",
-    "c03d073e-ea59-4873-952a-bcf2730f1115",
-    "c2d258be-8634-4534-bb09-c064329f0940",
-    "c428cbe2-17fd-4bd2-9810-de2561519f14",
-    "d1597137-5609-4012-93bb-19c49c9cf2c3",
-    "f88b0634-144a-4a33-a369-62df8edf05fe",
-    "fcde4643-a212-4a9e-94c3-0a0a95841bc6"
-   ]
-  },
-  {
    "issue": 2490,
    "reason": "Backlog triage: needs #2490 (Card Support: distribute counters followed by a rider clause)",
    "oracle_ids": [
@@ -2159,43 +832,6 @@
    ]
   },
   {
-   "issue": 3222,
-   "reason": "Backlog triage: needs #3222 (Preserve event-time controller and characteristics in battlefield-entry history)",
-   "oracle_ids": [
-    "0b0fdb28-f7b1-4c30-9f2c-14a9074da22d",
-    "18aa69d5-9611-49fe-8aa4-7b91d5980dbc",
-    "1de17747-27e8-40bb-b6f7-6d5402d4705c",
-    "21f78330-6b0a-4c76-974e-c2a1ef0c098d",
-    "2dfdd358-e3cd-4bf5-871b-37689b7951e9",
-    "300fd0a2-23e6-4da9-bfaa-ad626097d5b5",
-    "3477e1cc-46af-46f4-9ea2-bdf0bf1f880e",
-    "35b2b172-5fbc-4e4d-a011-390ee1b6c848",
-    "43fea418-db6f-4953-89d1-6873b2ca41a8",
-    "44906d21-83cc-49ec-8505-4f7b020ac05f",
-    "48f7217e-ae11-44bd-ac42-7c8d9dd5dc36",
-    "541f7525-a9a4-493d-b724-354ae6d37de5",
-    "5bb06e6f-e3af-4caa-b66d-77248ad46b61",
-    "65d8b481-ebe9-4029-98a8-dd4693340bff",
-    "68f7d1bf-48c7-483e-b17f-a60008854b46",
-    "6c044dd1-8938-4d62-a7b2-e2298de08f70",
-    "6fa78914-85b3-46fd-977a-0e5b4d29eca4",
-    "9ffe4d90-b46c-4606-89cb-1b724104f6ea",
-    "a62e6cf4-1adb-4c28-b24b-91287bb23e96",
-    "b0907441-30fe-436a-b29c-585b57eabfc3",
-    "b2ff15b8-1be4-4f94-b4cc-aa959a50288e",
-    "b368b1bd-3273-40a9-8102-27501f4d0e15",
-    "b97a11c2-7119-4399-9565-bf69520d3988",
-    "c04d4fd4-e5aa-431d-824b-8bc94245f103",
-    "d0025d29-d652-4af8-b367-13142d5532df",
-    "da35de40-6fde-4018-bda8-b0ae91ed872a",
-    "dab16c93-9788-46e0-9345-838ebeda8d54",
-    "ebf8d006-2997-431b-b4cb-9692741b45ca",
-    "f05575f8-4961-4780-83fc-3584d9146a14",
-    "f6ea8085-5ba9-43b6-994d-04be35c5793b",
-    "fba2fa87-3f2a-4a9f-a19e-a1f9dada4118"
-   ]
-  },
-  {
    "issue": 2392,
    "reason": "Backlog triage: needs #2392 (Card Support: token creation with granted triggered ability + keyword)",
    "oracle_ids": [
@@ -2208,105 +844,6 @@
     "cff8b4e9-c60c-42c1-ad2e-74ae9d7f3afb",
     "dd757328-0593-4fc7-a099-e82f5c0677ff",
     "ebc9ff52-c914-4c48-9d35-0e4cd07741cb"
-   ]
-  },
-  {
-   "issue": 3240,
-   "reason": "Backlog triage: needs #3240 (Model no-combat-damage assignment before supporting unblocked life-loss riders)",
-   "oracle_ids": [
-    "0b583980-1508-4247-8a28-7127241d8ec0",
-    "0d063c0e-66bc-4a9c-98aa-a381b9cea120",
-    "0d39513a-1f05-4d9a-a772-745f4f1a3471",
-    "0d9ac5e0-2b4e-4e7b-937e-9e9bfce7e96b",
-    "13b5c9ef-d0e3-453d-ae5e-8de4f310cc38",
-    "1aa6b31b-cd30-4741-abc6-2ef72e445630",
-    "280148c5-3a2f-48f7-a147-4578f2068073",
-    "3106ba15-08d7-474c-a384-6848b713ba8d",
-    "50bebbb9-01b7-4eb6-8efd-307c9bcd2517",
-    "953bdefa-4639-4524-af5c-5055d1289f40",
-    "994de451-14f9-466f-a56e-da052b4666e5",
-    "b16b10ec-a6a3-4bda-a561-9b7bb8eee194",
-    "b3a479d4-3e36-496b-abf8-b83231628d76",
-    "b49baf80-237c-41ee-8a22-2b6a68a313e7",
-    "b7aa0625-c691-4219-b099-3798b349d09c",
-    "bf957e0b-3070-4a85-a63d-3dadd7364d53",
-    "c4161335-1150-4f0d-bd2b-9211efb3bea6",
-    "ce936736-915f-44bb-a709-b3bdcf90a3be",
-    "ce976cb2-2b69-4d00-918c-d4900244ac86",
-    "cf9fc317-3184-4999-84ef-945a8842096e",
-    "d135c457-9be5-4a6e-a6fb-5b35cfb70cb0",
-    "ed0cf504-c365-4486-92bc-c329b83b99d0",
-    "f973daa7-241e-4eb7-9d98-9ea7557caa3a",
-    "ffae3ff4-67f7-4e41-b166-c63f88c7aa08"
-   ]
-  },
-  {
-   "issue": 3147,
-   "reason": "Backlog triage: needs #3147 (Refresh Aura timestamps when attachments change)",
-   "oracle_ids": [
-    "0b772ef2-b760-400b-8e5b-f4b98e6c935d",
-    "1ba45691-417b-4e6a-be45-6027e4f04599",
-    "1e687c04-b573-425d-b2d1-0e0cbe02bb52",
-    "31caa417-12f7-468b-9f3a-ccfb80e5bc2f",
-    "445c46d1-b571-4fe9-92cc-2873242d748f",
-    "515fb257-ec07-4978-af16-47a10a22ba3c",
-    "51ca5965-ae39-4e51-8948-9a230a03f906",
-    "5d96170f-14dd-496e-a485-bd3b9eedfe02",
-    "79085dea-8daa-41c0-a975-61e3e6da2e26",
-    "7a98a1d1-7366-4b38-9047-48269790d328",
-    "7c521612-21c6-4c4b-b10e-66e70928609b",
-    "8b70d296-2756-4bda-b51e-f93be395fce7",
-    "98950aaf-d0b8-420b-9e6a-c7d07d0f8588",
-    "acfc3e07-757f-4ccf-a65e-bee07ce87f40",
-    "b46526af-6b88-42c4-b317-4b499f151ff0",
-    "b881abd7-1fe7-4404-b9ba-fb64869126fc",
-    "c408717c-e07b-484f-9c81-5666595adf81",
-    "c80935bf-c17f-4940-ad9f-3f4e3e8f71bc",
-    "cbf68ddd-596f-4b2d-b93c-3b7976ba4d37",
-    "d0bb7a44-f93b-4acb-b69f-81efe0a3ae2d",
-    "e8f213eb-58db-4fab-bd0b-2acfd0a86ac3",
-    "ed06b85a-e85f-47c4-ba90-1664e69a338f",
-    "f496ff42-3644-494a-9f21-27f781ee880b",
-    "fdaa0faf-e7ee-48b3-9330-de0fc3792ad3"
-   ]
-  },
-  {
-   "issue": 3444,
-   "reason": "Backlog triage: needs #3444 (Engine: Changeling spells don't match creature-subtype filters on cast-trigger and spell cost-modifier routes)",
-   "oracle_ids": [
-    "0b96cd7a-2132-4ff2-9666-6e2fbd0a2160",
-    "0fcfc145-9371-40a8-9194-84e5fd700a8d",
-    "169c468e-0e17-450b-8954-df47d78ad8f8",
-    "1990012e-2a92-4e76-917a-f90fb7a4ed66",
-    "1cad92ce-55c8-4b78-8d8c-56645ef8e6ee",
-    "25187c05-ed6a-4690-b92b-89c532fdb780",
-    "31d572b8-2c5e-4819-b2a6-e7ef90872d9e",
-    "393a5d32-fc8e-422b-a957-59e545a54cb6",
-    "3d04aa8c-7bff-42c6-bed3-0b18d2cb1529",
-    "3d416f83-32b8-4dad-8e4d-3acd182bbe44",
-    "48cce741-cfbd-4ed9-a7ac-38880867a286",
-    "4a3fdb8e-4699-4bd9-84e6-3cc7fea0e1ef",
-    "4f07a2e6-692b-4d8c-9ecf-4d94b03706a0",
-    "6c901ff4-15c3-468f-9a1b-4c69a7bbc31a",
-    "6caafe5a-884d-49e8-a62a-7bf609f0ce53",
-    "736168bb-0a5c-4b29-9f82-1319cd112873",
-    "74466fa6-34d9-42f9-8590-c7f1fa672bf5",
-    "77b832a8-a3af-44fe-bc67-72510d292667",
-    "7accdc91-3140-4096-a71f-0cee38d29e96",
-    "7ceaddba-6301-45f8-86a1-ad4c6e6d3297",
-    "82d8732b-8246-4fbf-96aa-e192daf527f1",
-    "8443b8c2-d0ab-4fb1-ad35-7e5e4cb345b6",
-    "87b22b09-4f6d-4bc5-9cfc-663e4c7c6981",
-    "92eb07ca-ec57-48c3-98ce-9e878bd968c1",
-    "95df54e2-0196-4e54-8144-de5982ce07f5",
-    "9ca64b8e-e9d2-41b3-b229-6fcdc48a8371",
-    "9f6828e3-39d9-45d9-9bf1-0e3737a0321e",
-    "a5f7967e-d357-4ab6-96ac-77262864f280",
-    "a6e7cbfc-6d5a-4a67-9dad-d512d3c97bda",
-    "bb23221a-f1d0-421d-9769-132e2b26b804",
-    "bbcae463-ba05-4cfe-9c25-13f2e64698c7",
-    "bd7111bc-9b8f-4c4b-b61c-7841a857ce6b",
-    "ea31c9a4-af4f-4cab-b53c-77ef4241d4a6"
    ]
   },
   {
@@ -2350,53 +887,12 @@
    ]
   },
   {
-   "issue": 3579,
-   "reason": "Backlog triage: needs #3579 (Engine: copied ability observations use the physical card's source name)",
-   "oracle_ids": [
-    "0bd11d6c-b707-4b37-b49c-a3274b2a5a81",
-    "276c4643-13ad-43bf-840b-08c025ebc065",
-    "2e00ccc9-6d5f-4de3-bbec-48b49d363244",
-    "3e8abec7-1e18-460a-9d88-30969755ebd2",
-    "724767ca-bd84-4137-9133-4ad2e96b8428",
-    "94357494-4ccc-43d4-b2d4-351581cbf9b6"
-   ]
-  },
-  {
    "issue": 2448,
    "reason": "Backlog triage: needs #2448 (Card Support: reveal-top-partition chosen-type / chosen-name variants)",
    "oracle_ids": [
     "0be157fa-b2d3-415e-acb0-173fd1603fde",
     "4e48e76c-8756-4378-a722-2e2929feb74f",
     "75d56a0a-2f64-4e80-b83e-85942d3e6dd7"
-   ]
-  },
-  {
-   "issue": 2299,
-   "reason": "Backlog triage: needs #2299 (Card Support: life amount equal to a target permanent's power/toughness in sequences)",
-   "oracle_ids": [
-    "0c8cb2ec-5b58-497c-a6e7-2d25512d5a44",
-    "26f8626a-ce64-450c-bda5-833df2fbb4fb",
-    "2a573cc3-0a2f-4f06-bbac-c762adb9bae4",
-    "32025108-0dba-40bd-88db-5fcc48e3d054",
-    "42946216-59e2-46dc-b770-5e604512f949",
-    "44db1ff5-7082-4da4-8f4f-4a2d2e3d7666",
-    "46327e52-b04a-4155-bda6-9559e46fb9ed",
-    "6c40f825-836e-4b76-8e43-267b4abf013b",
-    "7121b877-d262-4627-acd8-a159f8a779b1",
-    "73fdb375-9c71-421d-8027-8636e3ea8f35",
-    "8af33199-d3ad-44fe-8ee0-abbe36a2278b",
-    "9ce8691a-d9e2-45b2-bda0-2c3891b55307",
-    "a10ce333-48d7-499b-9355-f381f2395497",
-    "aa2c0d23-8df8-408b-a8c0-c4cd005f078d",
-    "ab94d8f7-f811-436a-9a22-9a12bd929e98",
-    "b22f4797-c74f-4d95-9528-c16c2bc4c05b",
-    "c1bc819a-f291-4b55-94f7-269f160ce76b",
-    "c1cb870a-8c1f-435c-b678-e456c4d2d627",
-    "dc5a501c-e16c-4d4b-a510-70a14272473e",
-    "dcb9c2a7-ae54-4ddc-a567-640bf4bf4366",
-    "ea38a211-a7b0-49fe-b5dc-7eca7610cccb",
-    "ebdd0027-3340-459e-a598-dd416e76744f",
-    "f0ead7f5-5c82-40fd-8e89-3e3c5d31fbad"
    ]
   },
   {
@@ -2421,37 +917,6 @@
     "e8b1672c-e5b1-41e7-9f34-c822f1587369",
     "f805b100-49b8-4d23-a768-e8de8bb0daa3",
     "fa5a9083-e6f7-4f61-9327-a6b96db220c7"
-   ]
-  },
-  {
-   "issue": 3504,
-   "reason": "Backlog triage: needs #3504 (Engine: effect-added blockers and their combat triggers (CR 509.3a-d))",
-   "oracle_ids": [
-    "0cd99210-8d34-4112-8e41-7e8c5d2a95b9",
-    "0e9c7380-7584-43e6-8c31-5d1bb1685fe0",
-    "1f0883f8-89c9-4620-9837-72a2909e0599",
-    "29b0f3bd-d9bd-4c54-b4c3-9c2e01720e34",
-    "38e64b15-47c0-4453-a51e-a53c1aebc8d0",
-    "49471b65-be9d-4ded-b2e5-dfc81b306b54",
-    "4acb586c-dd87-452c-b3d8-728a4396aae6",
-    "57303267-7e69-4bd3-8e1f-a528d41121a1",
-    "66412a7a-4ec0-41f0-80ad-eb483213ff81",
-    "6a1a9e8a-a323-489a-b4db-b04da76662f4",
-    "6f5d31d1-3493-4d1b-bbf9-1726e47507db",
-    "71433aef-5a06-449e-93b1-9565cb0afd93",
-    "7fc3c2a5-2754-4237-8a37-cb3166c20c3c",
-    "887a9f2f-17b4-4a20-a464-9665cde6f293",
-    "90d8020c-a3e4-4dee-9abf-25d80406b8ab",
-    "a4c59feb-e76a-4e08-b296-21c3e61cfc64",
-    "a9be4be0-71fe-41d9-8f30-351385753fc9",
-    "aaaaf370-6486-4e17-9a93-92e05ebcf29f",
-    "ad2e4ab0-d990-472d-8788-3f85215da51c",
-    "af045109-ed00-469f-814b-c759c0c5357c",
-    "b760b1db-764b-4b40-8a84-691b5c9c1dbc",
-    "ccad8b03-5ff1-4895-94e0-0c96883cb875",
-    "cf5bf1ef-e40b-4fb5-8148-d4ca7a307501",
-    "ee79b00d-9b2a-454d-a20c-edb073ef69cf",
-    "efbb5b87-d175-477e-a490-85dd98b62de6"
    ]
   },
   {
@@ -2492,48 +957,6 @@
    ]
   },
   {
-   "issue": 3580,
-   "reason": "Backlog triage: needs #3580 (Engine: fixed-timing delayed triggers expose their creating ability's whole text)",
-   "oracle_ids": [
-    "0e084342-31ff-47a5-9fd8-5b385add7a1a",
-    "0ec88e35-191b-411b-9eb0-2dfef7ae4174",
-    "16af0a22-833e-47c6-ac27-002702194595",
-    "17e45fd8-c924-4b42-87ad-189469a8dd18",
-    "1c6f95fd-f8d0-4d22-aa21-29e5c70b2f85"
-   ]
-  },
-  {
-   "issue": 1589,
-   "reason": "Backlog triage: needs #1589 (Card support: \"Partner with\" pair-fetch ETB (Brallin, Skyshark Rider))",
-   "oracle_ids": [
-    "0e14f59f-021a-4ad3-a26b-8f79e680c426",
-    "1675476c-25b1-46c2-81ce-fef9a2360bcc",
-    "16a44586-ea1d-45f1-b9de-da1c11f729df",
-    "20dbfc9a-172e-4065-bfde-d40de3131787",
-    "22a93a6d-fe58-4135-8ac2-6b92e9bb75a3",
-    "2837be10-23ad-49d2-943e-b1e00edbbbd9",
-    "2a2376b8-6962-4f9e-ba36-fd7de87dc77d",
-    "31af65c3-602b-4ac9-a25f-dccb88f8f751",
-    "3579e40c-6ec5-4927-8252-5a188db400ab",
-    "4bd1d079-314e-4fb5-9b43-c9c83e5528bc",
-    "4eda40a2-39e5-4b0e-ba6d-8a6f89d6f55f",
-    "4f13ed2e-7790-499f-87bf-07480b567811",
-    "502849a6-8e65-40f3-b348-a41c4f939768",
-    "58ee8c10-7be8-4889-944d-13cae0a4166d",
-    "59a405d7-2f28-41b8-a5bb-011f45a5fdf2",
-    "680a3e17-5144-4e97-bc59-9f5fc3ad6514",
-    "6a0b78fb-3838-47d9-8d1a-b6b0c0e8927d",
-    "7683c2b2-a06f-4691-9cc5-1968dc032885",
-    "7ccc2740-e659-452d-95e8-5dee958322fa",
-    "7dec219b-96d1-4d4c-b3ac-15eda9d2ccc6",
-    "81ab8947-8046-4944-ae58-006a6eefa08a",
-    "a7195e9f-53fa-4fb5-b1f1-099c0a772090",
-    "aa7d3e99-fc14-4f62-bf00-c0428c11e4f2",
-    "b96b1341-0c15-4816-be2d-5cc98b2afb63",
-    "e191976c-6ab1-4a23-aeb8-8a88bd4bd203"
-   ]
-  },
-  {
    "issue": 2283,
    "reason": "Backlog triage: needs #2283 (Card Support: named-counter (bounty/fungus/infection/...) counter-on-subject triggers)",
    "oracle_ids": [
@@ -2570,21 +993,6 @@
    ]
   },
   {
-   "issue": 3582,
-   "reason": "Backlog triage: needs #3582 (Engine: exile-until-source-leaves returns via a triggered ability instead of immediately)",
-   "oracle_ids": [
-    "0e4150db-ac43-48b4-9791-0d874906acf5",
-    "0f5f6f3e-1b3c-43e2-b11d-bd454366845c",
-    "10e0b563-4dfc-4530-a010-0ba40bdf02ac",
-    "22c643b1-62dd-477c-8944-97b3becdfdbe",
-    "5a2d0df9-950e-4c3d-8a08-275f179e33c7",
-    "6a98b586-5187-48a1-bde3-f6141f3e9cb1",
-    "909becbc-1d84-4e94-b589-e58438569403",
-    "b1bc8e58-ea4f-46a9-b833-d780cf6758b3",
-    "b21c99b3-b975-4428-9c9a-326ded2fa8dc"
-   ]
-  },
-  {
    "issue": 2221,
    "reason": "Backlog triage: needs #2221 (Card Support: \"A deck can have any number of cards named X\" deck-construction static (Rat Colony, Relentless Rats, Seven Dwarves))",
    "oracle_ids": [
@@ -2598,90 +1006,6 @@
     "7423b3b9-56eb-4cf2-8ada-135918219c4b",
     "ec77d23b-0165-450d-9aae-73b755163753",
     "f9453fe2-fadf-4cd4-8d2c-0eaa0e2d78d6"
-   ]
-  },
-  {
-   "issue": 3437,
-   "reason": "Backlog triage: needs #3437 (Engine: cascade commander prompts reveal randomized library-bottom order)",
-   "oracle_ids": [
-    "0e636c98-67c7-4f02-b909-5d43e276fa41",
-    "83f87884-f0f9-482e-887e-35a8a5c20eb0",
-    "8dedb9a7-0afa-4dff-b124-2344c170f11a",
-    "8ea10a5a-b698-4f7d-a9c8-520f8d835f34",
-    "8f351961-69e3-4637-b010-d13f19daca39",
-    "9167a585-b742-427d-b840-e024f6878a5c",
-    "ec2968fb-163d-4907-862b-b84a1f167833",
-    "ec726c54-987b-48ed-8ffa-ec73a5e35333",
-    "eca32dcd-6845-433e-a631-ed1f0ee78f25",
-    "ef1e2d3d-e977-4729-9430-eba6242e5dfe"
-   ]
-  },
-  {
-   "issue": 2441,
-   "reason": "Backlog triage: needs #2441 (Card Support: 'you own' ownership selector family (~35 cards))",
-   "oracle_ids": [
-    "0e768d03-b2a3-4783-9cf5-7470f0203349",
-    "101f06f8-7980-41d1-98fa-3cb959380737",
-    "11c7662f-e688-40a6-98fd-6ae89d231b44",
-    "169a4a77-12ff-4997-9550-bdcd456aa2f7",
-    "2597a1ee-fe9e-44b5-a5e3-d34332c6c123",
-    "34a85d7f-d4ea-4a0f-aa4c-bf0b0f4987bf",
-    "38f5e6bf-18a3-4ff3-9726-a25a9715a2d9",
-    "3a30089d-cd2d-49be-9b06-7a2454117692",
-    "46bfdcec-7cdc-413e-aa77-ed98b64f147b",
-    "56ba78c1-d1eb-4cc1-b70d-98c35d2972ba",
-    "5f085af7-ce66-4019-9516-d1650ee7b6e0",
-    "66bef5a7-79b7-4a9c-98dc-8670f867f04c",
-    "67d66678-a8e6-4f80-bade-1f1daf4b0610",
-    "683775ac-481e-4c26-ab2f-5d2813af0268",
-    "75a7fdd4-046a-433b-b16f-a0424a05c904",
-    "775c41fa-2316-43c9-af34-ac9c9b0db7e2",
-    "884686dd-515c-4484-a324-e7d126903a42",
-    "8ab99b5e-c9e0-45c2-8df2-864ab0ad1caf",
-    "913e6182-706a-4872-8c8a-e146b0ae0738",
-    "945e56b9-709f-4bb3-8a6b-0a04d9202a03",
-    "a1ab033f-9605-4ca2-a98b-c0b2e1599609",
-    "a6b28298-9624-49d7-ad73-fcd1fd3556d2",
-    "a8bf8ff8-d924-4fd2-b5ed-05b38f55325a",
-    "ae1df2ad-f34c-4569-92f2-98be776c612d",
-    "afad2e76-4b53-4884-8f96-ba68b0808990",
-    "afe11d79-1edd-4175-9cdd-11e475240e7a",
-    "b1462c82-7702-451b-b612-990353a79ac4",
-    "b2f3c27e-b646-4449-901a-8b809cdfa84e",
-    "bac0fcee-9c1a-46b7-86c8-ffbfcc1e96de",
-    "c48d844c-3976-4fa5-8e0d-3f0e535e7619",
-    "c5054364-2a19-4b70-869b-94d48b7b12c0",
-    "c7d9ff27-f1fc-42e4-a47b-d2e6d68e4035",
-    "e05f1a43-16ce-4e88-b0ad-2202efb25516",
-    "e1efd99f-d918-4cd1-b85f-b90b106c3c88",
-    "e9137b54-3464-4f57-95e3-f94bf2ac854e",
-    "ef9a5bd1-6ce2-4570-9d42-89d997e2fc6f",
-    "f29f4c73-5e5c-4341-8582-2873fbe5c5a3"
-   ]
-  },
-  {
-   "issue": 2261,
-   "reason": "Backlog triage: needs #2261 (Card Support: turn-restricted controlled-group statics (\"During your turn / During turns other than yours, ... you control get/have ...\") (~9 cards))",
-   "oracle_ids": [
-    "0eaec4ec-0f50-4470-a7bf-acd8c6c52dc2",
-    "1d88014b-8189-4a88-bee3-c2310d36f6e8",
-    "1fa94925-04e5-4073-91af-1857dbc09991",
-    "4a0cc2a2-3711-473a-b2c5-b1e52b34e4fb",
-    "6332d6d3-1d77-486c-b040-02fc7225f245",
-    "8a8fe94f-81aa-4725-ace6-ed56a1e1ed91",
-    "95efbb81-2418-42ed-ae34-5759efff8253",
-    "9fdad42a-9db5-4d91-9e80-9d5ce19038b8",
-    "a59ff932-f758-476e-ba31-0623bd748231",
-    "a73757e5-3430-42ed-8d1a-922c414c7f21",
-    "acb0fa6a-89c8-4957-881e-c61659e86f97",
-    "b0322e2e-e9f9-4fe2-a7a5-3e49665ad177",
-    "bddb2064-afdb-4184-ae4a-633745e64a3c",
-    "c71d3775-0c71-4e37-979d-35e319f357f0",
-    "cffb615c-2de0-4c65-9d0b-08a649ba0695",
-    "d9c2e674-11a9-47f0-8790-a53b62c43fe6",
-    "dcc29e59-341c-4175-aa54-f535e2c3e355",
-    "e802bf11-d3c7-4aad-8e85-99b39ff50d70",
-    "fb773114-6161-46a3-ab30-1853958fbcb0"
    ]
   },
   {
@@ -2730,39 +1054,6 @@
     "cbd483b5-5554-43ed-a729-535d01b0d5d3",
     "ece44a82-dcf0-4439-bdd9-a09c99a6f159",
     "f105960e-6609-4192-afc0-e243013b7cc1"
-   ]
-  },
-  {
-   "issue": 2411,
-   "reason": "Backlog triage: needs #2411 (Card Support: Sneak keyword (blocks Kitsune's Technique mill))",
-   "oracle_ids": [
-    "0f35cf85-6783-4d69-b5e6-a81f7c1f21e7",
-    "1939679b-ea2e-4a75-b3ce-d7af68437484",
-    "194284f7-cf92-4d9f-a8ce-e4dc3505ab7a",
-    "2c5044ff-a303-4276-8e23-7caac30a275b",
-    "306652a8-9a9c-4b33-96d7-b59234d148e9",
-    "348c7e22-2179-41b8-a5d2-8dd488e7e66d",
-    "3e0f8ab3-75a6-49a2-a228-fa720cbde3d8",
-    "41fbdaa2-7a7a-44d5-a8f4-77624350eedd",
-    "42f12942-9ac1-497e-a8b7-9f66a5afd0ae",
-    "532ee9c3-391c-44db-8ed5-a1d28fd7f876",
-    "59d96fc0-6580-43c2-8c6a-dcf983644561",
-    "6496eea7-38f5-4428-a379-b08b0eeb5239",
-    "6a51bb21-0c01-4ad8-99d7-17685db90b69",
-    "7246638e-0361-40e3-8019-3c10210a593e",
-    "8c1e5b25-ee5a-4ea9-a715-08dd1a4f51c4",
-    "90b1226f-4c90-47fd-98f3-ad4edd3b3518",
-    "933fe6e5-8d00-4411-aa54-7780382c1ea6",
-    "b46647a1-0c91-451b-8c0b-be8fe02faee2",
-    "bb6aef0d-052b-44e6-b4cd-2d2eafd84969",
-    "c3ea6af5-48b9-45d2-9576-46cacb2db5b0",
-    "d14f620c-0fbd-485c-9fe4-34949e742147",
-    "d92714c0-4e22-47f9-a4d4-405894e734d0",
-    "dabd0867-ee3f-40cb-8314-b4a3966f8b24",
-    "e53fb128-bf90-4af6-b998-ef9c250001cb",
-    "e7ae3ee7-824f-4dcb-8f28-7de99e4d8c3e",
-    "e98c2af9-1393-487d-b8e9-f49a67bb7296",
-    "f58a5f8b-254c-4206-bdbe-55a23798ed2d"
    ]
   },
   {
@@ -2912,96 +1203,12 @@
    ]
   },
   {
-   "issue": 3447,
-   "reason": "Backlog triage: needs #3447 (Engine: identify same-named sources in exile spell-cast permission choices)",
-   "oracle_ids": [
-    "114e1d2c-cefc-4e2a-922e-3b2ceed1871d"
-   ]
-  },
-  {
    "issue": 2319,
    "reason": "Backlog triage: needs #2319 (Card Support: qualified protection predicates (protection from \u003ctype\u003e spells / non-\u003csubtype\u003e creatures))",
    "oracle_ids": [
     "11c2e14c-cee5-480d-b1be-a6b7e245332a",
     "557cc9a7-c8cc-4823-b108-2dfe648c789d",
     "654bcf7f-9325-4a4b-8a50-41fdd2b7e514"
-   ]
-  },
-  {
-   "issue": 2450,
-   "reason": "Backlog triage: needs #2450 (Card Support: reveal-and-exile hand partition family)",
-   "oracle_ids": [
-    "121bd1af-da21-4937-a911-377c5b430796",
-    "1267dfda-eb1a-4963-9fe3-fa619d924d7a",
-    "28a972a6-cf67-4ee3-aa91-f7b2549f6c48",
-    "3a38bf69-511f-4851-870f-8a65641d832e",
-    "419b5b4f-cac7-44bf-b1e2-655b5a5d37b1",
-    "41b2ea88-b3b9-44f0-8886-7b2f37b22ebf",
-    "4ffc16e0-1778-4aba-ade3-58146c800f5f",
-    "51b55057-8b14-4277-894b-4813b4f7eb39",
-    "58f12f0d-e2c1-48f9-9e27-d1de8db743cb",
-    "5b31ac7b-7901-484c-b59f-556284fd562c",
-    "5c0f63ad-4bb1-479e-9760-5421265da40b",
-    "5c22447b-7a7f-4a27-8d3b-1bb664ea94c3",
-    "5f089ac6-9e92-4ec2-bf46-a0b08d1e2979",
-    "64132f93-66ac-4794-8c07-a88f9ed0e22b",
-    "66953dfd-d908-41d3-abb4-309c6a165dc3",
-    "6bef2904-1ebe-4e7e-879a-79f4968174fb",
-    "6d720de8-b7b7-478f-ab1a-3487ce76aa00",
-    "8aa1bbc9-b047-4d68-93f4-728e40dafc5e",
-    "8c9164b5-10ed-4cad-af33-7d4b5d3d6bf2",
-    "9a9bc316-9652-46d9-9448-57b8902f5d6f",
-    "abd839ab-8b08-4bc0-900a-3a161c62b06c",
-    "ba2c2a65-256a-46db-bf2b-b02b7d114a42",
-    "bef3fca4-7290-416c-a100-1b7abbe7886e",
-    "c469133e-174d-476b-b135-bbf15e415e72",
-    "cef7396d-2168-4282-bf38-670ca9eebd91",
-    "da1ea03f-747f-46c9-8ff5-7e85996df804",
-    "fb46b300-8a39-40d2-8bc7-31b90c822e22"
-   ]
-  },
-  {
-   "issue": 2351,
-   "reason": "Backlog triage: needs #2351 (Card Support: finality-counter graveyard return / reanimation riders)",
-   "oracle_ids": [
-    "127f6985-c1f4-487f-b5ee-c84524cd6c55",
-    "1692f19e-4906-4808-965f-5f0284004f55",
-    "24c3c505-ddaa-4adb-983e-7c78d9933cc7",
-    "2cdbaa4e-8907-49dc-9fa9-0df70db3bf23",
-    "2d44bdd2-aa31-415a-be71-d9e98ef12334",
-    "2dd32fec-5bc3-4cc0-a9b4-814229a64914",
-    "36bfcc4a-7f66-4649-ab6b-18d360299d46",
-    "3dee768a-612c-4960-bad2-2fe5b83a70c3",
-    "4df179b4-7c6b-4e63-9d7d-62f4df377989",
-    "50994df7-300d-4e30-897a-0974dc0820ee",
-    "54c3d8ba-ee7c-4f15-8ee3-e5daf860b428",
-    "60b18d94-8ae5-4508-b4db-18f92c2d39fd",
-    "68957dca-df5c-4051-af22-407cb7e47200",
-    "6f4c94b6-f829-4646-a574-083997b78dfb",
-    "71ac4d8c-5b58-4ea8-996b-f0289717c4bb",
-    "74e3243b-6707-4769-8767-7cf2ef71009a",
-    "76d07c99-8c6b-4c2c-a0f6-47541999015b",
-    "77216636-f76d-4c5e-b1ac-ab1844753f05",
-    "791cbb7c-7935-4902-b050-9ea9d030e9fa",
-    "86d67952-19b8-4bb8-b7d7-b2751e86591c",
-    "8b6d37a7-a88e-45dd-b45e-642a44caaf05",
-    "91596da5-5b1a-430c-a878-7757ae366b6b",
-    "91b1db8c-4bce-43d1-94ab-14b1435686c7",
-    "947b40a2-e272-4ef6-85fb-3d767a21bc7a",
-    "9ed6aa5b-4369-42f7-9853-aae1ac9b17e2",
-    "a08f79b7-d66f-47da-9670-afd7409c0c5c",
-    "a75b02ba-b0c8-47e3-a05c-e9ba221a7578",
-    "a7fea839-d7d7-48b4-aeaf-133767532e32",
-    "adc47a25-daab-49c7-93a5-5bbf2bc20cf9",
-    "aefea339-8a0d-4531-8a62-afaecc88d078",
-    "b1ffba56-1c1b-44a5-ad8c-097c417ab276",
-    "c612ba0a-5134-45fa-a762-f4621bda4f83",
-    "cb70a360-898e-443a-b053-38e35ea2baa2",
-    "ced5fe9a-4237-4c89-9dd6-b133b966ebcc",
-    "d6026309-aae9-43e7-938b-69db7af7139c",
-    "d90a5213-3363-4cd1-97d6-4fc057f78b2a",
-    "e70a01dd-4dbe-4811-ac93-1c6d0142e06e",
-    "e853e2fb-f90d-4934-aa70-c8d3cdf12e56"
    ]
   },
   {
@@ -3156,64 +1363,6 @@
    "reason": "Backlog triage: needs #2127 (Card Support: counter-placement replacement recipient unions beyond card-type (subtype-list, type-or-subtype, team, permanent-or-self))",
    "oracle_ids": [
     "16156274-8dc0-439c-94c4-e8c89bbb5687"
-   ]
-  },
-  {
-   "issue": 3435,
-   "reason": "Backlog triage: needs #3435 (Engine: face-down spells cast from hand ignore spell cost modifiers)",
-   "oracle_ids": [
-    "170adfe9-ffbe-40b1-b665-e756e7eb0302",
-    "1a02cb6d-965a-4eeb-b126-8e153d4832a2",
-    "1ce239f2-79ad-4a30-8e8f-f985045f78dc",
-    "1dfaa773-7cd5-4489-9790-661cef4ed6f3",
-    "245934d9-c7b7-4a97-9c56-7760d934ef27",
-    "268f423e-b368-4561-ae24-db0f7ca775f4",
-    "26a7f92d-6914-466d-b7c7-9ac121dd5118",
-    "2dd1450e-902e-480a-9c42-1c47549d2eeb",
-    "31b43ad8-a20b-4948-bfd2-56d7fe1a78f0",
-    "31ea0a21-9c47-4917-9df9-3469b6e5243d",
-    "351988f0-59c6-492d-8a39-efa0329e1447",
-    "37c3cd4d-8e9a-46d4-a9c2-55f70a321eb6",
-    "3c8fa799-7f30-4532-8317-f37a7ab787de",
-    "3cbed112-9f2b-46b4-a9c3-bfd8a6856f79",
-    "439e59ab-0350-4729-9352-60e697eaa78d",
-    "4c92b862-34c7-4195-bee3-bcc0cafad140",
-    "4f452ce7-1166-4810-afed-ea5e156a6f52",
-    "4f7e4aff-ef68-44fe-a0dc-b9ab0ecd7146",
-    "50fe31e9-473e-4d2f-b1b5-3eef3c7bb0e6"
-   ]
-  },
-  {
-   "issue": 1676,
-   "reason": "Backlog triage: needs #1676 (Card support: Megamorph keyword (face-down casting + turn-face-up cost))",
-   "oracle_ids": [
-    "177c1f2d-abb9-40ea-afe4-141b08fdeabb",
-    "1c8ef715-3c3c-4d04-9f30-941b870b11d3",
-    "2373e035-25f7-473a-9386-2093f77d3f94",
-    "2bd8a6a4-d0ac-4da3-be1d-5f404ae4b614",
-    "34d90f98-7af5-4c67-8fb3-620237d94d14",
-    "43ace4d5-9006-4bad-bd17-3d368c20564d",
-    "4f5fee21-bf29-4873-baf4-04911c309d81",
-    "59324efc-65b7-4b31-89c5-17aed5c7eeb1",
-    "5b6a821c-51e4-44dc-8353-f4d10eab7fcb",
-    "5eb0d8dc-be4b-4a20-b480-f70514ffb299",
-    "60b0fd7c-a4cc-4a41-8455-debcfeccff81",
-    "678eee7a-549d-4f40-a81c-70d036fc299d",
-    "7a5dae5f-29ab-4996-b236-c754de8769bc",
-    "7f691e0d-dac5-4d7e-8727-dd2cab9a7863",
-    "862af5c4-cb34-4bfa-a7ff-209e103defd6",
-    "979a581b-22a0-4461-8638-d219587323d7",
-    "9c7073e9-c676-4629-814c-a96e7af905cf",
-    "a7d4f5aa-26d4-4363-aa5a-a26d6f791b82",
-    "aa7a9689-e79a-4562-a621-eadc45966ce8",
-    "bde976c6-afed-44bb-8e3d-4103289dff5e",
-    "c08b444b-6617-4199-b9da-5d4e81cd7597",
-    "d0e529e3-0f77-4a55-ba35-46591f48d960",
-    "e12681cc-c66e-4dac-882c-bd8638a2e12c",
-    "ecc42076-5cce-4e00-a21b-34846ea41df2",
-    "f28c18a1-13f8-4360-adc7-9d828ab1e933",
-    "f4378682-359f-48b0-adb7-b996b8d972db",
-    "f496e8cb-1d79-4a78-be15-fdb7e3d0de71"
    ]
   },
   {
@@ -3416,29 +1565,6 @@
    ]
   },
   {
-   "issue": 3616,
-   "reason": "Backlog triage: needs #3616 (Engine: name-uniqueness checks compare printed names of copied permanents)",
-   "oracle_ids": [
-    "1b2ad355-3f1e-4c8b-93ee-848934646b23",
-    "69cc006d-172f-4e4c-bb75-10d772b061b1",
-    "7fca65b8-01fe-4858-97c6-f97ae82cd801",
-    "a97f2f2a-5a8c-4f8a-99d1-83ebc4b0bdba",
-    "e13edf92-cdba-4c24-b81b-088b1554fde6"
-   ]
-  },
-  {
-   "issue": 3333,
-   "reason": "Backlog triage: needs #3333 (Engine: cascade must be a triggered ability, not resolved during casting (CR 702.85a))",
-   "oracle_ids": [
-    "1b3d7411-7a25-4353-83c0-d09525a4fa08",
-    "23695bc2-86d3-4d78-b374-9e83c4cc9cc4",
-    "25ca4b6c-2c4a-40f1-aee8-3bd373572eb7",
-    "2cbccc46-bdef-4dfb-90a4-0278c5c8488a",
-    "55e4d4b2-1bd8-4c29-a21a-c014a974b715",
-    "5611b70d-f8d1-4a8f-b9a2-a356264a7c46"
-   ]
-  },
-  {
    "issue": 2371,
    "reason": "Backlog triage: needs #2371 (Card Support: dig-to-hand 'if you didn't put a card into your hand this way' conditional rider)",
    "oracle_ids": [
@@ -3593,27 +1719,6 @@
    ]
   },
   {
-   "issue": 3592,
-   "reason": "Backlog triage: needs #3592 (Feldon of the Third Path incorrectly makes granted haste copiable)",
-   "oracle_ids": [
-    "21c77cdb-9ba1-4621-b096-7eb94c076cef",
-    "2db23ceb-448b-45d6-a931-d72e8ccdb541",
-    "54ca5904-9099-497a-9684-101656025487",
-    "60fa9f5f-2360-4d5e-b291-1318803e3c9f",
-    "739bbf44-9169-4749-abea-21c20823915f",
-    "75960649-93a4-4d56-b40f-f9fcbb4341d4",
-    "764121bf-535d-40d0-ab9d-65486da31734",
-    "77a9e7cf-76e9-4323-8504-a5b831de00be",
-    "945eaa8b-0ba5-45a6-a02a-763e5bfe3af8",
-    "99c32f20-da98-477d-9eb2-9c0b189d8d88",
-    "9f2d2fda-f098-4375-8fe9-63f929e3928c",
-    "d71d42e0-cd56-4f53-95ff-ecab7f8c6552",
-    "d751580b-bb72-4d1d-be27-d0410f883b2a",
-    "e9fa3e3c-4a7e-4a18-b2ef-15d53ff55321",
-    "eb0b5b5f-54d3-49c6-9ad8-d44a5551acdb"
-   ]
-  },
-  {
    "issue": 2328,
    "reason": "Backlog triage: needs #2328 (Card Support: leading intervening clause in conditional look-at-top battlefield body (Wickerfolk Thresher))",
    "oracle_ids": [
@@ -3645,13 +1750,6 @@
     "d46dcc75-55ff-4226-a392-a49755d269d2",
     "f898bf43-6a9c-46eb-b805-63cb12bab273",
     "f9516b60-36dd-4f8a-bebb-ac1bc0961f07"
-   ]
-  },
-  {
-   "issue": 3359,
-   "reason": "Backlog triage: needs #3359 (Engine: Adventure resolution exile must compete with other graveyard replacements (CR 616.1, 715.3d))",
-   "oracle_ids": [
-    "22d82f4c-2896-477e-8d20-8fe43acd4ba2"
    ]
   },
   {
@@ -3798,38 +1896,6 @@
    "oracle_ids": [
     "2daa5b89-e772-4a2b-ad52-bbbf148c7b2f",
     "45bcebd0-5e93-4433-b92f-b4c161d04bd6"
-   ]
-  },
-  {
-   "issue": 3596,
-   "reason": "Backlog triage: needs #3596 (Engine: Siege defeat needs its intrinsic triggered ability)",
-   "oracle_ids": [
-    "2e0d12dc-55fa-4363-b28f-612e7cfa12c6",
-    "323437f5-cc6c-4579-b591-499476dffb3c",
-    "329fcb1e-7066-46c5-ba27-20ed2b18c1ba",
-    "4b1874af-4ea5-4e22-a4d4-e718d75fe95e",
-    "4f0bcfe5-7e52-4249-a26a-482619716f18",
-    "530dc119-e266-4525-abe9-7fab599e9de2",
-    "5c7f02ad-1daf-4d1a-bef0-0b2064f9b67e",
-    "66914a34-59b3-48a0-9305-ebd956d34f02",
-    "7209f2b6-8851-42ab-bac6-5cf06e211e46",
-    "78da7a38-0f08-4371-bda3-38f079f7724d",
-    "85c799e9-74d5-459e-b168-b95ed78cd4e9",
-    "86c32a56-3272-4738-b0b3-a8aa49a17ce4",
-    "8faa4330-07bb-4b65-810a-bbce29d3cd42",
-    "9794e31f-e73d-4aa0-a421-dc496080c987",
-    "ba5f7f37-352a-4b9c-b648-0ba5c8d842fc",
-    "c877a430-75bc-45ac-b11d-2365d11ed341",
-    "dd5a9ea5-0f27-4492-97d1-1a9970094c19",
-    "f1acb469-9d02-44e6-8c09-8b4157551b2c",
-    "fe84933e-d98f-4cbc-b272-387a80894e31"
-   ]
-  },
-  {
-   "issue": 3600,
-   "reason": "Backlog triage: needs #3600 (Engine: additional beginning phases incorrectly clear summoning sickness)",
-   "oracle_ids": [
-    "2ee9d018-02c7-43e7-ba2e-95e36d8ac0e8"
    ]
   },
   {
@@ -4086,27 +2152,6 @@
    ]
   },
   {
-   "issue": 1172,
-   "reason": "Backlog triage: needs #1172 (Unearth: model the \"exile it if it would leave the battlefield\" replacement)",
-   "oracle_ids": [
-    "3be40d81-9be5-4f39-8ce4-920c26cf2748",
-    "4284ff9f-4085-4874-abc7-95467cb759a5",
-    "48054407-b5e1-431c-ad03-c12a31d0d9a8",
-    "6dff1d15-604f-4eea-9b7a-0c0ba6afbbac",
-    "8b5c6754-36bd-44ac-b0c0-5a3cd2d9f2c3",
-    "95ac482c-c6ad-49b4-937e-460241ae355f",
-    "9833e3bd-6e7f-41b7-bf7e-ffb74ff17844",
-    "b3329240-c812-45ea-a7f8-4d79cd4ed515",
-    "bb1b4786-3804-486b-9fd9-85848d24d362",
-    "c3e4a6ce-4a36-43a4-8e80-3c16a9101b79",
-    "c857de66-f4e0-4e97-ad01-fac623af8225",
-    "d1678eed-a335-454c-9fa1-749317500a36",
-    "d4d65797-2b92-4265-9169-133120c86c7f",
-    "d9cc9fc9-522e-4598-9a09-c95824d77acd",
-    "fe71ada0-ac86-4035-9b6b-4c24ae65034c"
-   ]
-  },
-  {
    "issue": 2318,
    "reason": "Backlog triage: needs #2318 (Card Support: disjunctive 'protection from A or from B until end of turn' choice grants)",
    "oracle_ids": [
@@ -4115,27 +2160,6 @@
     "669701a5-fd7a-43f8-93f4-da7a8c4dd3dc",
     "cddf2e46-79dc-4d6f-bb67-db55d966e8e2",
     "ea393815-0202-4edc-aa1e-6885fe9b20ab"
-   ]
-  },
-  {
-   "issue": 3560,
-   "reason": "Backlog triage: needs #3560 (Engine: evolve ignores phased-out entering creature’s last-known stats)",
-   "oracle_ids": [
-    "4061572b-b7ff-4d06-9f71-9e66e064593d",
-    "52d8e492-b7b7-4ad4-8f1f-5c50993e55e0",
-    "572afa0f-9e82-4899-b622-a7554625b9f4",
-    "7b7e622c-815a-44a0-88ff-62bbe8dd5582",
-    "8520ee67-439b-4f15-838b-420bacbb8b13"
-   ]
-  },
-  {
-   "issue": 3374,
-   "reason": "Backlog triage: needs #3374 (Engine: face-down spells expose hidden colors, subtypes and supertypes to spell qualifiers (CR 708.2))",
-   "oracle_ids": [
-    "40e5c7fe-4d7a-41c0-8b90-ea0b46a01c9d",
-    "637ddd65-112d-40f7-9bab-a61724d9165c",
-    "66e74e8f-036e-4b26-a4a8-2365891765bc",
-    "67a10da3-76f2-4f4a-90d1-e77abb5842fe"
    ]
   },
   {
@@ -4219,13 +2243,6 @@
    ]
   },
   {
-   "issue": 3390,
-   "reason": "Backlog triage: needs #3390 (Engine: mutating over a creature loses its triggered-ability resolution history)",
-   "oracle_ids": [
-    "4864cc98-4fde-4010-81e9-ea4944347e7e"
-   ]
-  },
-  {
    "issue": 1887,
    "reason": "Backlog triage: needs #1887 (cardgen: support Rune Snag — counter-unless-pay cost rider scaling by cards named self in graveyards)",
    "oracle_ids": [
@@ -4265,28 +2282,10 @@
    ]
   },
   {
-   "issue": 3602,
-   "reason": "Backlog triage: needs #3602 (Engine: gaining control of Control Magic does not transfer enchanted creature)",
-   "oracle_ids": [
-    "4cd82c7a-86df-4d29-b578-c009208c0d4b"
-   ]
-  },
-  {
    "issue": 1682,
    "reason": "Backlog triage: needs #1682 (Card support: Tanuki Transplanter (Reconfigure keyword + attack-triggered conditional mana))",
    "oracle_ids": [
     "4d1c7f42-19ef-405e-9edc-50a81b78f97c"
-   ]
-  },
-  {
-   "issue": 3546,
-   "reason": "Backlog triage: needs #3546 (Card Support: phased-out Aura source loses last-known enchanted object)",
-   "oracle_ids": [
-    "53a59ba9-f4e9-460b-928a-ce6d7ae883f7",
-    "7f425406-2746-45a1-86bf-f9645015ffc2",
-    "8695c3c1-fb4b-4429-ae33-ec186f68796b",
-    "ada2f380-bca7-4d64-9587-bab11c776ba8",
-    "cb666ea8-55e3-4e27-ae6d-806677dfc17a"
    ]
   },
   {
@@ -4335,13 +2334,6 @@
    ]
   },
   {
-   "issue": 3414,
-   "reason": "Backlog triage: needs #3414 (Fight for the Throne misses captured permanent dying after it loses creature type)",
-   "oracle_ids": [
-    "58afb897-4d57-4b53-a5c3-b532cb3d5180"
-   ]
-  },
-  {
    "issue": 2289,
    "reason": "Backlog triage: needs #2289 (Card Support: divided-damage target-selector gaps (color join, opponents-control, up-to-N))",
    "oracle_ids": [
@@ -4372,15 +2364,6 @@
    ]
   },
   {
-   "issue": 3381,
-   "reason": "Backlog triage: needs #3381 (Engine: storm copies cannot choose new targets (CR 702.40a))",
-   "oracle_ids": [
-    "5f186092-0f87-4a0f-ac45-fff5359c93ae",
-    "921e7f6b-bf49-46f1-9fdd-b0e5fde5a5a1",
-    "b302bce5-d7ad-46d8-9dbf-8159e8709b4f"
-   ]
-  },
-  {
    "issue": 1875,
    "reason": "Backlog triage: needs #1875 (Card support: High Tide — delayed conditional floating mana trigger (\"Islands tapped for mana add an extra {U} this turn\"))",
    "oracle_ids": [
@@ -4392,25 +2375,6 @@
    "reason": "Backlog triage: needs #1881 (cardgen: support Moraug, Fury of Akoum (#1000) — landfall extra combat phase + per-attack pump)",
    "oracle_ids": [
     "6288c0cb-cf32-4ae9-abf0-104ec71654fa"
-   ]
-  },
-  {
-   "issue": 3355,
-   "reason": "Backlog triage: needs #3355 (Engine: choose among overlapping cast-from-exile permissions and spend only the permission used)",
-   "oracle_ids": [
-    "63c4915f-5ad9-468f-95c5-d44f1b71631e",
-    "648100cd-d44a-48f8-87e4-a1d5467f348c",
-    "65b28ec7-1099-4f9d-8d57-2ffd8a5b0e91",
-    "76f0f39a-ce1b-4935-a6b8-5c4e1a27ab24",
-    "dc69a130-967a-4d9f-992f-db7fad2fcd6d",
-    "e71863a7-0de1-4ab5-95e8-c39e6810d899",
-    "f00bc101-8082-4459-b987-f0c4b7a12344",
-    "f01cf0c5-0ac6-4ad3-8642-dd21c8e8563e",
-    "f48f2a9b-4ba5-4984-8180-3950889bba65",
-    "f61c0fc0-7241-455e-bbf5-f1f3862d46e3",
-    "f61f4307-4eec-476a-97e5-d4d3da2b54c3",
-    "f6771d32-395e-4832-b33d-cbc12dff1516",
-    "fab8d954-807b-426f-8057-99a5d2fec618"
    ]
   },
   {
@@ -4452,13 +2416,6 @@
    "oracle_ids": [
     "6b3e1aaf-6909-400a-88f2-9e9fde9a0cf7",
     "d3438037-3efd-4ce0-88ec-6d48ab521992"
-   ]
-  },
-  {
-   "issue": 3369,
-   "reason": "Backlog triage: needs #3369 (Card Support: replacement choices for a card leaving a hidden zone are public and log labels naming the card)",
-   "oracle_ids": [
-    "6c1d22d4-f28e-4041-a9b6-1575e8929b61"
    ]
   },
   {
@@ -4552,15 +2509,6 @@
    ]
   },
   {
-   "issue": 3069,
-   "reason": "Backlog triage: needs #3069 (Card Support: Leyline of Transformation multi-zone chosen-type grant (creature spells + off-battlefield cards))",
-   "oracle_ids": [
-    "775d284d-0884-4ae3-a1b5-2b2a50a895b4",
-    "84391c32-5bb7-4c36-be50-bbb5f8732156",
-    "f60b21c1-d192-4a02-9b1f-a08e9e08a84a"
-   ]
-  },
-  {
    "issue": 2190,
    "reason": "Backlog triage: needs #2190 (Card Support: Fathom Fleet Swordjack (dynamic attacked-defender damage, recipient-before-amount))",
    "oracle_ids": [
@@ -4615,29 +2563,6 @@
    "reason": "Backlog triage: needs #3245 (Represent referenced-player temporary spell-cost policies)",
    "oracle_ids": [
     "7d540860-ae94-4773-a526-aaffca3eb057"
-   ]
-  },
-  {
-   "issue": 3509,
-   "reason": "Backlog triage: needs #3509 (Engine: Aftermath split halves (CR 702.127a))",
-   "oracle_ids": [
-    "7db22241-fe43-4071-9af9-de1cf394f7f5",
-    "7ebde396-6672-491a-a6ce-1de49b12379b",
-    "87fca901-678d-4c9a-be4a-9dce2a53074b",
-    "8fe7436b-2467-486e-8a2d-7cbf21a65da9",
-    "980f6341-3c13-4405-8550-b838b228f788",
-    "98a5bf1a-1088-4339-9a9b-6ee5e4956cf1",
-    "9a52c1ea-35ac-4028-8c1f-b7971c1df886",
-    "ab5b697b-ab62-4ee7-a10e-cc937fef3095",
-    "abcb5b99-bf5e-402f-97a2-abb1ab39dd72",
-    "bf276236-18a6-4a48-b47d-5227832d26e6",
-    "c2c66419-c2ca-4259-afc6-eaec6d3bb897",
-    "cac993d5-28a1-48b6-9c2f-f216cb5f521d",
-    "dff5d16f-3a41-4873-8188-076e77f18c75",
-    "e2b152ea-82d5-465e-8e13-3d62aacd6692",
-    "ed8184f8-f6a7-4f97-9f4e-bf72077af754",
-    "f18d8939-7ee8-4a44-a1c8-6ae3a08f52fd",
-    "fed7a6ad-68d8-4923-9ef0-619f73bfd6c2"
    ]
   },
   {
@@ -4736,13 +2661,6 @@
    ]
   },
   {
-   "issue": 3564,
-   "reason": "Backlog triage: needs #3564 (Engine: preserve “this turn” delayed triggers through cleanup deaths)",
-   "oracle_ids": [
-    "98e51f1a-ed6e-4286-a41b-e4656d08c934"
-   ]
-  },
-  {
    "issue": 2147,
    "reason": "Backlog triage: needs #2147 (Card Support: library-search mana-value rider with a two-value disjunction (Transit Mage))",
    "oracle_ids": [
@@ -4824,17 +2742,6 @@
    ]
   },
   {
-   "issue": 3388,
-   "reason": "Backlog triage: needs #3388 (Engine: cast copies of permanent cards lose cast provenance on entry)",
-   "oracle_ids": [
-    "d0e80414-abde-4f5e-9539-3efc83aa507f",
-    "d3bdd3f2-9e38-436a-93a3-f87d9f4d4f86",
-    "d92725de-ead0-4a6c-83db-55ec3acc7184",
-    "eb7b024c-da9b-4544-8648-0ac0395cf7fc",
-    "ffa6c14e-3d8e-47a2-b102-d37538d60ef6"
-   ]
-  },
-  {
    "issue": 2414,
    "reason": "Backlog triage: needs #2414 (Card Support: Lord Xander complex multi-ability (blocks half-library mill clause))",
    "oracle_ids": [
@@ -4879,13 +2786,6 @@
    "reason": "Backlog triage: needs #2156 (Card Support: Diabolic Revelation spell-{X} library-search count)",
    "oracle_ids": [
     "dcf438a7-adc4-4658-b75a-2dd633f595a7"
-   ]
-  },
-  {
-   "issue": 1642,
-   "reason": "Backlog triage: needs #1642 (Cleanup-step hand-size discards are not batched (SimultaneousID=0), breaking 'discard one or more' coalescing)",
-   "oracle_ids": [
-    "de83b1a4-0ce0-4cc1-aff3-6d0239d92302"
    ]
   },
   {

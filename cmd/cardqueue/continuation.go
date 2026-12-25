@@ -8,6 +8,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/natefinch/council4/internal/carddata"
 )
 
 type prerequisiteEvidence struct {
@@ -371,4 +373,35 @@ func recordBlockers(queue *manifest, candidates []reviewedRecord) error {
 	}
 	queue.Records = updated
 	return nil
+}
+
+// triageReason starts the reason of every blocker that backlog triage guessed
+// from card text. No one played those cards to find the gap.
+const triageReason = "Backlog triage:"
+
+// releaseTriageBlockers returns cards to ordinary selection when the issue
+// triage guessed for them is finished. It claims no support: an author still
+// has to play each card. Blockers demonstrated by play keep their record and
+// need an executed reassessment. Triage also blocked tokens and other pieces that
+// are not deck cards; those return to excluded.
+func releaseTriageBlockers(queue *manifest, issues []int, corpus []carddata.ScryfallCard) int {
+	pieces := make(map[string]bool)
+	for _, card := range corpus {
+		pieces[card.OracleID] = excluded(card)
+	}
+	released := 0
+	updated := slices.Clone(queue.Records)
+	for i := range updated {
+		r := &updated[i]
+		if r.Status == "blocked" && r.Batch == "" && len(r.Reassessments) == 0 &&
+			slices.Contains(issues, r.Blocker) && strings.HasPrefix(r.Reason, triageReason) {
+			r.Status, r.Blocker, r.Reason = "unclaimed", 0, ""
+			if pieces[r.OracleID] {
+				r.Status = "excluded"
+			}
+			released++
+		}
+	}
+	queue.Records = updated
+	return released
 }
