@@ -119,6 +119,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, SpiderManBrooklynVisionary, SpiderManWebSlinger, AmazingSpiderGirl)
 	entries = append(entries, GreenbeltGuardian, SkystreakEngineer, ProwcatcherSpecialist, HazardOfTheDunes)
 	entries = append(entries, TopiaryLecturer)
+	entries = append(entries, WhirlingDervish, DuneriderOutlaw)
 	entries = append(entries, TextbookTabulator)
 	entries = append(entries, HungryGraffalon)
 	entries = append(entries, Chaoslace)
