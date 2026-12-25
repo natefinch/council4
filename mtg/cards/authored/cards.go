@@ -176,6 +176,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, LoxodonSmiter, WiltLeafLiege, ObstinateBaloth)
 	entries = append(entries, LeylineOfLifeforce, RootSliver, GaeasHerald)
 	entries = append(entries, AliFromCairo, SustainingSpirit, FortuneThief)
+	entries = append(entries, Gallowbraid, Morinfen)
 	entries = append(entries, AzoriusArrester, IsperiasSkywatch, SoulswornSpirit)
 	entries = append(entries, ArcaneAmphisbaena, MindseekerOculus, KeeperOfTheQuietHour)
 	entries = append(entries, StingcasterMage, SnapcasterMage, SlickshotLockpicker)
