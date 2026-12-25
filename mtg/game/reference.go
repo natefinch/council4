@@ -406,6 +406,7 @@ const (
 	PlayerReferenceGiftRecipient
 	// PlayerReferenceCaptured retains a concrete seat identity, not its controller.
 	PlayerReferenceCaptured
+	PlayerReferenceUniqueLeader
 )
 
 // PlayerReference describes how a rules effect finds a player at resolution.
@@ -417,8 +418,9 @@ type PlayerReference struct {
 	targetIndex int
 
 	// object binds controller/owner lookups to a reusable object reference.
-	object   opt.V[ObjectReference]
-	captured opt.V[PlayerID]
+	object     opt.V[ObjectReference]
+	captured   opt.V[PlayerID]
+	comparison PlayerComparison
 }
 
 // Kind reports the reference kind.
@@ -517,6 +519,13 @@ func (r PlayerReference) Validate() []string {
 		return []string{"only a captured player reference may set CapturedPlayer"}
 	}
 	switch r.kind {
+	case PlayerReferenceUniqueLeader:
+		if r.targetIndex != 0 || r.object.Exists {
+			return []string{"unique leader reference must not set TargetIndex or Object"}
+		}
+		if err := r.comparison.Validate(); err != nil {
+			return []string{err.Error()}
+		}
 	case PlayerReferenceCaptured:
 		if !r.captured.Exists || r.captured.Val < 0 || int(r.captured.Val) >= NumPlayers || r.targetIndex != 0 || r.object.Exists {
 			return []string{"captured player reference requires a valid seat and no TargetIndex or Object"}

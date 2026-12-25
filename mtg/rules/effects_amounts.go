@@ -105,6 +105,9 @@ func dynamicAmountValueBeforeLayerWithGroupMember(g *game.Game, obj opt.V[*game.
 		}
 	case game.DynamicAmountFewestPermanentsControlled, game.DynamicAmountFewestCardsInHand:
 		amount = fewestAmongPlayers(g, obj, controller, &dynamic, groupMember)
+	case game.DynamicAmountLifeExtremum:
+		amount = comparePlayers(g, conditionContext{controller: controller},
+			game.PlayerComparison{Measure: game.PlayerLife, Extremum: dynamic.LifeExtremum}).value
 	case game.DynamicAmountDevotion:
 		// ColorFrom binds devotion to the color chosen as the ability resolves
 		// (Nykthos, Shrine to Nyx's "devotion to that color"); otherwise the

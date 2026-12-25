@@ -787,10 +787,12 @@ func dethroneTriggeredBody() TriggeredAbility {
 		Trigger: TriggerCondition{
 			Type: TriggerWhenever,
 			Pattern: TriggerPattern{
-				Event:                     EventAttackerDeclared,
-				Source:                    TriggerSourceSelf,
-				AttackRecipient:           AttackRecipientPlayer,
-				AttackedPlayerHasMostLife: true,
+				Event:  EventAttackerDeclared,
+				Source: TriggerSourceSelf,
+				AttackComparison: opt.Val(AttackPlayerComparison{
+					Comparison: PlayerComparison{Measure: PlayerLife},
+					Subject:    AttackedPlayerComparison,
+				}),
 			},
 		},
 		Content: Mode{Sequence: []Instruction{{
@@ -1449,12 +1451,8 @@ type TriggerPattern struct {
 	// Event or UnionEvent. It is EventUnknown for single-event patterns.
 	UnionEvent EventKind
 
-	// AttackedPlayerHasMostLife restricts an EventAttackerDeclared trigger to
-	// attacks against a player who has the most life among non-eliminated
-	// players, or is tied for most ("attacks the player with the most life or
-	// tied for most life", dethrone CR 702.103). It is only valid with
-	// Event == EventAttackerDeclared.
-	AttackedPlayerHasMostLife bool
+	// AttackComparison filters EventAttackerDeclared using live player totals.
+	AttackComparison opt.V[AttackPlayerComparison]
 
 	// AttackedPlayerIsSourceEnchantedPlayer restricts an EventAttackerDeclared
 	// trigger to attacks against the player the ability's source Aura is attached
