@@ -330,6 +330,11 @@ type View interface {
 	Player(game.PlayerReference) (game.PlayerID, bool, error)
 	Players(game.PlayerGroupReference) ([]game.PlayerID, error)
 	Permanents(game.GroupReference) ([]game.ObjectSnapshot, error)
+	// DrawChoiceMaximum bounds a resolving choice to draw up to maximum cards
+	// by the affected player's active per-turn draw limits and draws this turn.
+	// It does not bound mandatory draws, count library cards, or predict draw
+	// replacements. Query immediately before asking the player (CR 121.2b, 121.3).
+	DrawChoiceMaximum(player game.PlayerID, maximum int) (int, error)
 }
 
 // Context is the small authoring seam implemented by the Engine.
