@@ -24,6 +24,10 @@ import (
 // Oracle source review: pinned corpus /Users/natefinch/Library/Caches/council4/pinned/6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4.json; current Scryfall card and rulings responses were compared on 2026-11-10.
 // Full Scryfall printing and rulings responses (HTTP 200) are retained under .cardwork/suspend-family-sources; Oracle text was compared for all ten pinned identities.
 func suspendFamilyCast(t *testing.T, name, oracleID string, counters int, payment []mana.Color, agent PlayerAgent) (*game.Game, *Engine, id.ID, *game.StackObject) {
+	return suspendFamilyCastWithSetup(t, name, oracleID, counters, payment, agent, nil)
+}
+
+func suspendFamilyCastWithSetup(t *testing.T, name, oracleID string, counters int, payment []mana.Color, agent PlayerAgent, setup func(*game.Game)) (*game.Game, *Engine, id.ID, *game.StackObject) {
 	t.Helper()
 	registry := cards.NewDefaultRegistry()
 	def, err := registry.LookupOracleID(oracleID)
@@ -35,6 +39,9 @@ func suspendFamilyCast(t *testing.T, name, oracleID string, counters int, paymen
 	}
 
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	if setup != nil {
+		setup(g)
+	}
 	cardID := addCardToHand(g, game.Player1, def)
 	for _, color := range payment {
 		g.Players[game.Player1].ManaPool.Add(color, 1)
@@ -636,5 +643,210 @@ func TestDuskriderPeregrineSuspendFlyingProtectionAndHaste(t *testing.T) {
 		Blocker: whiteFlyingBlocker.ObjectID, Blocking: peregrine.ObjectID,
 	}) {
 		t.Fatal("a nonblack flying creature could not block Duskrider Peregrine")
+	}
+}
+
+// Source review: Giant Dustwasp, Oracle 5f4e45c1-2bd2-4741-bb97-b6a324c574ba,
+// printing c8aec78a-9fd4-4cf9-a9ec-e234f6a552e4; pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. The
+// current Scryfall card https://api.scryfall.com/cards/c8aec78a-9fd4-4cf9-a9ec-e234f6a552e4
+// and rulings https://api.scryfall.com/cards/c8aec78a-9fd4-4cf9-a9ec-e234f6a552e4/rulings
+// were checked 2026-12-25; the Oracle text matches the pin:
+// Flying
+// Suspend 4—{1}{G} (Rather than cast this card from your hand, you may pay
+// {1}{G} and exile it with four time counters on it. At the beginning of your
+// upkeep, remove a time counter. When the last is removed, you may cast it
+// without paying its mana cost. It has haste.)
+// The WotC suspend ruling dated 2024-02-02 confirms suspend's hand permission,
+// upkeep and final-counter triggers, and haste on a creature cast this way.
+// Official WotC CR effective 2026-11-06 (https://magic.wizards.com/en/rules;
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829),
+// newer than the run's 2026-09-25 rules pin; read 116.2f, 302.6, 603.2b,
+// 702.9a-b, 702.10a-b, and 702.62a-d. Paying {1}{G} suspends for four
+// counters; its free cast has haste and flying prevents a ground creature
+// from blocking it.
+func TestGiantDustwaspSuspendsAndFliesIntoCombat(t *testing.T) {
+	g, engine, cardID, _ := suspendFamilyCast(
+		t, "Giant Dustwasp", "5f4e45c1-2bd2-4741-bb97-b6a324c574ba", 4,
+		[]mana.Color{mana.C, mana.G}, nil,
+	)
+	engine.resolveTopOfStack(g, &TurnLog{})
+	dustwasp := suspendFamilyPermanent(t, g, cardID)
+	if got := effectivePower(g, dustwasp); got != 3 {
+		t.Fatalf("Giant Dustwasp power = %d, want 3", got)
+	}
+	if got, ok := effectiveToughness(g, dustwasp); !ok || got != 3 {
+		t.Fatalf("Giant Dustwasp toughness = %d, available=%t; want 3", got, ok)
+	}
+	if !canAttackWith(g, dustwasp, game.Player1) {
+		t.Fatal("Giant Dustwasp cast by suspend lacks haste")
+	}
+
+	groundBlocker := addCombatPermanent(g, game.Player2, suspendFamilyCreatureDef(
+		"Ground Blocker", 2, 2, []types.Card{types.Creature}, []color.Color{color.Green},
+	))
+	flyingBlocker := addCombatCreaturePermanentWithPower(g, game.Player2, 2, game.Flying)
+	suspendFamilyDeclareAttacks(t, g, engine, game.Player1, game.Player2, dustwasp)
+	if suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: groundBlocker.ObjectID, Blocking: dustwasp.ObjectID,
+	}) {
+		t.Fatal("a creature without flying or reach blocked Giant Dustwasp")
+	}
+	if !suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: flyingBlocker.ObjectID, Blocking: dustwasp.ObjectID,
+	}) {
+		t.Fatal("a flying creature could not block Giant Dustwasp")
+	}
+}
+
+// Source review: Shade of Trokair, Oracle 61834b70-1b3e-49e6-aaf4-ee7d72155e51,
+// printing a4e4d9c6-416b-47fd-93a5-6c19d89b7c7f; pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. The
+// current Scryfall card https://api.scryfall.com/cards/a4e4d9c6-416b-47fd-93a5-6c19d89b7c7f
+// and rulings https://api.scryfall.com/cards/a4e4d9c6-416b-47fd-93a5-6c19d89b7c7f/rulings
+// were checked 2026-12-25; the Oracle text matches the pin:
+// {W}: This creature gets +1/+1 until end of turn.
+// Suspend 3—{W} (Rather than cast this card from your hand, you may pay {W}
+// and exile it with three time counters on it. At the beginning of your upkeep,
+// remove a time counter. When the last is removed, you may cast it without
+// paying its mana cost. It has haste.)
+// The WotC suspend ruling dated 2024-02-02 confirms suspend's hand permission,
+// upkeep and final-counter triggers, and haste on a creature cast this way.
+// Official WotC CR effective 2026-11-06 (https://magic.wizards.com/en/rules;
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829),
+// newer than the run's 2026-09-25 rules pin; read 116.2f, 602.2, 611.2a,
+// 702.10a-b, and 702.62a-d. Paying {W} suspends it for three counters; its
+// {W} activation grants itself +1/+1 until end of turn, and the free cast has
+// haste.
+func TestShadeOfTrokairSuspendAndSelfPump(t *testing.T) {
+	g, engine, cardID, _ := suspendFamilyCast(
+		t, "Shade of Trokair", "61834b70-1b3e-49e6-aaf4-ee7d72155e51", 3,
+		[]mana.Color{mana.W}, nil,
+	)
+	engine.resolveTopOfStack(g, &TurnLog{})
+	shade := suspendFamilyPermanent(t, g, cardID)
+	g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+	if !engine.applyAction(g, game.Player1, action.ActivateAbility(shade.ObjectID, 0, nil, 0)) {
+		t.Fatal("Shade of Trokair could not pay {W} to activate its self-pump")
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if got := effectivePower(g, shade); got != 2 {
+		t.Fatalf("Shade of Trokair power after pumping = %d, want 2", got)
+	}
+	if got, ok := effectiveToughness(g, shade); !ok || got != 3 {
+		t.Fatalf("Shade of Trokair toughness after pumping = %d, available=%t; want 3", got, ok)
+	}
+	if !canAttackWith(g, shade, game.Player1) {
+		t.Fatal("Shade of Trokair cast by suspend lacks haste")
+	}
+	suspendFamilyDeclareAttacks(t, g, engine, game.Player1, game.Player2, shade)
+	if !shade.Tapped {
+		t.Fatal("Shade of Trokair could not attack after its suspend cast")
+	}
+}
+
+// Source review: Shivan Meteor, Oracle 6cf5edd6-1ca2-46a5-83b4-7ddff590ef96,
+// printing cb5a98f0-ceb4-4e23-b2ec-1c4f4e4e22aa; pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. The
+// current Scryfall card https://api.scryfall.com/cards/cb5a98f0-ceb4-4e23-b2ec-1c4f4e4e22aa
+// and rulings https://api.scryfall.com/cards/cb5a98f0-ceb4-4e23-b2ec-1c4f4e4e22aa/rulings
+// were checked 2026-12-25; the Oracle text matches the pin:
+// Shivan Meteor deals 13 damage to target creature.
+// Suspend 2—{1}{R}{R} (Rather than cast this card from your hand, you may pay
+// {1}{R}{R} and exile it with two time counters on it. At the beginning of
+// your upkeep, remove a time counter. When the last is removed, you may cast it
+// without paying its mana cost.)
+// The WotC ruling dated 2024-02-02 says targets required by the spell are
+// chosen when it is finally cast, not when it is exiled.
+// Official WotC CR effective 2026-11-06 (https://magic.wizards.com/en/rules;
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829),
+// newer than the run's 2026-09-25 rules pin; read 115.1a, 116.2f, 601.2c/f-h,
+// 608.2b, 702.62a-d, and 120.1/120.4. Pay {1}{R}{R} to suspend for two
+// counters, choose a creature as the free cast's target, then deal 13 damage.
+func TestShivanMeteorSuspendTargetsCreatureAndDealsThirteen(t *testing.T) {
+	agent := &suspendTargetAgent{}
+	var target *game.Permanent
+	g, engine, cardID, spell := suspendFamilyCastWithSetup(
+		t, "Shivan Meteor", "6cf5edd6-1ca2-46a5-83b4-7ddff590ef96", 2,
+		[]mana.Color{mana.C, mana.R, mana.R}, agent,
+		func(g *game.Game) {
+			target = addCombatPermanent(g, game.Player2, suspendFamilyCreatureDef(
+				"Durable Target", 4, 20, []types.Card{types.Creature}, []color.Color{color.Green},
+			))
+			agent.target = game.PermanentTarget(target.ObjectID)
+		},
+	)
+	if len(spell.Targets) != 1 || spell.Targets[0] != game.PermanentTarget(target.ObjectID) {
+		t.Fatalf("Shivan Meteor targets = %v, want the chosen creature", spell.Targets)
+	}
+	if agent.offered == 0 {
+		t.Fatal("Shivan Meteor did not offer its creature target when cast")
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if target.MarkedDamage != 13 {
+		t.Fatalf("target creature marked damage = %d, want 13", target.MarkedDamage)
+	}
+	if _, ok := permanentByObjectID(g, target.ObjectID); !ok {
+		t.Fatal("target creature with 20 toughness did not survive Shivan Meteor's 13 damage")
+	}
+	if !g.Players[game.Player1].Graveyard.Contains(cardID) {
+		t.Fatal("resolved Shivan Meteor did not go to its owner's graveyard")
+	}
+}
+
+// Source review: Gargadon, Oracle 73f808f0-3d56-46c9-967b-d452bb3611af,
+// printing 079d5536-1b2e-4d5b-bae9-9fd14562087a; pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. The
+// current Scryfall card https://api.scryfall.com/cards/079d5536-1b2e-4d5b-bae9-9fd14562087a
+// and rulings https://api.scryfall.com/cards/079d5536-1b2e-4d5b-bae9-9fd14562087a/rulings
+// were checked 2026-12-25; the Oracle text matches the pin:
+// Trample
+// Suspend 4—{1}{R} (Rather than cast this card from your hand, you may pay
+// {1}{R} and exile it with four time counters on it. At the beginning of your
+// upkeep, remove a time counter. When the last is removed, you may cast it
+// without paying its mana cost. It has haste.)
+// The WotC suspend ruling dated 2024-02-02 confirms suspend's hand permission,
+// upkeep and final-counter triggers, and haste on a creature cast this way.
+// Official WotC CR effective 2026-11-06 (https://magic.wizards.com/en/rules;
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829),
+// newer than the run's 2026-09-25 rules pin; read 116.2f, 302.6, 510.1a-c,
+// 702.10a-b, 702.19a-b, and 702.62a-d. The {1}{R} suspend action creates four
+// counters; after its free haste cast, trample assigns lethal damage to the
+// blocker before the excess to the attacked player.
+func TestGargadonSuspendsAndTramplesThroughBlocker(t *testing.T) {
+	g, engine, cardID, _ := suspendFamilyCast(
+		t, "Gargadon", "73f808f0-3d56-46c9-967b-d452bb3611af", 4,
+		[]mana.Color{mana.C, mana.R}, nil,
+	)
+	engine.resolveTopOfStack(g, &TurnLog{})
+	gargadon := suspendFamilyPermanent(t, g, cardID)
+	if got := effectivePower(g, gargadon); got != 7 {
+		t.Fatalf("Gargadon power = %d, want 7", got)
+	}
+	if got, ok := effectiveToughness(g, gargadon); !ok || got != 5 {
+		t.Fatalf("Gargadon toughness = %d, available=%t; want 5", got, ok)
+	}
+	if !canAttackWith(g, gargadon, game.Player1) {
+		t.Fatal("Gargadon cast by suspend lacks haste")
+	}
+	blocker := addCombatCreaturePermanentWithPower(g, game.Player2, 2)
+	suspendFamilyDeclareAttacks(t, g, engine, game.Player1, game.Player2, gargadon)
+	if !suspendFamilyDeclareBlocks(g, engine, game.Player2, game.BlockDeclaration{
+		Blocker: blocker.ObjectID, Blocking: gargadon.ObjectID,
+	}) {
+		t.Fatal("ordinary creature could not block Gargadon")
+	}
+	g.Turn.Step = game.StepCombatDamage
+	lifeBefore := g.Players[game.Player2].Life
+	engine.resolveCombatDamage(g, &TurnLog{})
+	if got := lifeBefore - g.Players[game.Player2].Life; got != 5 {
+		t.Fatalf("Gargadon's trample damage to the defending player = %d, want 5", got)
+	}
+	if blocker.MarkedDamage != 2 {
+		t.Fatalf("Gargadon's combat damage marked on its blocker = %d, want lethal 2", blocker.MarkedDamage)
 	}
 }
