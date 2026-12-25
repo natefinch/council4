@@ -497,19 +497,53 @@ export function canPrepareNext(args, index, task, blockedCards) {
     task.taskType === "card" && !blockedCards.length;
 }
 
+// Set an unused draft and its branch aside, so its place is free and no later
+// unit can mistake it for a clean checkout.
+export async function retireDraft(root, directory, work, signal) {
+  const base = path.join(directory, "early", path.basename(work.path));
+  let retained = base;
+  for (let n = 2; await realpath(retained).catch(() => null); n++) retained = `${base}-${n}`;
+  if (await git(work.path, ["branch", "--show-current"], signal) === work.branch) {
+    const names = (await git(root, ["branch", "--list", `${work.branch}-early*`, "--format=%(refname:short)"], signal)).split("\n");
+    let name = `${work.branch}-early`;
+    for (let n = 2; names.includes(name); n++) name = `${work.branch}-early-${n}`;
+    await git(work.path, ["branch", "-m", name], signal);
+  }
+  await mkdir(path.dirname(retained), { recursive: true });
+  await git(root, ["worktree", "move", work.path, retained], signal);
+  return retained;
+}
+
+const unitWork = (directory, runId, index) => ({ path: path.join(directory, "work", String(index)),
+  branch: `council4-production/${runId}/${index}` });
+
 // Work for the next unit can start while this unit's CI runs, in the next
 // unit's own worktree on the exact commit CI is checking.
 export async function earlyWorkspace(root, directory, runId, index, head, signal) {
-  const target = path.join(directory, "work", String(index));
-  const branch = `council4-production/${runId}/${index}`;
-  const listing = await git(root, ["worktree", "list", "--porcelain"], signal);
-  if (!listing.split("\n").includes(`worktree ${target}`)) {
-    await mkdir(path.dirname(target), { recursive: true });
-    await git(root, ["worktree", "add", "-b", branch, target, head], signal);
+  const work = { ...unitWork(directory, runId, index), base: head };
+  if (await realpath(work.path).catch(() => null)) {
+    // An interrupted start on the same commit continues. Anything else was
+    // started from a commit that has since changed, or was committed to.
+    if (await git(work.path, ["branch", "--show-current"], signal) === work.branch &&
+        await git(work.path, ["rev-parse", "HEAD"], signal) === head) return work;
+    await retireDraft(root, directory, work, signal);
   }
-  if (await git(target, ["branch", "--show-current"], signal) !== branch ||
-      await git(target, ["rev-parse", "HEAD"], signal) !== head) throw new Error("Early worktree changed");
-  return { path: target, branch, base: head };
+  await mkdir(path.dirname(work.path), { recursive: true });
+  await git(root, ["worktree", "add", "-b", work.branch, work.path, head], signal);
+  return work;
+}
+
+// A unit without an adopted draft must start from a clean commit on main. An
+// early start that was interrupted leaves its worktree here with no journal
+// entry, on a commit main does not have.
+export async function clearLeftover(root, directory, runId, index, signal) {
+  const work = unitWork(directory, runId, index);
+  if (!await realpath(work.path).catch(() => null)) return null;
+  await git(root, ["fetch", "origin", "main"], signal);
+  const head = await git(work.path, ["rev-parse", "HEAD"], signal);
+  const main = await git(root, ["rev-parse", "refs/remotes/origin/main"], signal);
+  if (await git(root, ["merge-base", head, main], signal) === head && !(await changes(work.path, signal)).files.length) return null;
+  return retireDraft(root, directory, work, signal);
 }
 
 // Early work continues only on the verified squash of the commit it started
@@ -518,24 +552,26 @@ export async function earlyWorkspace(root, directory, runId, index, head, signal
 // kept out of the way and the unit starts again from main.
 export async function adoptEarly(root, directory, early, landing, signal) {
   const { work } = early;
-  const retained = path.join(directory, "early", path.basename(work.path));
-  if (await realpath(retained).catch(() => null)) return null;
+  // Already retired before an interruption.
+  if (!await realpath(work.path).catch(() => null)) return null;
   const head = await git(work.path, ["rev-parse", "HEAD"], signal);
   if (landing?.published && head === landing.commit) return { path: work.path, branch: work.branch, base: landing.commit };
-  if (head !== work.base) throw new Error("Early worktree was committed outside landing");
-  if (landing?.published && landing.head === work.base &&
+  if (head === work.base && landing?.published && landing.head === work.base &&
       await git(root, ["rev-parse", `${landing.commit}^{tree}`], signal) === await git(root, ["rev-parse", `${work.base}^{tree}`], signal)) {
     await git(work.path, ["reset", "--soft", landing.commit], signal);
     return { path: work.path, branch: work.branch, base: landing.commit };
   }
-  // Rename first: an interrupted move is retried, and the branch name is free
-  // for the replacement worktree once the move completes.
-  if (await git(work.path, ["branch", "--show-current"], signal) === work.branch) {
-    await git(work.path, ["branch", "-m", `${work.branch}-early`], signal);
-  }
-  await mkdir(path.dirname(retained), { recursive: true });
-  await git(root, ["worktree", "move", work.path, retained], signal);
+  await retireDraft(root, directory, work, signal);
   return null;
+}
+
+// A set-aside family is tried once a recorded unit attempted its card, not when
+// a draft that may be discarded selected it. If the card landed after all, its
+// siblings are ordinary work again; otherwise they wait for an Engine change.
+export function settleFamilies(families = [], unit) {
+  const attempted = unit.task?.triage?.oracleId;
+  return families.filter(f => f.oracleId !== attempted || unit.status !== "landed")
+    .map(f => f.oracleId === attempted ? { ...f, tried: true } : f);
 }
 
 // The check that already ran covers this exact content when nothing was
@@ -1284,8 +1320,6 @@ ${declined ? `A selector declined to batch the first set: ${JSON.stringify(decli
         const plan = { corpus_sha256: manifest.corpus_sha256, records: [{ oracle_id: card.oracle_id, revision: card.revision, name: card.name }],
           batches: [{ id, family: "triage", oracle_ids: [card.oracle_id], prerequisites: [],
             operations: operations.length ? operations : ["none identified"], review: note }] };
-        // Its siblings stay set aside until an Engine change lands.
-        family.tried = true;
         record.outcome = `triage ${card.name} (new)`;
         await save();
         return { ...triaged(plan, card, note), reach: { [card.oracle_id]: family.size } };
@@ -1374,7 +1408,8 @@ Return status complete or blocked (Engine implementation may instead return alre
     // Nothing is published: the unit adopts the draft only after this one lands.
     const startEarly = async (index, head) => {
       const work = await earlyWorkspace(root, directory, ctx.runId, index, head, ctx.signal);
-      const slot = `${index}-early`;
+      // A resumed landing can present a newer commit; its steps start afresh.
+      const slot = `${index}-early-${head.slice(0, 12)}`;
       const discard = async reason => {
         ctx.log(`early-${index}: ${reason}; the unit will start after landing`);
         await removeLandedWorktree(root, work, ctx.signal);
@@ -1396,9 +1431,13 @@ Return status complete or blocked (Engine implementation may instead return alre
       const started = pendingEarly;
       const { early: nextEarly = null, ...unit } = await ctx.step(`unit-v1-${index}`, async () => {
         const adopted = started ? await ctx.step(`adopt-early-v1-${index}`, () => adoptEarly(root, directory, started, started.landing, ctx.signal)) : null;
-        if (started && !adopted) ctx.log(`early-${index}: started from a commit that did not land unchanged; draft kept in ${path.join(directory, "early", String(index))}`);
+        if (started && !adopted) ctx.log(`early-${index}: started from a commit that did not land unchanged; draft kept under ${path.join(directory, "early")}`);
         const slot = adopted ? started.slot : String(index);
-        const work = adopted ?? await ctx.step(`worktree-v1-${index}`, () => workspace(root, directory, ctx.runId, index, ctx.signal));
+        const work = adopted ?? await ctx.step(`worktree-v1-${index}`, async () => {
+          const retired = await clearLeftover(root, directory, ctx.runId, index, ctx.signal);
+          if (retired) ctx.log(`unit ${index}: set aside an interrupted early draft in ${retired}`);
+          return workspace(root, directory, ctx.runId, index, ctx.signal);
+        });
         ctx.phase("Selection");
         const before = await readBaseline(slot, work, index);
         const resumeRef = ctx.args.resumeUnits?.[index];
@@ -1669,7 +1708,16 @@ Return approve with no findings only when no material unresolved defect remains,
                 ciFixRounds: policy.ciFixRounds,
                 ciInfrastructureReruns: policy.ciInfrastructureReruns,
                 prepareNext: canPrepareNext(ctx.args, index, task, blockedCards) ? async head => {
-                  await ctx.step(`early-start-v1-${index}`, () => startEarly(index + 1, head));
+                  await ctx.step(`early-start-v1-${index}`, async () => {
+                    try { return await startEarly(index + 1, head); }
+                    catch (error) {
+                      // This unit has its own result; a failed draft costs only
+                      // the draft. The next unit clears it and starts again.
+                      if (ctx.signal.aborted) throw error;
+                      ctx.log(`early-${index + 1}: stopped (${error.message.slice(0, 500)}); the unit will start after landing`);
+                      return null;
+                    }
+                  });
                   await save();
                 } : undefined,
                 watchCI: async (watch, facts) => {
@@ -1743,6 +1791,7 @@ Return complete only with actual repair/evidence, or blocked with the cause.`,
       const newlyRecorded = !state.units.some(u => u.index === index);
       if (newlyRecorded) state.units.push(unit);
       pendingEarly = nextEarly && { ...nextEarly, landing: unit.landing };
+      if (newlyRecorded) state.costlyFamilies = settleFamilies(state.costlyFamilies, unit);
       // A new operation can make a mechanic this run set aside cheap.
       if (newlyRecorded && unit.status === "landed" && unit.task?.taskType === "engine") delete state.costlyFamilies;
       state.currentUnit = null;

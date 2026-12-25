@@ -91,7 +91,9 @@ same tree as that commit; it then moves the branch to the squash and continues
 with validation. Otherwise (for example after a CI repair) the draft is kept in
 `.cardwork/workflows/<run-id>/early/` and the unit starts again from
 `origin/main`. `early-` selection stages and the author's cost belong to the
-next unit even when its draft is not used.
+next unit even when its draft is not used. An early start that fails or is
+interrupted costs only that draft: a unit without an adopted draft always starts
+from a clean commit on `main`, and moves anything else in its place to `early/`.
 
 A landing repeats the affected tests only if something changed since they
 passed. With the same base and tree, `integration_validation` records

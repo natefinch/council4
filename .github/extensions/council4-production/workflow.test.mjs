@@ -11,7 +11,7 @@ import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } f
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, selectionReach, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, alreadyValidated,
+import { askReviewer, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -1832,6 +1832,43 @@ test("A draft from a commit that did not land unchanged is kept aside, not adopt
     assert.deepEqual((await changes(replacement.path)).files, []);
     assert.equal(await adoptEarly(f.repo, directory, early, landing), null, "replay");
   }
+});
+
+test("An interrupted early start never becomes the next unit's checkout", async t => {
+  for (const mode of ["uncommitted draft", "worker commit", "clean unmerged head"]) {
+    const f = await repositoryFixture(t);
+    const directory = path.join(path.dirname(f.repo), "run");
+    await git(f.work.path, ["commit", "-m", "pending PR head"]);
+    const head = await git(f.work.path, ["rev-parse", "HEAD"]);
+    const work = await earlyWorkspace(f.repo, directory, "run", 1, head);
+    if (mode !== "clean unmerged head") await writeFile(path.join(work.path, "next.txt"), "half done\n");
+    // Resuming on the same commit continues that draft.
+    assert.deepEqual(await earlyWorkspace(f.repo, directory, "run", 1, head), work);
+    if (mode === "worker commit") {
+      await git(work.path, ["add", "next.txt"]);
+      await git(work.path, ["commit", "-m", "unreviewed"]);
+    }
+    const retired = await clearLeftover(f.repo, directory, "run", 1);
+    assert.ok(retired, mode);
+    if (mode !== "clean unmerged head") assert.equal(await readFile(path.join(retired, "next.txt"), "utf8"), "half done\n");
+    const fresh = await earlyWorkspace(f.repo, directory, "run", 1, f.base);
+    assert.equal(await clearLeftover(f.repo, directory, "run", 1), null, "a clean checkout of main is kept");
+    // A landing that moved on to a newer commit replaces the draft too.
+    await writeFile(path.join(fresh.path, "next.txt"), "older\n");
+    const moved = await earlyWorkspace(f.repo, directory, "run", 1, head);
+    assert.equal(await git(moved.path, ["rev-parse", "HEAD"]), head);
+    assert.deepEqual((await changes(moved.path)).files, []);
+    assert.equal(await readFile(path.join(directory, "early", "1-2", "next.txt"), "utf8"), "older\n");
+  }
+});
+
+test("A set-aside family is used up only by a recorded attempt", () => {
+  const families = [{ oracleId: "a", ids: ["a", "b"] }, { oracleId: "c", ids: ["c"] }];
+  const unit = (status, oracleId) => ({ status, task: { taskType: "card", triage: { oracleId } } });
+  assert.deepEqual(settleFamilies(families, { status: "landed", task: { taskType: "card" } }), families);
+  assert.deepEqual(settleFamilies(families, unit("blocked", "a")), [{ ...families[0], tried: true }, families[1]]);
+  assert.deepEqual(settleFamilies(families, unit("landed", "a")), [families[1]]);
+  assert.deepEqual(settleFamilies(undefined, unit("landed", "a")), []);
 });
 
 test("Landing repeats validation unless the exact validated tree is still on the same base", () => {

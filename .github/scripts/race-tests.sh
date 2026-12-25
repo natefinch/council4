@@ -19,26 +19,37 @@ if [ "$(wc -l <<<"$others")" -eq "$(wc -l <<<"$listing")" ]; then
   exit 1
 fi
 
-names=(others)
-# shellcheck disable=SC2086 # package paths, one per word
-go test -race -v $others >"$logs/others" 2>&1 &
-pids=($!)
-
-go test -race -c -o "$logs/rules.test" "$rules" || exit 1
-group() {
-  names+=("$1")
+names=()
+pids=()
+# start NAME COMMAND... runs COMMAND in the background and logs when it ended.
+start() {
+  local name=$1
   shift
-  (cd mtg/rules && exec "$logs/rules.test" -test.v -test.timeout=10m "$@") >"$logs/${names[${#names[@]} - 1]}" 2>&1 &
+  names+=("$name")
+  {
+    "$@"
+    code=$?
+    echo "$name finished at ${SECONDS}s"
+    exit $code
+  } >"$logs/$name" 2>&1 &
   pids+=($!)
 }
-group rules-a-d -test.run='^Test[A-D]'
-group rules-e-o -test.run='^Test[E-O]'
-group rules-rest -test.skip='^Test[A-O]'
+# shellcheck disable=SC2086 # package paths, one per word
+start others go test -race -v $others
+
+go test -race -c -o "$logs/rules.test" "$rules" || exit 1
+echo "mtg/rules built at ${SECONDS}s"
+rules_tests() {
+  cd mtg/rules && "$logs/rules.test" -test.v -test.timeout=10m "$@"
+}
+start rules-a-d rules_tests -test.run='^Test[A-D]'
+start rules-e-o rules_tests -test.run='^Test[E-O]'
+start rules-rest rules_tests -test.skip='^Test[A-O]'
 
 failed=()
 for i in "${!pids[@]}"; do
   if wait "${pids[$i]}"; then
-    echo "::group::${names[$i]} passed"
+    echo "::group::${names[$i]} passed ($(tail -n 1 "$logs/${names[$i]}"))"
     cat "$logs/${names[$i]}"
     echo "::endgroup::"
   else
@@ -49,5 +60,7 @@ done
 for name in ${failed[@]+"${failed[@]}"}; do
   echo "=== $name FAILED"
   cat "$logs/$name"
+  echo "=== $name failures:"
+  grep -A 30 -E '^ *--- FAIL|^panic:|^WARNING: DATA RACE|^FAIL' "$logs/$name" | tail -n 200
 done
 [ ${#failed[@]} -eq 0 ]
