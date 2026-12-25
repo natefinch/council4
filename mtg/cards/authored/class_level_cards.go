@@ -289,11 +289,11 @@ func newPaladinClass() *game.CardDef {
 			Subtypes: []types.Sub{types.Class},
 			StaticAbilities: []game.StaticAbility{
 				{
-					Text: "Spells your opponents cast during your turn cost {1} more to cast.",
+					Text:      "Spells your opponents cast during your turn cost {1} more to cast.",
+					Condition: opt.Val(game.Condition{SourceControllerTurn: true}),
 					RuleEffects: []game.RuleEffect{{
-						Kind:                           game.RuleEffectCostModifier,
-						AffectedPlayer:                 game.PlayerOpponent,
-						RestrictedDuringControllerTurn: true,
+						Kind:           game.RuleEffectCostModifier,
+						AffectedPlayer: game.PlayerOpponent,
 						CostModifier: game.CostModifier{
 							Kind:            game.CostModifierSpell,
 							GenericIncrease: 1,

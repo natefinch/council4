@@ -1105,9 +1105,9 @@ type RuleEffect struct {
 	// other kind.
 	CastLimitPerTurn int
 
-	// RestrictedDuringControllerTurn scopes a RuleEffectCantCastSpells or
-	// RuleEffectCantActivateAbilities prohibition to the source controller's turn
-	// ("During your turn, ..."). When false the prohibition applies on every turn.
+	// RestrictedDuringControllerTurn is the legacy turn scope for supported
+	// prohibitions, limits and specialized effects. For a turn-limited static
+	// ability, prefer the shared StaticAbility.Condition.
 	RestrictedDuringControllerTurn bool
 
 	// ExemptManaAbilities spares mana abilities from a

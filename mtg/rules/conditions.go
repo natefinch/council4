@@ -467,6 +467,16 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 	if cond.SourceControllerTurn {
 		matches = matches && g.Turn.ActivePlayer == ctx.controller
 	}
+	if cond.OpponentTurn {
+		matches = matches && playerRelationMatches(ctx.controller, g.Turn.ActivePlayer, game.PlayerOpponent)
+	}
+	if cond.TurnWindow.Exists {
+		matches = matches && turnWindowMatches(g, cond.TurnWindow.Val)
+	}
+	if cond.ControllerAttackedThisStep {
+		matches = matches && g.Turn.Step == game.StepDeclareAttackers &&
+			g.Combat != nil && g.Combat.PlayersAttacked[ctx.controller]
+	}
 	if cond.ControllerTurnOfGameAtMost > 0 {
 		player, ok := playerByID(g, ctx.controller)
 		matches = matches && ok &&

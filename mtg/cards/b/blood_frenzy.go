@@ -32,8 +32,10 @@ func newBloodFrenzy() *game.CardDef {
 			Types:  []types.Card{types.Instant},
 			StaticAbilities: []game.StaticAbility{
 				game.StaticAbility{
-					Text:                           "Cast this spell only before the combat damage step.",
-					CastOnlyBeforeCombatDamageStep: true,
+					Text: "Cast this spell only before the combat damage step.",
+					CastRestriction: opt.Val(game.Condition{TurnWindow: opt.Val(game.TurnWindow{
+						Relative: game.TurnBeforeCombatDamage, IncludeLaterCombats: true,
+					})}),
 				},
 			},
 			SpellAbility: opt.Val(game.Mode{

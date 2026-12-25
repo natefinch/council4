@@ -1809,14 +1809,6 @@
    ]
   },
   {
-   "issue": 2408,
-   "reason": "Backlog triage: needs #2408 (Card support: \"Cast this spell only ... before attackers are declared\" spell-cast timing restriction)",
-   "oracle_ids": [
-    "269fc857-a052-4f0a-9759-467ccf42bebb",
-    "f9bca7af-29b6-46ba-b847-56715d09d1da"
-   ]
-  },
-  {
    "issue": 2222,
    "reason": "Backlog triage: needs #2222 (Card Support: self-named subject in static \"gets +N/+M for each ...\" P/T grants (Adelbert Steiner))",
    "oracle_ids": [
@@ -2185,14 +2177,6 @@
    "oracle_ids": [
     "426dbe89-0cbb-4a3b-8812-d9761d063373",
     "fcae4f9d-8f81-42f9-93a3-82a482851bdd"
-   ]
-  },
-  {
-   "issue": 2406,
-   "reason": "Backlog triage: needs #2406 (Card support: \"Activate only before attackers are declared\" (no player-turn prefix))",
-   "oracle_ids": [
-    "4318c704-888f-4d85-b5f7-6d9abb14e60c",
-    "de691eed-d90b-48f9-bae4-f982767f2bfd"
    ]
   },
   {
@@ -2648,15 +2632,6 @@
     "cf113674-f809-4b97-9e8d-e22385446ddb",
     "e7c67480-1816-4071-9eab-a1d1b535a344",
     "f6e72f4e-d6e0-4537-93c1-7045385c8401"
-   ]
-  },
-  {
-   "issue": 2407,
-   "reason": "Backlog triage: needs #2407 (Card support: \"during an opponent's turn\" activation timing (incl. before attackers are declared))",
-   "oracle_ids": [
-    "97dea59e-2090-4653-9ed9-86820a20605f",
-    "b5b26cea-9be3-46f7-9603-a6eee0dd107e",
-    "c58dfcbf-49e6-4ef0-bd31-ebd81b0cfa41"
    ]
   },
   {

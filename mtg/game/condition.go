@@ -360,6 +360,14 @@ type Condition struct {
 	// conditional self-static so the granted keyword or power/toughness bonus
 	// applies only on the controller's own turns.
 	SourceControllerTurn bool
+	// OpponentTurn is the positive counterpart of SourceControllerTurn. It
+	// conjoins with the other predicates (unlike Negate, which inverts all).
+	OpponentTurn bool
+	// TurnWindow checks the current position in the turn.
+	TurnWindow opt.V[TurnWindow]
+	// ControllerAttackedThisStep requires that the context controller was
+	// attacked in the current declare attackers step, not in an earlier combat.
+	ControllerAttackedThisStep bool
 
 	// ControllerTurnOfGameAtMost is satisfied when it is currently the context
 	// controller's turn and that turn is the controller's Nth or earlier turn of
@@ -515,6 +523,9 @@ func (c *Condition) Empty() bool {
 		!c.ControllerHasCityBlessing &&
 		!c.ControllerCompletedADungeon &&
 		!c.SourceControllerTurn &&
+		!c.OpponentTurn &&
+		!c.TurnWindow.Exists &&
+		!c.ControllerAttackedThisStep &&
 		c.ControllerTurnOfGameAtMost == 0 &&
 		c.SpellColorManaSpent.Count == 0 &&
 		c.SpellSameColorManaSpentAtLeast == 0 &&

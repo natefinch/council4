@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards/b"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
@@ -13,7 +14,9 @@ func beforeCombatDamageInstant() *game.CardDef {
 	return &game.CardDef{CardFace: game.CardFace{
 		Types: []types.Card{types.Instant},
 		StaticAbilities: []game.StaticAbility{{
-			CastOnlyBeforeCombatDamageStep: true,
+			CastRestriction: opt.Val(game.Condition{TurnWindow: opt.Val(game.TurnWindow{
+				Relative: game.TurnBeforeCombatDamage, IncludeLaterCombats: true,
+			})}),
 		}},
 		SpellAbility: opt.Val(game.Mode{}.Ability()),
 	}}
@@ -53,8 +56,10 @@ func TestBeforeCombatDamageCastRestrictionAcrossTurnStructure(t *testing.T) {
 			g.Turn.Step = test.step
 			g.Turn.CombatPhasesThisTurn = test.combats
 			g.Turn.ExtraPhases = append([]game.Phase(nil), test.extraPhases...)
-			if got := canCastAtCurrentTiming(g, game.Player1, beforeCombatDamageInstant()); got != test.want {
-				t.Fatalf("canCastAtCurrentTiming = %v, want %v", got, test.want)
+			for _, def := range []*game.CardDef{b.Berserk(), b.BloodFrenzy()} {
+				if got := canCastAtCurrentTiming(g, game.Player1, def); got != test.want {
+					t.Fatalf("%s canCastAtCurrentTiming = %v, want %v", def.Name, got, test.want)
+				}
 			}
 		})
 	}
@@ -64,7 +69,7 @@ func TestCastRestrictionsCompose(t *testing.T) {
 	t.Parallel()
 	card := beforeCombatDamageInstant()
 	card.StaticAbilities = append(card.StaticAbilities, game.StaticAbility{
-		CastOnlyAfterAttackedThisStep: true,
+		CastRestriction: opt.Val(game.Condition{ControllerAttackedThisStep: true}),
 	})
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	g.Turn.Phase = game.PhaseCombat

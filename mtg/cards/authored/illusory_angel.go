@@ -32,7 +32,9 @@ func newIllusoryAngel() *game.CardDef {
 			Power:      opt.Val(game.PT{Value: 4}),
 			Toughness:  opt.Val(game.PT{Value: 4}),
 			StaticAbilities: []game.StaticAbility{
-				{Text: illusoryAngelCastRestriction, CastOnlyAfterCastingAnotherSpellThisTurn: true},
+				{Text: illusoryAngelCastRestriction, CastRestriction: opt.Val(game.Condition{EventHistory: opt.Val(game.EventHistoryCondition{
+					Pattern: game.TriggerPattern{Event: game.EventSpellCast, Controller: game.TriggerControllerYou},
+				})})},
 				game.FlyingStaticBody,
 			},
 		},

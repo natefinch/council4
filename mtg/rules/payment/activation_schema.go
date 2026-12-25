@@ -54,6 +54,9 @@ func ResourceManaCondition(condition opt.V[game.Condition]) bool {
 	remaining.SourceLevelCountersAtLeast = 0
 	remaining.SourceLevelCountersLessThan = 0
 	remaining.SourceControllerTurn = false
+	// Activation and prediction have the same active player. Keep broader
+	// turn windows opaque unless their payment behavior is modeled.
+	remaining.OpponentTurn = false
 	return reflect.DeepEqual(remaining, game.Condition{})
 }
 
