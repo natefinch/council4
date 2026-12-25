@@ -93,6 +93,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 		RuleEffectCantBeBlockedWhileDefenderControlsArtifact,
 		RuleEffectSetMaximumHandSize,
 		RuleEffectReduceMaximumHandSize,
+		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
 	}
 	for _, kind := range valid {
 		if !kind.Valid() {
@@ -103,7 +104,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 	invalid := []RuleEffectKind{
 		RuleEffectNone,
 		-1,
-		RuleEffectReduceMaximumHandSize + 1,
+		RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
 		RuleEffectKind(1 << 20),
 	}
 	for _, kind := range invalid {
@@ -122,7 +123,7 @@ func TestValidateApplyRulePlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectReduceMaximumHandSize + 1,
+		"future":       RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -146,7 +147,7 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectReduceMaximumHandSize + 1,
+		"future":       RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -158,6 +159,13 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 				t.Fatalf("issues = %+v, want %s", issues, CardDefIssueInvalidRuleEffect)
 			}
 		})
+	}
+}
+
+func TestValidateCardDefIslandwalkBlockingException(t *testing.T) {
+	effect := RuleEffect{Kind: RuleEffectCanBeBlockedAsThoughNoIslandwalk}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); len(issues) != 0 {
+		t.Fatalf("islandwalk blocking exception issues = %+v, want none", issues)
 	}
 }
 
