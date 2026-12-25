@@ -10,6 +10,7 @@ var Cards = verifiedEntries()
 func verifiedEntries() []cardset.Entry {
 	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
 	entries = append(entries, QuickeningLicid)
+	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
 	entries = append(entries, ElvenBow, DraugrsHelm, DwarvenHammer)
 	entries = append(entries, NourishingShoal, SickeningShoal, BlazingShoal)
 	entries = append(entries, SurgingMight, SurgingAether, SurgingSentinels, SurgingFlame, SurgingDementia)
