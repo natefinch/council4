@@ -135,6 +135,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ThoughtEater, ThoughtNibbler, ThoughtDevourer)
 	entries = append(entries, GoblinGrappler, CrestedCraghorn, Brontotherium,
 		DeftbladeElite, KrosanVorine, LowlandTracker)
+	entries = append(entries, YuanShaoTheIndecisive, FamiliarGround)
 	entries = append(entries, GuardGomazoa, SeraphOfTheSword, EverdawnChampion)
 	entries = append(entries, TauntingChallenge, AlluringScent, Bloodscent)
 	entries = append(entries, RockBasilisk, Cockatrice, ThicketBasilisk)
