@@ -21,7 +21,6 @@ func handleKeepPermanents(r *effectResolver, prim game.KeepPermanents) effectRes
 	} else if playerID, ok := r.resolvePlayer(prim.Player); ok {
 		players = []game.PlayerID{playerID}
 	}
-	source, _ := sourcePermanent(r.game, r.obj)
 	resolver := newReferenceResolver(r.game, r.obj)
 
 	var toSacrifice []*game.Permanent
@@ -29,7 +28,7 @@ func handleKeepPermanents(r *effectResolver, prim game.KeepPermanents) effectRes
 	for _, playerID := range players {
 		// A can't-be-sacrificed permanent stays in the pool so it may be kept,
 		// but it is filtered out of the sacrifice set below.
-		pool := playerControlledSelectionCandidates(r.game, resolver, source, playerID, prim.AffectedSelection)
+		pool := playerControlledSelectionCandidates(r.game, resolver, playerID, prim.AffectedSelection)
 		kept := r.engine.chooseKeptPermanents(r.game, playerID, keep, prim.UpTo, pool, decisions, r.agents, r.log)
 		decision := game.KeepDecision{Player: playerID}
 		keptIDs := make(map[id.ID]bool, len(kept))

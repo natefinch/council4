@@ -16,9 +16,8 @@ import (
 // (the "may") lets any chooser decline.
 func handleEachPlayerChooseDestroy(r *effectResolver, prim game.EachPlayerChooseDestroy) effectResolved {
 	res := effectResolved{accepted: true}
-	source, _ := sourcePermanent(r.game, r.obj)
 	resolver := newReferenceResolver(r.game, r.obj)
-	pool := eachPlayerChooseCandidates(r.game, resolver, source, prim.Selection)
+	pool := eachPlayerChooseCandidates(r.game, resolver, prim.Selection)
 	if len(pool) == 0 {
 		return res
 	}
