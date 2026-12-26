@@ -28,6 +28,31 @@ func TestValidateCardDefReportsInvalidTargetSpec(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefActivePlayerControlRequiresPermanentTarget(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		allow       TargetAllow
+		wantInvalid bool
+	}{
+		{"permanent", TargetAllowPermanent, false},
+		{"player", TargetAllowPlayer, true},
+		{"permanent or player", TargetAllowPermanent | TargetAllowPlayer, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			card := &CardDef{CardFace: CardFace{
+				Name:  "Active-player targeting fixture",
+				Types: []types.Card{types.Instant},
+				SpellAbility: opt.Val(Mode{Targets: []TargetSpec{{
+					MinTargets: 1, MaxTargets: 1, Allow: test.allow, ControlledByActivePlayer: true,
+				}}}.Ability()),
+			}}
+			if issues := ValidateCardDef(card); hasCardDefIssue(issues, CardDefIssueInvalidTargetSpec) != test.wantInvalid {
+				t.Fatalf("invalid target spec = %v, want %v (issues: %+v)", !test.wantInvalid, test.wantInvalid, issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefLinkedGraveyardTargets(t *testing.T) {
 	player := TargetSpec{MinTargets: 1, MaxTargets: 1, Allow: TargetAllowPlayer}
 	cards := TargetSpec{MaxTargets: 2, Allow: TargetAllowCard, TargetZone: zone.Graveyard, GraveyardOfPreviousTargetPlayer: true}

@@ -390,6 +390,12 @@ func permanentTargetMatchesSpec(g *game.Game, controller game.PlayerID, sourceOb
 	if spec.ControlledBy.Exists && effectiveController(g, permanent) != spec.ControlledBy.Val {
 		return false
 	}
+	if spec.ControlledByActivePlayer {
+		active := g.Turn.ActivePlayer
+		if !isPlayerAlive(g, active) || effectiveController(g, permanent) != active {
+			return false
+		}
+	}
 	sel := targetSelection(spec)
 	if !sel.Empty() {
 		values := effectivePermanentValues(g, permanent)
