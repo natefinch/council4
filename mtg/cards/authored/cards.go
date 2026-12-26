@@ -226,7 +226,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, SlimyKavu, TidalWarrior, KavuRecluse)
 	entries = append(entries, BristlepackSentry, DrowsingTyrannodon)
 	entries = append(entries, AnnihilatingGlare, DeadlyPrecision)
-	entries = append(entries, TemporalManipulation, CaptureOfJingzhou, TemporalMastery, TemporalTrespass)
+	entries = append(entries, NexusOfFate, TemporalManipulation, CaptureOfJingzhou, TemporalMastery, TemporalTrespass)
 	entries = append(entries, ThunderousWrath)
 	entries = append(entries, Vanishment, EntreatTheAngels, Zephyrim, ReforgeTheSoul, RedressFate, ResurgentBelief, WheelOfFate)
 	entries = append(entries, LivingEnd)
