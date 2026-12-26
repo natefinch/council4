@@ -51,38 +51,6 @@
    ]
   },
   {
-   "oracle_id": "564ffd21-bffb-488d-a496-cca29f344cdc",
-   "revision": "070fa2d9-6238-49f6-9d63-75ae88ced8e5",
-   "name": "Tears of Rage",
-   "status": "unclaimed",
-   "blocker": 4400,
-   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
-   "reassessments": [
-    {
-     "issue": 4400,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestDelayedSacrificeCapturesActualGroup and tagged TestTearsOfRageCapturedAttackerGroupProbe, TestWakeTheDeadSimultaneousPutPublishesReturnedGroup and TestWakeTheDeadSimultaneousReturnGroupDeclarationProbe passed: one delayed trigger captures the exact objects and not a blinked replacement.",
-     "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass."
-    }
-   ]
-  },
-  {
-   "oracle_id": "69bf79c3-87d1-4244-8d58-989307c91a12",
-   "revision": "e1780be8-26f6-4f33-9bc6-ecafc3751c8e",
-   "name": "Wake the Dead",
-   "status": "unclaimed",
-   "blocker": 4400,
-   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
-   "reassessments": [
-    {
-     "issue": 4400,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestDelayedSacrificeCapturesActualGroup and tagged TestTearsOfRageCapturedAttackerGroupProbe, TestWakeTheDeadSimultaneousPutPublishesReturnedGroup and TestWakeTheDeadSimultaneousReturnGroupDeclarationProbe passed: one delayed trigger captures the exact objects and not a blinked replacement.",
-     "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it."
-    }
-   ]
-  },
-  {
    "oracle_id": "73648693-c67f-454b-83e2-1d1787437a2a",
    "revision": "eda7177f-1354-4008-aaaa-2c8b823ed5e9",
    "name": "Touch of Darkness",
