@@ -1,4 +1,4 @@
-import { lstat, mkdir, readdir, statfs, unlink } from "node:fs/promises";
+import { lstat, mkdir, readdir, rmdir, statfs, unlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -27,13 +27,26 @@ export async function pruneCache(cache, now = Date.now()) {
     const dir = path.join(cache, shard.name);
     const files = await readdir(dir, { withFileTypes: true });
     await Promise.all(files.map(async file => {
-      if (!file.isFile() || !/^[0-9a-f]{64}-[ad]$/.test(file.name) || !file.name.startsWith(shard.name)) return;
+      if (!/^[0-9a-f]{64}-[ad]$/.test(file.name) || !file.name.startsWith(shard.name)) return;
       const name = path.join(dir, file.name);
       try {
         const info = await lstat(name);
-        if (!info.isFile() || info.mtimeMs >= cutoff) return;
-        await unlink(name);
-        bytes += info.size;
+        if (info.mtimeMs >= cutoff) return;
+        if (info.isFile()) {
+          await unlink(name);
+          bytes += info.size;
+        } else if (info.isDirectory() && file.name.endsWith("-d")) {
+          // Go 1.26 caches a go run executable inside a data directory.
+          // Go marks the directory, not its child, used on a cache hit.
+          const entries = await readdir(name, { withFileTypes: true });
+          if (entries.length !== 1 || !entries[0].isFile()) return;
+          const executable = path.join(name, entries[0].name);
+          const binary = await lstat(executable);
+          if (!binary.isFile() || (!(binary.mode & 0o111) && !entries[0].name.endsWith(".exe"))) return;
+          await unlink(executable);
+          await rmdir(name);
+          bytes += binary.size;
+        }
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
