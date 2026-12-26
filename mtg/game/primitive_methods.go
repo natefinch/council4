@@ -638,6 +638,25 @@ func (p MoveCounters) instructionRefs() primitiveRefs { return quantityRefs(p.Am
 func (p ApplyContinuous) instructionRefs() primitiveRefs {
 	refs := quantityRefs(p.ChooseUpTo)
 	refs.publishesLinked = p.PublishLinked
+	if p.PublishLinked != "" && !p.Object.Exists {
+		for i := range p.ContinuousEffects {
+			group := p.ContinuousEffects[i].Group
+			if key, ok := group.LinkedKey(); ok {
+				refs.consumesLinked = append(refs.consumesLinked, key)
+			}
+			if anchor, ok := group.Anchor(); ok {
+				refs = mergePrimitiveRefs(refs, objectReferenceRefs(anchor))
+			}
+			if exclude, ok := group.Exclusion(); ok {
+				refs = mergePrimitiveRefs(refs, objectReferenceRefs(exclude))
+			}
+			if player, ok := group.PlayerAnchor(); ok {
+				if object, ok := player.Object(); ok {
+					refs = mergePrimitiveRefs(refs, objectReferenceRefs(object))
+				}
+			}
+		}
+	}
 	return refs
 }
 func (ApplyRule) instructionRefs() primitiveRefs { return primitiveRefs{} }
@@ -748,6 +767,9 @@ func (p PutOnBattlefield) instructionRefs() primitiveRefs {
 	for _, source := range p.Sources {
 		if key := source.sourceLinkedKey(); key != "" {
 			refs.consumesLinked = append(refs.consumesLinked, key)
+		}
+		if ref, ok := source.CardRef(); ok {
+			refs = mergePrimitiveRefs(refs, cardReferenceRefs(ref))
 		}
 	}
 	if p.EntryAttachedTo.Exists {

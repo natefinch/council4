@@ -13,6 +13,12 @@ func (r *effectResolver) clearPermanentResultPublication(instruction *game.Instr
 		return
 	}
 	kind := instruction.Primitive.Kind()
+	if continuous, ok := instruction.Primitive.(game.ApplyContinuous); ok && !continuous.Object.Exists {
+		if continuous.PublishLinked != "" {
+			clearLinkedObjects(r.game, linkedObjectSourceKey(r.game, r.obj, string(continuous.PublishLinked)))
+		}
+		return
+	}
 	if (kind == game.PrimitiveMoveTopOfLibrary || kind == game.PrimitiveMovePermanent || kind == game.PrimitiveMoveCard) &&
 		!instruction.ClearLinkedBeforeGate {
 		return

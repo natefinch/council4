@@ -944,13 +944,17 @@ func handleApplyContinuous(r *effectResolver, prim game.ApplyContinuous) effectR
 		resolved, _ := resolveObjectReference(r.game, r.obj, prim.Object.Val)
 		if resolved.stack != nil {
 			if resolved.stack.Kind == game.StackSpell {
-				res.succeeded = applyTypedContinuousEffectsToObject(r.game, r.obj, resolved.stack.ID, true, prim.ContinuousEffects, prim.Duration)
+				res.succeeded = applyTypedContinuousEffectsToObject(r.game, r.obj, resolved.stack.ID, true, prim.ContinuousEffects, prim.Duration, "")
 			}
 			return res
 		}
 		permanent = resolved.permanent
 	}
 	effects := r.resolveChosenColorProtection(prim.ContinuousEffects)
+	if !prim.Object.Exists && prim.PublishLinked != "" {
+		res.succeeded = applyTypedContinuousEffectsToObject(r.game, r.obj, 0, false, effects, prim.Duration, prim.PublishLinked)
+		return res
+	}
 	res.succeeded = applyTypedContinuousEffects(r.game, r.obj, permanent, effects, prim.Duration)
 	if prim.PublishLinked != "" && permanent != nil {
 		// This publish path records exactly one permanent (the multi-permanent
@@ -2236,10 +2240,10 @@ func applyTypedContinuousEffects(g *game.Game, obj *game.StackObject, permanent 
 	if permanent != nil {
 		objectID = permanent.ObjectID
 	}
-	return applyTypedContinuousEffectsToObject(g, obj, objectID, false, templates, duration)
+	return applyTypedContinuousEffectsToObject(g, obj, objectID, false, templates, duration, "")
 }
 
-func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, objectID id.ID, onStack bool, templates []game.ContinuousEffect, duration game.EffectDuration) bool {
+func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, objectID id.ID, onStack bool, templates []game.ContinuousEffect, duration game.EffectDuration, publish game.LinkedKey) bool {
 	if len(templates) == 0 {
 		return false
 	}
@@ -2259,6 +2263,10 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 	sourceID, sourceObjectID := damageSourceIDs(g, obj)
 	timestamp := game.Timestamp(g.IDGen.Next())
 	applied := false
+	var published map[id.ID]bool
+	if publish != "" {
+		published = make(map[id.ID]bool)
+	}
 	for i := range templates {
 		runtimeEffect := templates[i]
 		if onStack && (runtimeEffect.Layer != game.LayerColor || runtimeEffect.Group.Valid() ||
@@ -2313,6 +2321,14 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 				memberEffect.ID = g.IDGen.Next()
 				memberEffect.AffectedObjectID = objectID
 				g.ContinuousEffects = append(g.ContinuousEffects, memberEffect)
+				// Publish the members actually bound by each layer, not a new
+				// selection after the effect has changed their characteristics.
+				if publish != "" && !published[objectID] {
+					if member, ok := permanentByObjectID(g, objectID); ok {
+						rememberLinkedObject(g, linkedObjectSourceKey(g, obj, string(publish)), permanentObjectBindingRef(member))
+						published[objectID] = true
+					}
+				}
 			}
 			applied = true
 			continue

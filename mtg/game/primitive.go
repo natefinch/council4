@@ -768,8 +768,8 @@ type MoveCounters struct {
 
 // ApplyContinuous applies continuous effects to a target (or globally).
 // A single Object may also refer to a spell for LayerColor effects.
-// PublishLinked remembers the affected permanent for a later linked effect, such
-// as a delayed "sacrifice it" trigger that must resolve the earlier target.
+// PublishLinked remembers the affected permanent or the distinct members of
+// the applied groups for a later linked effect, such as a delayed sacrifice.
 //
 // When ChooseFrom is set, the resolving controller instead chooses up to
 // ChooseUpTo distinct permanents from that group at resolution and the
@@ -929,7 +929,7 @@ type Reveal struct {
 // PutOnBattlefield puts a card or linked object onto the battlefield. Sources
 // moves multiple referenced cards simultaneously; exactly one of Source or
 // Sources must be set.
-// PublishLinked retains the fresh permanent created by a successful move.
+// PublishLinked retains every fresh permanent that actually entered.
 type PutOnBattlefield struct {
 	Source BattlefieldSource
 	// Sources selects a simultaneous batch of referenced cards or exclusively

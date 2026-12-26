@@ -712,6 +712,35 @@ func TestCreateTokenSourceStates(t *testing.T) {
 	}
 }
 
+func TestGroupPublicationValidatesInputBindings(t *testing.T) {
+	apply := func(group GroupReference) ApplyContinuous {
+		return ApplyContinuous{PublishLinked: "out", ContinuousEffects: []ContinuousEffect{{
+			Layer: LayerPowerToughnessModify, Group: group, PowerDelta: 2,
+		}}}
+	}
+	put := func(input string) PutOnBattlefield {
+		return PutOnBattlefield{PublishLinked: "out", Sources: []BattlefieldSource{
+			CardBattlefieldSource(CardReference{Kind: CardReferenceLinked, LinkID: input}),
+		}}
+	}
+	for name, primitive := range map[string]Primitive{
+		"unknown target":   apply(BattlefieldGroupExcluding(Selection{}, TargetPermanentReference(1))),
+		"linked exclusion": apply(BattlefieldGroupExcluding(Selection{}, LinkedObjectReference("out"))),
+		"linked anchor":    apply(ObjectControlledGroup(LinkedObjectReference("out"), Selection{})),
+		"linked group":     apply(LinkedObjectsGroup("out")),
+		"linked card":      put("out"),
+	} {
+		if err := ValidatePrimitive(primitive, []TargetSpec{{Allow: TargetAllowPermanent, MaxTargets: 1}}); err == nil {
+			t.Errorf("accepted %s", name)
+		}
+	}
+	for _, primitive := range []Primitive{apply(LinkedObjectsGroup("missing")), put("missing")} {
+		if err := ValidateInstructionSequence([]Instruction{{Primitive: primitive}}); err == nil {
+			t.Errorf("accepted missing input for %T", primitive)
+		}
+	}
+}
+
 func TestPutOnBattlefieldSourceStates(t *testing.T) {
 	cardRef := CardReference{Kind: CardReferenceSource}
 	cardSource := CardBattlefieldSource(cardRef)
