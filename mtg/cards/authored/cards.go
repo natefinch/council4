@@ -146,6 +146,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, SqueakingPieSneak, SadisticSkymarcher, FlamekinBladewhirl,
 		SilvergillAdept, WrensRunVanquisher, GoldmeadowStalwart, DaringBuccaneer)
 	entries = append(entries, Breezekeeper, NightClubber, RiveteersDecoy, RiveteersRequisitioner)
+	entries = append(entries, WorkshopWarchief)
 	entries = append(entries, PlasmaJockey)
 	entries = append(entries, StarbreachWhale)
 	entries = append(entries, StarWhale)
