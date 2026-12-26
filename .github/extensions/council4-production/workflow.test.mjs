@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, mkdtemp, writeFile, mkdir, rm, chmod, rename } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile, mkdir, rm, chmod, rename, utimes, symlink } from "node:fs/promises";
+import { productionCache, pruneCache, guardStorage } from "./storage.mjs";
 import os from "node:os";
 import path from "node:path";
 import { closeLandedIssue, deferredRemainder, sharedRunsDirectory, reviewBar, splitPrompt, preexistingRule, tryClaim, claimFailure, defaultCorpusPath, executeUnit, proveResume, carryGaps, canRemoveLandedWorktree, retainedUnit, prepareResume, checkArgs, checkPolicy, checkSelection, selectionProblem, assertCardBoundary, cardBoundaryOutcome, admissions, runProduction, productionResult } from "./workflow.mjs";
@@ -294,6 +295,40 @@ test("Re-reviews and fixes see earlier rounds, and repairs keep earlier gaps", a
   assert.deepEqual(outcome.result.gaps, [gap("#2", "narrower"), gap("#3")]);
   assert.deepEqual(carryGaps({ gaps: [gap("#1")] }, { status: "blocked", gaps: [] }).gaps, [gap("#1")]);
   assert.equal(carryGaps({ gaps: [gap("#1")] }, null), null);
+});
+
+test("Production trims only stale Go entries in its own cache, without following links", async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "c4-cache-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const cache = await productionCache(root);
+  const shard = path.join(cache, "ab");
+  await mkdir(shard);
+  const stem = path.join(shard, "ab".repeat(32));
+  const old = `${stem}-d`, recent = `${stem}-a`, unrelated = `${stem}-note`;
+  const external = path.join(root, "cd".repeat(32) + "-d");
+  const now = Date.now(), stale = new Date(now - 91 * 60_000);
+  for (const file of [old, recent, unrelated, external]) {
+    await writeFile(file, "data");
+    if (file !== recent) await utimes(file, stale, stale);
+  }
+  await symlink(root, path.join(cache, "cd"), "junction");
+  assert.equal(await pruneCache(cache, now), 4);
+  await assert.rejects(readFile(old), { code: "ENOENT" });
+  for (const file of [recent, unrelated, external]) assert.equal(await readFile(file, "utf8"), "data");
+  assert.equal(await pruneCache(cache, now), 0);
+});
+
+test("Disk pressure checkpoints before a pause, rechecks on resume and never consumes a unit", async () => {
+  const state = { units: [{ index: 0, status: "landed" }] }, saved = [], pauses = [];
+  const low = { dir: "/cache", free: 1, reserve: 12 };
+  const ctx = { log() {}, pause: async key => {
+    assert.deepEqual(saved.at(-1).lowSpace, { ...low, index: 1 });
+    pauses.push(key);
+  } };
+  await guardStorage(ctx, state, async () => saved.push(structuredClone(state)), 1,
+    async () => pauses.length < 2 ? low : null);
+  assert.deepEqual(pauses, ["low-space-v1-1-0", "low-space-v1-1-1"]);
+  assert.deepEqual(state, { units: [{ index: 0, status: "landed" }] });
 });
 
 test("The corpus defaults to the shared pinned cache location", () => {
