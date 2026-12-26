@@ -11,6 +11,69 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
+var OnwardVictory = cardset.Entry{
+	OracleID: "9a52c1ea-35ac-4028-8c1f-b7971c1df886",
+	Name:     "Onward",
+	New:      newOnwardVictory,
+	Verification: "mtg/rules/aftermath_split_cards_test.go: " +
+		"TestAftermathSplitCards/Onward_Victory; printing 517b32e4-4b34-431f-8f3b-98a6cffc245a; " +
+		"CR 601.2a/c/f-h/i, 608.2c/h, 611.2a, 702.4a-b, 702.127a, 709.3a-b/709.4b-c",
+}
+
+func newOnwardVictory() *game.CardDef {
+	const onwardText = "Target creature gets +X/+0 until end of turn, where X is its power."
+	const aftermathText = "Aftermath (Cast this spell only from your graveyard. Then exile it.)"
+	const victoryText = "Target creature gains double strike until end of turn."
+
+	targetPower := game.Dynamic(game.DynamicAmount{
+		Kind:       game.DynamicAmountObjectPower,
+		Multiplier: 1,
+		Object:     game.TargetPermanentReference(0),
+	})
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Red, color.White),
+		CardFace: game.CardFace{
+			Name:       "Onward",
+			ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.R}),
+			Types:      []types.Card{types.Instant},
+			Colors:     []color.Color{color.Red},
+			OracleText: onwardText,
+			SpellAbility: opt.Val(game.Mode{
+				Text:    onwardText,
+				Targets: []game.TargetSpec{creatureTarget()},
+				Sequence: []game.Instruction{{Primitive: game.ModifyPT{
+					Object:     game.TargetPermanentReference(0),
+					PowerDelta: targetPower,
+					Duration:   game.DurationUntilEndOfTurn,
+				}}},
+			}.Ability()),
+		},
+		Layout: game.LayoutSplit,
+		Alternate: opt.Val(game.CardFace{
+			Name:       "Victory",
+			ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.W}),
+			Types:      []types.Card{types.Sorcery},
+			Colors:     []color.Color{color.White},
+			OracleText: aftermathText + "\n" + victoryText,
+			StaticAbilities: []game.StaticAbility{
+				game.AftermathStaticBody,
+			},
+			SpellAbility: opt.Val(game.Mode{
+				Text:    victoryText,
+				Targets: []game.TargetSpec{creatureTarget()},
+				Sequence: []game.Instruction{{Primitive: game.ApplyContinuous{
+					Object: opt.Val(game.TargetPermanentReference(0)),
+					ContinuousEffects: []game.ContinuousEffect{{
+						Layer:       game.LayerAbility,
+						AddKeywords: []game.Keyword{game.DoubleStrike},
+					}},
+					Duration: game.DurationUntilEndOfTurn,
+				}}},
+			}.Ability()),
+		}),
+	}
+}
+
 var HeavenEarth = cardset.Entry{
 	OracleID: "03d3fee8-f7de-4152-8c18-6d279cc6c125",
 	Name:     "Heaven",

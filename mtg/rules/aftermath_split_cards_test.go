@@ -15,6 +15,85 @@ import (
 )
 
 func TestAftermathSplitCards(t *testing.T) {
+	t.Run("Onward_Victory", func(t *testing.T) {
+		// Source review: pinned Oracle corpus
+		// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+		// printing 517b32e4-4b34-431f-8f3b-98a6cffc245a, retrieved 2026-12-26:
+		// Onward {2}{R}, instant, "Target creature gets +X/+0 until end of turn,
+		// where X is its power."; Victory {2}{W}, sorcery, Aftermath, "Target
+		// creature gains double strike until end of turn." Rulings at
+		// https://api.scryfall.com/cards/517b32e4-4b34-431f-8f3b-98a6cffc245a/rulings
+		// returned 11 WotC rulings; the 2017-04-18 rulings say Onward's X is
+		// determined only as it resolves and an aftermath half cast from a
+		// graveyard is exiled whenever it leaves the stack. Wizards Comprehensive
+		// Rules, effective 2026-11-06, verified at https://magic.wizards.com/en/rules
+		// and read from
+		// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+		// (SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829):
+		// 601.2a/c/f-h/i, 608.2c/h, 611.2a, 702.4a-b, 702.127a, 709.3a-b/709.4b-c.
+		// These require the chosen split face's cost and characteristics, a
+		// resolution-time power value, end-of-turn effects, graveyard-only
+		// Aftermath casting with exile on leaving the stack, and double strike.
+		engine, g, spellID := aftermathSplitSetup(t,
+			"9a52c1ea-35ac-4028-8c1f-b7971c1df886", "Onward")
+		target := addCreatureWithPowerToughness(g, game.Player2, 3, 7)
+		targets := []game.Target{game.PermanentTarget(target.ObjectID)}
+
+		// Make the forbidden hand cast otherwise payable and legal in timing and
+		// targeting; only Aftermath's zone restriction should reject it.
+		other := g.Clone()
+		other.Players[game.Player1].ManaPool.Add(mana.W, 1)
+		other.Players[game.Player1].ManaPool.Add(mana.C, 2)
+		if engine.applyAction(other, game.Player1,
+			action.CastSpellFace(spellID, game.FaceAlternate, targets, 0, nil)) {
+			t.Fatal("Victory was castable from hand")
+		}
+
+		g.Players[game.Player1].ManaPool.Add(mana.R, 1)
+		g.Players[game.Player1].ManaPool.Add(mana.C, 2)
+		onward := castAftermathSplitFace(t, engine, g, spellID, zone.Hand,
+			game.FaceFront, targets, 0)
+		if onward.Face != game.FaceFront || g.Players[game.Player1].ManaPool.Total() != 0 {
+			t.Fatalf("Onward stack object/mana = %+v/%d, want front face and exact {2}{R} payment",
+				onward, g.Players[game.Player1].ManaPool.Total())
+		}
+		engine.resolveTopOfStack(g, &TurnLog{})
+		if got := effectivePower(g, target); got != 6 {
+			t.Fatalf("Onward target power=%d, want base 3 plus its power 3", got)
+		}
+		if got, defined := effectiveToughness(g, target); !defined || got != 7 {
+			t.Fatalf("Onward target toughness=%d (defined=%t), want unchanged 7", got, defined)
+		}
+		if !g.Players[game.Player1].Graveyard.Contains(spellID) {
+			t.Fatal("Onward did not put the split card into its owner's graveyard")
+		}
+
+		g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+		g.Players[game.Player1].ManaPool.Add(mana.C, 2)
+		victory := castAftermathSplitFace(t, engine, g, spellID, zone.Graveyard,
+			game.FaceAlternate, targets, 0)
+		if victory.Face != game.FaceAlternate || victory.SourceZone != zone.Graveyard ||
+			g.Players[game.Player1].ManaPool.Total() != 0 {
+			t.Fatalf("Victory stack object/mana = %+v/%d, want aftermath face from graveyard and exact {2}{W} payment",
+				victory, g.Players[game.Player1].ManaPool.Total())
+		}
+		engine.resolveTopOfStack(g, &TurnLog{})
+		view := findPermanentView(t, observe(g, game.Player2), target.ObjectID)
+		if !view.HasKeyword(game.DoubleStrike) {
+			t.Fatal("Victory did not grant double strike to its target")
+		}
+		if !g.Players[game.Player1].Exile.Contains(spellID) ||
+			g.Players[game.Player1].Graveyard.Contains(spellID) {
+			t.Fatal("Victory cast from the graveyard did not exile the split card")
+		}
+
+		expireCleanupDurations(g)
+		view = findPermanentView(t, observe(g, game.Player2), target.ObjectID)
+		if effectivePower(g, target) != 3 || view.HasKeyword(game.DoubleStrike) {
+			t.Fatal("Onward's power bonus or Victory's double strike lasted beyond end of turn")
+		}
+	})
+
 	t.Run("Heaven_Earth", func(t *testing.T) {
 		// Source review: Scryfall printing b0bd107d-3915-4177-aa02-9106f3abbd86,
 		// Oracle ID 03d3fee8-f7de-4152-8c18-6d279cc6c125, retrieved 2026-12-26:
