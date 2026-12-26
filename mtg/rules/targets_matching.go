@@ -32,6 +32,9 @@ func targetSpecValid(spec *game.TargetSpec) bool {
 	if spec.MinTargets < 0 || spec.MaxTargets < spec.MinTargets {
 		return false
 	}
+	if spec.MoreLifeThanControllerAtAnnouncement && (spec.Allow != game.TargetAllowPlayer || spec.Chooser != game.TargetChooserController) {
+		return false
+	}
 	switch spec.Chooser {
 	case game.TargetChooserController:
 		return true
@@ -105,6 +108,14 @@ func targetMatchesSpec(g *game.Game, controller game.PlayerID, sourceObjectID id
 	default:
 		return false
 	}
+}
+
+// targetSatisfiesAnnouncementLife is only called for candidates that already
+// matched the ordinary target spec. Keep this comparison out of that matcher
+// so resolution and retargeting do not compare current life totals.
+func targetSatisfiesAnnouncementLife(g *game.Game, controller game.PlayerID, spec *game.TargetSpec, target game.Target) bool {
+	return !spec.MoreLifeThanControllerAtAnnouncement ||
+		(target.Kind == game.TargetPlayer && g.Players[target.PlayerID].Life > g.Players[controller].Life)
 }
 
 func stackObjectTargetMatchesSpec(g *game.Game, controller game.PlayerID, sourceObjectID id.ID, spec *game.TargetSpec, stackObjectID id.ID) bool {
