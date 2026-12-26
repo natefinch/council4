@@ -21,18 +21,19 @@ const escapeAlternativeLabel = "Escape"
 
 // spellCostOption describes one payable cost option for a spell.
 type spellCostOption struct {
-	index             int
-	alternativeIndex  int
-	label             string
-	card              *game.CardDef
-	manaCost          *cost.Mana
-	additionalCosts   []cost.Additional
-	castPermission    SpellCastPermission
-	bargained         bool
-	buybackPaid       bool
-	conspirePaid      int
-	locked            bool
-	harmonizeCreature opt.V[id.ID]
+	index              int
+	alternativeIndex   int
+	grantedAlternative cost.Mana
+	label              string
+	card               *game.CardDef
+	manaCost           *cost.Mana
+	additionalCosts    []cost.Additional
+	castPermission     SpellCastPermission
+	bargained          bool
+	buybackPaid        bool
+	conspirePaid       int
+	locked             bool
+	harmonizeCreature  opt.V[id.ID]
 	// sneak marks the Sneak alternative cost (CR 702.190a).
 	sneak bool
 	// spendAs is the request's spending permission (CR 609.4b). It travels with
@@ -197,14 +198,15 @@ func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *gam
 			label = "Alternative cost"
 		}
 		options = append(options, spellCostOption{
-			index:           i + 1,
-			label:           label,
-			card:            card,
-			manaCost:        manaCost,
-			additionalCosts: additional,
-			castPermission:  permission,
-			bargained:       bargained,
-			sneak:           alternative.Mechanic == cost.AlternativeMechanicSneak,
+			index:            i + 1,
+			alternativeIndex: i + 1,
+			label:            label,
+			card:             card,
+			manaCost:         manaCost,
+			additionalCosts:  additional,
+			castPermission:   permission,
+			bargained:        bargained,
+			sneak:            alternative.Mechanic == cost.AlternativeMechanicSneak,
 		})
 	}
 	return options
@@ -217,9 +219,6 @@ func spellCostOptionsForRequest(s State, req SpellRequest) []spellCostOption {
 		return []spellCostOption{option}
 	}
 	options := spellCostOptionsForRequestWithoutModes(s, req)
-	for i := range options {
-		options[i].alternativeIndex = options[i].index
-	}
 	if req.PayFlashSurcharge {
 		if req.Card == nil || req.Card.FlashSurcharge <= 0 || req.FaceDown {
 			return nil
@@ -515,6 +514,7 @@ func spellCostOptionsForRequestWithoutModes(s State, req SpellRequest) []spellCo
 			granted = s.GraveyardCastGrantedAlternatives(req.PlayerID, req.CardID, req.Card)
 		}
 		options := spellCostOptionsForZoneAndKicker(s, req.PlayerID, req.Card, req.SourceZone, req.KickerPaid, req.KickerCount, req.Bargained, req.CastPermissions, granted...)
+		options = appendStaticAlternativeOptions(s, req, options)
 		return slices.DeleteFunc(options, func(option spellCostOption) bool {
 			return !req.Sneak.allows(option.sneak)
 		})
@@ -570,6 +570,36 @@ func spellCostOptionsForRequestWithoutModes(s State, req SpellRequest) []spellCo
 		bargained:       req.Bargained,
 		sneak:           sneak,
 	}}
+}
+
+func appendStaticAlternativeOptions(s State, req SpellRequest, options []spellCostOption) []spellCostOption {
+	// The grant replaces only the base mana cost. A normal branch must be
+	// authorized, even if its cost is unpayable. In particular, flashback-
+	// only permissions cannot be used separately from the flashback cost.
+	if len(options) == 0 || options[0].index != 0 ||
+		(req.XValue != 0 && costHasVariableMana(manaCostPtr(req.Card.ManaCost))) {
+		// CR 107.3b: replacing a printed {X} with a fixed cost forces X=0.
+		return options
+	}
+	normal := options[0]
+	prices := s.StaticSpellAlternativeManaCosts(req.PlayerID)
+	if len(prices) == 0 {
+		return options
+	}
+	kicker, kickerOK := spellKicker(req.Card)
+	for _, price := range prices {
+		total, ok := spellManaCostWithKicker(&price, kicker, kickerOK, req.KickerPaid, req.KickerCount)
+		if !ok {
+			continue
+		}
+		option := normal
+		option.index = options[len(options)-1].index + 1
+		option.grantedAlternative = price
+		option.label = "Granted alternative cost"
+		option.manaCost = total
+		options = append(options, option)
+	}
+	return options
 }
 
 // addSpreeModeCosts adds the additional mana cost of each chosen Spree mode

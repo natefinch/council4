@@ -279,6 +279,7 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 			}
 			obj.Bestowed = cast.Bestowed
 			obj.BuybackPaid = paymentResult.BuybackPaid
+			obj.GrantedAlternativeCost = paymentResult.GrantedAlternativeCost
 			obj.ConspirePaid = paymentResult.ConspirePaid
 			obj.Flashback = paymentResult.CastPermission == payment.SpellCastPermissionFlashback
 			obj.Escaped = paymentResult.CastPermission == payment.SpellCastPermissionEscape
@@ -815,6 +816,7 @@ func (e *Engine) attemptPreparedCopyWithChoices(g *game.Game, playerID game.Play
 			// becomes cast (CR 601.2i).
 			permanent.Prepared = false
 			obj.BuybackPaid = paymentResult.BuybackPaid
+			obj.GrantedAlternativeCost = paymentResult.GrantedAlternativeCost
 			obj.ConspirePaid = paymentResult.ConspirePaid
 			obj.AdditionalCostsPaid = paymentResult.AdditionalCostsPaid
 			obj.SacrificedAsCostIDs = paymentResult.SacrificedIDs

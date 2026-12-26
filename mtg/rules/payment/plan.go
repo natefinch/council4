@@ -2,6 +2,7 @@ package payment
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/natefinch/council4/mtg/game/zone"
 
@@ -111,17 +112,18 @@ func paySpellCosts(s State, req SpellRequest) (SpellPaymentResult, bool) {
 	applyPaymentPlan(s, req.PlayerID, plan.mana)
 	subjects := applyAdditionalCostPlan(s, plan.additional)
 	return SpellPaymentResult{
-		AlternativeIndex:    plan.option.alternativeIndex,
-		BuybackPaid:         plan.option.buybackPaid,
-		ConspirePaid:        plan.option.conspirePaid,
-		AdditionalCostsPaid: plan.additional.paid,
-		PaidCostSubjects:    subjects,
-		SacrificedIDs:       sacrificedPermanentIDs(plan.additional),
-		ReturnedAttackerIDs: returnedAttackerIDs(plan.additional),
-		PoolSpend:           clonePoolSpend(plan.mana.poolSpend),
-		CastPermission:      plan.option.castPermission,
-		HarmonizeCreature:   plan.option.harmonizeCreature,
-		Sneaked:             plan.option.sneak,
+		AlternativeIndex:       plan.option.alternativeIndex,
+		GrantedAlternativeCost: slices.Clone(plan.option.grantedAlternative),
+		BuybackPaid:            plan.option.buybackPaid,
+		ConspirePaid:           plan.option.conspirePaid,
+		AdditionalCostsPaid:    plan.additional.paid,
+		PaidCostSubjects:       subjects,
+		SacrificedIDs:          sacrificedPermanentIDs(plan.additional),
+		ReturnedAttackerIDs:    returnedAttackerIDs(plan.additional),
+		PoolSpend:              clonePoolSpend(plan.mana.poolSpend),
+		CastPermission:         plan.option.castPermission,
+		HarmonizeCreature:      plan.option.harmonizeCreature,
+		Sneaked:                plan.option.sneak,
 	}, true
 }
 

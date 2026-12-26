@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/types"
@@ -94,6 +95,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 		RuleEffectSetMaximumHandSize,
 		RuleEffectReduceMaximumHandSize,
 		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
+		RuleEffectGrantSpellAlternativeManaCost,
 	}
 	for _, kind := range valid {
 		if !kind.Valid() {
@@ -104,7 +106,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 	invalid := []RuleEffectKind{
 		RuleEffectNone,
 		-1,
-		RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
+		RuleEffectGrantSpellAlternativeManaCost + 1,
 		RuleEffectKind(1 << 20),
 	}
 	for _, kind := range invalid {
@@ -123,7 +125,7 @@ func TestValidateApplyRulePlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
+		"future":       RuleEffectGrantSpellAlternativeManaCost + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -147,7 +149,7 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCanBeBlockedAsThoughNoIslandwalk + 1,
+		"future":       RuleEffectGrantSpellAlternativeManaCost + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -174,6 +176,27 @@ func TestValidateApplyRuleMaximumHandSizeRequiresStaticAbility(t *testing.T) {
 		effect := RuleEffect{Kind: kind, AffectedPlayer: PlayerYou, MaximumHandSizeAmount: 4}
 		if err := validateApplyRuleTestEffect(&effect); err == nil {
 			t.Errorf("maximum hand size effect kind %d admitted outside a static ability", kind)
+		}
+	}
+}
+
+func TestValidateStaticSpellAlternativeManaCost(t *testing.T) {
+	effect := RuleEffect{Kind: RuleEffectGrantSpellAlternativeManaCost, GrantedAlternativeManaCost: cost.Mana{cost.O(0)}}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); len(issues) != 0 {
+		t.Fatalf("explicit zero mana cost rejected: %v", issues)
+	}
+	if err := validateApplyRuleTestEffect(&effect); err == nil {
+		t.Fatal("static alternative admitted as a resolving effect")
+	}
+	def := cardDefWithRuleEffect(&effect)
+	def.StaticAbilities[0].ZoneOfFunction = zone.Graveyard
+	if issues := ValidateCardDef(def); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+		t.Fatalf("off-battlefield alternative admitted: %v", issues)
+	}
+	for _, price := range []cost.Mana{nil, {cost.X}} {
+		effect.GrantedAlternativeManaCost = price
+		if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+			t.Fatalf("non-explicit or variable alternative %v admitted: %v", price, issues)
 		}
 	}
 }

@@ -702,6 +702,10 @@ func (v *cardDefValidator) validateStaticAbility(faceName, path string, abilityB
 			abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
 			v.add(faceName, effectPath, CardDefIssueInvalidRuleEffect, "maximum hand size changes require a battlefield static ability")
 		}
+		if effect.Kind == RuleEffectGrantSpellAlternativeManaCost &&
+			abilityBody.ZoneOfFunction != zone.None && abilityBody.ZoneOfFunction != zone.Battlefield {
+			v.add(faceName, effectPath, CardDefIssueInvalidRuleEffect, "alternative mana cost grants require a battlefield static ability")
+		}
 	}
 }
 
@@ -1929,6 +1933,12 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 		case zone.None, zone.Hand, zone.Graveyard, zone.Exile, zone.Library, zone.Command:
 		default:
 			v.add(faceName, appendPath(path, "CastFromZone"), CardDefIssueInvalidRuleEffect, "spell keyword grant cast-from zone must be a zone spells are cast from")
+		}
+	case RuleEffectGrantSpellAlternativeManaCost:
+		if len(effect.GrantedAlternativeManaCost) == 0 || slices.ContainsFunc(effect.GrantedAlternativeManaCost, func(symbol cost.Symbol) bool {
+			return symbol.Kind == cost.VariableSymbol
+		}) {
+			v.add(faceName, appendPath(path, "GrantedAlternativeManaCost"), CardDefIssueInvalidRuleEffect, "granted alternative mana cost must be explicit and cannot include X")
 		}
 	case RuleEffectSetMaximumHandSize, RuleEffectReduceMaximumHandSize:
 		if !effect.AffectedPlayer.Valid() || effect.AffectedPlayer == PlayerAny {

@@ -821,6 +821,11 @@ const (
 	// checking whether affected creatures can be blocked (Undertow). It does
 	// not remove the ability or change any other blocking restriction.
 	RuleEffectCanBeBlockedAsThoughNoIslandwalk
+	// RuleEffectGrantSpellAlternativeManaCost lets the controller of a
+	// battlefield static ability pay GrantedAlternativeManaCost rather than
+	// the mana cost of a spell they cast (CR 118.9). It grants neither timing
+	// nor permission to cast from another zone.
+	RuleEffectGrantSpellAlternativeManaCost
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -907,7 +912,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectCantBeBlockedWhileDefenderControlsArtifact,
 		RuleEffectSetMaximumHandSize,
 		RuleEffectReduceMaximumHandSize,
-		RuleEffectCanBeBlockedAsThoughNoIslandwalk:
+		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
+		RuleEffectGrantSpellAlternativeManaCost:
 		return true
 	default:
 		return false
@@ -1037,6 +1043,9 @@ type RuleEffect struct {
 	ManaColor mana.Color
 
 	CostModifier CostModifier
+	// GrantedAlternativeManaCost is a fixed, explicit mana cost (no X).
+	// It is used only by RuleEffectGrantSpellAlternativeManaCost.
+	GrantedAlternativeManaCost cost.Mana `json:",omitempty"`
 
 	CardSelection  Selection
 	GrantedAbility ActivatedAbility
