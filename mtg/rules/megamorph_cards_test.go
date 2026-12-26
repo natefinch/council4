@@ -189,6 +189,205 @@ func TestAuthoredMegamorphCards(t *testing.T) {
 			t.Fatalf("Aerie Bowmasters block declaration = %+v", g.Combat.Blockers)
 		}
 	})
+
+	// Source review: pinned corpus SHA-256
+	// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+	// Oracle ID 60b0fd7c-a4cc-4a41-8455-debcfeccff81, printing
+	// 4a54b36b-5a8d-41a1-9371-1a59d81c2733, Aven Sunstriker:
+	// "Flying / Double strike (This creature deals both first-strike and
+	// regular combat damage.) / Megamorph {4}{W} (You may cast this card face
+	// down as a 2/2 creature for {3}. Turn it face up any time for its
+	// megamorph cost and put a +1/+1 counter on it.)". Current Scryfall
+	// rulings URL https://api.scryfall.com/cards/4a54b36b-5a8d-41a1-9371-1a59d81c2733/rulings
+	// retrieved 2026-12-26 returned three WotC rulings dated 2015-02-25:
+	// megamorph turn-up is a no-stack special action; other turn-up methods
+	// don't add its counter; megamorph is a morph variant. Official Wizards
+	// Comprehensive Rules effective November 6, 2026,
+	// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+	// read 116.2b, 117.1, 118.3/9, 601.2a/b/f-h, 122.1, 702.4a-b, 702.9a-b,
+	// 702.37a-g, 708.2-9, 708.11: cast face down as a colorless 2/2 for {3}, and
+	// pay the megamorph cost as a special action to turn up; 708.11 applies
+	// its counter during turn-up. Flying restricts blockers and double strike
+	// deals combat damage twice.
+	t.Run("Aven Sunstriker", func(t *testing.T) {
+		g, engine, aven := castAuthoredMegamorphFaceDown(t,
+			"60b0fd7c-a4cc-4a41-8455-debcfeccff81", "Aven Sunstriker")
+		groundBlocker := addCombatCreaturePermanent(g, game.Player2, game.Defender)
+
+		g.Players[game.Player1].ManaPool.Add(mana.C, 4)
+		g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+		if !engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(aven.ObjectID)) {
+			t.Fatal("could not pay Aven Sunstriker's {4}{W} megamorph cost")
+		}
+		if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+			t.Fatalf("mana after turning Aven Sunstriker face up = %d, want 0", got)
+		}
+		if aven.FaceDown || permanentEffectiveName(g, aven) != "Aven Sunstriker" ||
+			aven.Counters.Get(counter.PlusOnePlusOne) != 1 {
+			t.Fatalf("face-up Aven Sunstriker = faceDown %t name %q counters %d",
+				aven.FaceDown, permanentEffectiveName(g, aven), aven.Counters.Get(counter.PlusOnePlusOne))
+		}
+		toughness, _ := effectiveToughness(g, aven)
+		if power := effectivePower(g, aven); power != 2 || toughness != 2 {
+			t.Fatalf("face-up Aven Sunstriker = %d/%d, want 2/2", power, toughness)
+		}
+		if !hasKeyword(g, aven, game.Flying) || !hasKeyword(g, aven, game.DoubleStrike) {
+			t.Fatal("face-up Aven Sunstriker lacks flying or double strike")
+		}
+
+		// This combat fixture models a later turn. The defender can't block a
+		// flyer; double strike lets the 2/2 deal 2 damage in each damage step.
+		aven.SummoningSick = false
+		combatLog := TurnLog{}
+		engine.runCombatPhase(g, allFirstLegalAgents(), &combatLog)
+		if got := g.Players[game.Player2].Life; got != 36 {
+			t.Fatalf("Player 2 life after Aven's double-strike attack = %d, want 36", got)
+		}
+		if len(combatLog.CombatDamage) != 2 ||
+			combatLog.CombatDamage[0].Damage != 2 || combatLog.CombatDamage[1].Damage != 2 {
+			t.Fatalf("Aven Sunstriker combat damage = %+v, want two 2-damage steps", combatLog.CombatDamage)
+		}
+		if !aven.Tapped {
+			t.Fatal("Aven Sunstriker did not tap to attack")
+		}
+		if _, ok := permanentByObjectID(g, groundBlocker.ObjectID); !ok {
+			t.Fatal("ground defender unexpectedly blocked or left the battlefield")
+		}
+	})
+
+	// Source review: pinned corpus SHA-256
+	// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+	// Oracle ID 678eee7a-549d-4f40-a81c-70d036fc299d, printing
+	// ccef8595-96e8-4df3-aa5a-9fc8c5fa9a3d, Misthoof Kirin:
+	// "Flying, vigilance / Megamorph {1}{W} (You may cast this card face down
+	// as a 2/2 creature for {3}. Turn it face up any time for its megamorph
+	// cost and put a +1/+1 counter on it.)". Current Scryfall rulings URL
+	// https://api.scryfall.com/cards/ccef8595-96e8-4df3-aa5a-9fc8c5fa9a3d/rulings
+	// retrieved 2026-12-26 returned three WotC rulings dated 2015-02-25:
+	// megamorph turn-up is a no-stack special action; other turn-up methods
+	// don't add its counter; megamorph is a morph variant. Official Wizards
+	// Comprehensive Rules effective November 6, 2026,
+	// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+	// read 116.2b, 117.1, 118.3/9, 601.2a/b/f-h, 122.1, 702.9a-b, 702.20a-b,
+	// 702.37a-g, 708.2-9, 708.11: pay the megamorph cost to turn up; 708.11 applies
+	// its counter during turn-up. Flying restricts blockers and vigilance means
+	// attacking doesn't tap the creature.
+	t.Run("Misthoof Kirin", func(t *testing.T) {
+		g, engine, kirin := castAuthoredMegamorphFaceDown(t,
+			"678eee7a-549d-4f40-a81c-70d036fc299d", "Misthoof Kirin")
+		groundBlocker := addCombatCreaturePermanent(g, game.Player2, game.Defender)
+
+		g.Players[game.Player1].ManaPool.Add(mana.C, 1)
+		g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+		if !engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(kirin.ObjectID)) {
+			t.Fatal("could not pay Misthoof Kirin's {1}{W} megamorph cost")
+		}
+		if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+			t.Fatalf("mana after turning Misthoof Kirin face up = %d, want 0", got)
+		}
+		if kirin.FaceDown || permanentEffectiveName(g, kirin) != "Misthoof Kirin" ||
+			kirin.Counters.Get(counter.PlusOnePlusOne) != 1 {
+			t.Fatalf("face-up Misthoof Kirin = faceDown %t name %q counters %d",
+				kirin.FaceDown, permanentEffectiveName(g, kirin), kirin.Counters.Get(counter.PlusOnePlusOne))
+		}
+		toughness, _ := effectiveToughness(g, kirin)
+		if power := effectivePower(g, kirin); power != 3 || toughness != 2 {
+			t.Fatalf("face-up Misthoof Kirin = %d/%d, want 3/2", power, toughness)
+		}
+		if !hasKeyword(g, kirin, game.Flying) || !hasKeyword(g, kirin, game.Vigilance) {
+			t.Fatal("face-up Misthoof Kirin lacks flying or vigilance")
+		}
+
+		kirin.SummoningSick = false // This combat begins on a later turn.
+		engine.runCombatPhase(g, allFirstLegalAgents(), &TurnLog{})
+		if got := g.Players[game.Player2].Life; got != 37 {
+			t.Fatalf("Player 2 life after Misthoof Kirin's unblocked attack = %d, want 37", got)
+		}
+		if kirin.Tapped {
+			t.Fatal("Misthoof Kirin with vigilance tapped to attack")
+		}
+		if _, ok := permanentByObjectID(g, groundBlocker.ObjectID); !ok {
+			t.Fatal("ground defender unexpectedly blocked or left the battlefield")
+		}
+	})
+
+	// Source review: pinned corpus SHA-256
+	// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+	// Oracle ID 979a581b-22a0-4461-8638-d219587323d7, printing
+	// ff347b25-7ce9-42c4-811d-86f3e9c55d75, Marsh Hulk:
+	// "Megamorph {6}{B} (You may cast this card face down as a 2/2 creature
+	// for {3}. Turn it face up any time for its megamorph cost and put a
+	// +1/+1 counter on it.)". Current Scryfall rulings URL
+	// https://api.scryfall.com/cards/ff347b25-7ce9-42c4-811d-86f3e9c55d75/rulings
+	// retrieved 2026-12-26 returned three WotC rulings dated 2015-02-25:
+	// megamorph turn-up is a no-stack special action; other turn-up methods
+	// don't add its counter; megamorph is a morph variant. Official Wizards
+	// Comprehensive Rules effective November 6, 2026,
+	// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+	// read 116.2b, 117.1, 118.3/9, 601.2a/b/f-h, 122.1, 702.37a-g, 708.2-9, 708.11:
+	// cast face down as a 2/2 for {3}; pay {6}{B} as a special action to turn
+	// up, with 708.11 applying the +1/+1 counter during turn-up.
+	t.Run("Marsh Hulk", func(t *testing.T) {
+		g, engine, hulk := castAuthoredMegamorphFaceDown(t,
+			"979a581b-22a0-4461-8638-d219587323d7", "Marsh Hulk")
+
+		g.Players[game.Player1].ManaPool.Add(mana.C, 6)
+		g.Players[game.Player1].ManaPool.Add(mana.B, 1)
+		if !engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(hulk.ObjectID)) {
+			t.Fatal("could not pay Marsh Hulk's {6}{B} megamorph cost")
+		}
+		if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+			t.Fatalf("mana after turning Marsh Hulk face up = %d, want 0", got)
+		}
+		if hulk.FaceDown || permanentEffectiveName(g, hulk) != "Marsh Hulk" ||
+			hulk.Counters.Get(counter.PlusOnePlusOne) != 1 {
+			t.Fatalf("face-up Marsh Hulk = faceDown %t name %q counters %d",
+				hulk.FaceDown, permanentEffectiveName(g, hulk), hulk.Counters.Get(counter.PlusOnePlusOne))
+		}
+		toughness, _ := effectiveToughness(g, hulk)
+		if power := effectivePower(g, hulk); power != 5 || toughness != 7 {
+			t.Fatalf("face-up Marsh Hulk = %d/%d, want 5/7", power, toughness)
+		}
+	})
+
+	// Source review: pinned corpus SHA-256
+	// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+	// Oracle ID aa7a9689-e79a-4562-a621-eadc45966ce8, printing
+	// 9757be26-4480-43b7-a38a-8e4bde4e2d50, Sandstorm Charger:
+	// "Megamorph {4}{W} (You may cast this card face down as a 2/2 creature
+	// for {3}. Turn it face up any time for its megamorph cost and put a
+	// +1/+1 counter on it.)". Current Scryfall rulings URL
+	// https://api.scryfall.com/cards/9757be26-4480-43b7-a38a-8e4bde4e2d50/rulings
+	// retrieved 2026-12-26 returned three WotC rulings dated 2015-02-25:
+	// megamorph turn-up is a no-stack special action; other turn-up methods
+	// don't add its counter; megamorph is a morph variant. Official Wizards
+	// Comprehensive Rules effective November 6, 2026,
+	// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+	// read 116.2b, 117.1, 118.3/9, 601.2a/b/f-h, 122.1, 702.37a-g, 708.2-9, 708.11:
+	// cast face down as a 2/2 for {3}; pay {4}{W} as a special action to turn
+	// up, with 708.11 applying the +1/+1 counter during turn-up.
+	t.Run("Sandstorm Charger", func(t *testing.T) {
+		g, engine, charger := castAuthoredMegamorphFaceDown(t,
+			"aa7a9689-e79a-4562-a621-eadc45966ce8", "Sandstorm Charger")
+
+		g.Players[game.Player1].ManaPool.Add(mana.C, 4)
+		g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+		if !engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(charger.ObjectID)) {
+			t.Fatal("could not pay Sandstorm Charger's {4}{W} megamorph cost")
+		}
+		if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+			t.Fatalf("mana after turning Sandstorm Charger face up = %d, want 0", got)
+		}
+		if charger.FaceDown || permanentEffectiveName(g, charger) != "Sandstorm Charger" ||
+			charger.Counters.Get(counter.PlusOnePlusOne) != 1 {
+			t.Fatalf("face-up Sandstorm Charger = faceDown %t name %q counters %d",
+				charger.FaceDown, permanentEffectiveName(g, charger), charger.Counters.Get(counter.PlusOnePlusOne))
+		}
+		toughness, _ := effectiveToughness(g, charger)
+		if power := effectivePower(g, charger); power != 4 || toughness != 5 {
+			t.Fatalf("face-up Sandstorm Charger = %d/%d, want 4/5", power, toughness)
+		}
+	})
 }
 
 func castAuthoredMegamorphFaceDown(t *testing.T, oracleID, name string) (*game.Game, *Engine, *game.Permanent) {

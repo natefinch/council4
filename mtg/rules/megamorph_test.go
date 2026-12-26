@@ -29,9 +29,10 @@ import (
 // returned the same three 2015-02-25 rulings: turning face up and adding the
 // counter is a special action, turning a manifested megamorph card face up
 // for its mana cost adds no counter, and megamorph is a variant of morph.
-// These cards are not registered yet; the fixtures below carry their exact
-// Oracle text and only the abilities the scenarios exercise. Hardened Scales,
-// Rattleclaw Mystic and Temur War Shaman are the registered cards.
+// These shared-operation probes use fixtures carrying the exact Oracle text
+// and only the abilities the scenarios exercise. Marsh Hulk also has its own
+// registered-card scenario in megamorph_cards_test.go. Hardened Scales,
+// Rattleclaw Mystic and Temur War Shaman are loaded from the registry here.
 
 // megamorphTestCard loads a registered legacy card by its exact name; the
 // Oracle ID is recorded for the source review only.
