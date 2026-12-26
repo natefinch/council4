@@ -60,6 +60,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Reiterate, Allay, Capsize)
 	entries = append(entries, DemonicCollusion, Forbid)
 	entries = append(entries, Wurmcalling)
+	entries = append(entries, FanningTheFlames)
 	entries = append(entries, ReapingTheRewards, ConstantMists, PegasusStampede)
 	entries = append(entries, Conversion, Glaciers)
 	entries = append(entries, Delirium)
