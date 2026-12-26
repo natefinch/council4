@@ -123,6 +123,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, AncestralVision, SearchForTomorrow, VisceridDeepwalker,
 		KeldonHalberdier, CorpulentCorpse, ErrantEphemeron, MoxTantalite,
 		InfiltratorIlKor, IthHighArcanist, RiftSower, SolTalisman, PetrifiedPlating)
+	entries = append(entries, ProfaneTutor)
 	entries = append(entries, DurkwoodBaloth, RiftBolt, HeroesRemembered, DuskriderPeregrine)
 	entries = append(entries, CommonBond, SeedsOfStrength, MartialGlory)
 	entries = append(entries, IgneousInspiration, EnthusiasticStudy, ArcaneSubtraction,
@@ -235,6 +236,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TakeInventory, FranticInventory)
 	entries = append(entries, FlareOfMalice, SoulShatter)
 	entries = append(entries, DonatellosTechnique, FootNinjas, SplintersTechnique, RaphaelTheNightwatcher, JennikasTechnique, KaraisTechnique)
+	entries = append(entries, NewGenerationsTechnique)
 	entries = append(entries, Festival, TradeCaravan, DwarvenArmory, StoneCatapult)
 	entries = append(entries, AngelicFavor, TearsOfRage, Teleport, WakeTheDead)
 	entries = append(entries, SunsetRevelry, TimelyReinforcements, SurvivalCache, PulseOfTheFields)
