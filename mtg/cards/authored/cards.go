@@ -106,7 +106,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, MinionOfTeveshSzat, ForceOfNature)
 	entries = append(entries, Sangrophage, Carnophage)
 	entries = append(entries, DefilerOfSouls, WoebringerDemon, WasitoraNekoruQueen)
-	entries = append(entries, MagusOfTheAbyss)
+	entries = append(entries, MagusOfTheAbyss, TheAbyss)
 	entries = append(entries, DarkTutelage, DarkConfidant, DarkstarAugur)
 	entries = append(entries, MirranBardiche, SylvokBattleChair, GoldwardensHelm, DragonwingGlider,
 		VulshokSplitter, BarbedBatterfist, KembasBanner)
