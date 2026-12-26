@@ -152,6 +152,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Chaoslace)
 	entries = append(entries, RainbowCrow, CalderaKavu, KavuChameleon)
 	entries = append(entries, Purelace, Moonlace, Thoughtlace, Lifelace, Deathlace)
+	entries = append(entries, SerpentSpecialist, BraveBrawler, VolcanicVillain, AerialDoombot)
 	entries = append(entries, HeavensGate, DwarvenSong, TouchOfDarkness)
 	entries = append(entries, SylvanParadise, SeaKingsBlessing)
 	entries = append(entries, CeruleanWisps, NiveousWisps, ViridescentWisps)
