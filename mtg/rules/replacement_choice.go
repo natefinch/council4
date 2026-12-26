@@ -42,13 +42,14 @@ func replacementChoiceContextFor(g *game.Game) (*replacementChoiceContext, bool)
 // chooseReplacement asks the chooser which applicable replacement or prevention
 // effect to apply (CR 616.1), returning the chosen option index and whether the
 // engine fell back to a deterministic default (no agent answered). A private
-// request still shows the chooser its options but keeps them out of the log.
-func (ctx *replacementChoiceContext) chooseReplacement(g *game.Game, chooser game.PlayerID, options []string, private bool) (int, bool) {
+// request still shows the chooser its options but keeps their labels (or the
+// entire decision for a sensitive source) out of the public log.
+func (ctx *replacementChoiceContext) chooseReplacement(g *game.Game, chooser game.PlayerID, options []string, private, unlogged bool) (int, bool) {
 	reqOptions := make([]game.ChoiceOption, len(options))
 	for i, label := range options {
 		reqOptions[i] = game.ChoiceOption{Index: i, Label: label}
 	}
-	selected, usedFallback := ctx.engine.chooseChoiceWithFallback(g, ctx.agents, game.ChoiceRequest{
+	selected, usedFallback := ctx.choose(g, game.ChoiceRequest{
 		Kind:             game.ChoiceReplacement,
 		Player:           chooser,
 		Prompt:           "Choose which replacement or prevention effect to apply.",
@@ -57,11 +58,18 @@ func (ctx *replacementChoiceContext) chooseReplacement(g *game.Game, chooser gam
 		MaxChoices:       1,
 		DefaultSelection: []int{0},
 		Private:          private,
-	}, ctx.log)
+	}, unlogged)
 	if len(selected) > 0 && selected[0] >= 0 && selected[0] < len(options) {
 		return selected[0], usedFallback
 	}
 	return 0, true
+}
+
+func (ctx *replacementChoiceContext) choose(g *game.Game, request game.ChoiceRequest, unlogged bool) ([]int, bool) {
+	if unlogged && request.Private {
+		return ctx.engine.chooseUnloggedChoiceWithFallback(g, ctx.agents, request, ctx.log)
+	}
+	return ctx.engine.chooseChoiceWithFallback(g, ctx.agents, request, ctx.log)
 }
 
 // chooseReplacementDecision selects which of several applicable replacement or
@@ -71,7 +79,7 @@ func (ctx *replacementChoiceContext) chooseReplacement(g *game.Game, chooser gam
 // to the first option deterministically. The decision is recorded for the turn
 // log either way, including whether a deterministic fallback was used.
 func chooseReplacementDecision(g *game.Game, chooser game.PlayerID, options []string) game.ReplacementDecision {
-	return chooseReplacementDecisionPrivacy(g, chooser, options, false)
+	return chooseReplacementDecisionPrivacy(g, chooser, options, false, false)
 }
 
 // chooseZoneChangeReplacementDecision is chooseReplacementDecision for a zone
@@ -79,7 +87,11 @@ func chooseReplacementDecision(g *game.Game, chooser game.PlayerID, options []st
 // choice is private to the chooser and its recorded labels are withheld, since
 // a label such as a self-replacement's text can name the card.
 func chooseZoneChangeReplacementDecision(g *game.Game, event game.Event, options []string) game.ReplacementDecision {
-	return chooseReplacementDecisionPrivacy(g, replacementEventPlayer(event), options, zoneChangeCardHidden(g, event))
+	return chooseZoneChangeReplacementDecisionWithPrivacy(g, event, options, false)
+}
+
+func chooseZoneChangeReplacementDecisionWithPrivacy(g *game.Game, event game.Event, options []string, unlogged bool) game.ReplacementDecision {
+	return chooseReplacementDecisionPrivacy(g, replacementEventPlayer(event), options, zoneChangeCardHidden(g, event), unlogged)
 }
 
 // zoneChangeCardHidden reports whether the card a zone change moves is hidden
@@ -100,14 +112,23 @@ func zoneChangeCardHidden(g *game.Game, event game.Event) bool {
 	}
 }
 
-func chooseReplacementDecisionPrivacy(g *game.Game, chooser game.PlayerID, options []string, private bool) game.ReplacementDecision {
+func chooseReplacementDecisionPrivacy(g *game.Game, chooser game.PlayerID, options []string, private, unlogged bool) game.ReplacementDecision {
 	if departedPlayer(g, chooser) && len(g.AlivePlayers()) > 0 {
 		chooser = g.TurnOrder.NextActivePlayer(chooser)
 	}
 	chosen := 0
 	usedFallback := true
 	if ctx, ok := replacementChoiceContextFor(g); ok && len(options) > 1 {
-		chosen, usedFallback = ctx.chooseReplacement(g, chooser, options, private)
+		chosen, usedFallback = ctx.chooseReplacement(g, chooser, options, private, unlogged)
+	}
+	decision := game.ReplacementDecision{
+		Player: chooser, Selected: []int{chosen}, UsedFallback: usedFallback,
+	}
+	// Label redaction is not enough when the presence of a decision or its
+	// indices can be joined to hidden source positions. The seat recorder
+	// observes the choice at dispatch; no public replacement trace is needed.
+	if private && unlogged {
+		return decision
 	}
 	recorded := append([]string(nil), options...)
 	if private {
@@ -115,12 +136,7 @@ func chooseReplacementDecisionPrivacy(g *game.Game, chooser game.PlayerID, optio
 			recorded[i] = "Private option"
 		}
 	}
-	decision := game.ReplacementDecision{
-		Player:       chooser,
-		Options:      recorded,
-		Selected:     []int{chosen},
-		UsedFallback: usedFallback,
-	}
+	decision.Options = recorded
 	g.ReplacementDecisions = append(g.ReplacementDecisions, decision)
 	return decision
 }

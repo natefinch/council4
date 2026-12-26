@@ -353,6 +353,7 @@ func cloneStackObject(o *StackObject) *StackObject {
 	clone.ChosenModes = cloneSlice(o.ChosenModes)
 	clone.ReplicateCounts = cloneSlice(o.ReplicateCounts)
 	clone.SquadCounts = cloneSlice(o.SquadCounts)
+	clone.GrantedAlternativeCost = cloneSlice(o.GrantedAlternativeCost)
 	clone.ManaSpentByColorToCast = cloneComparableMap(o.ManaSpentByColorToCast)
 	clone.RuleEffects = cloneSliceFunc(o.RuleEffects, func(effect RuleEffect) RuleEffect {
 		fixupRuleEffect(&effect)
@@ -458,6 +459,7 @@ func fixupRuleEffect(e *RuleEffect) {
 	e.TriggerCausePermanentFilters = cloneCharacteristicFilters(e.TriggerCausePermanentFilters)
 	e.CantCastFromZones = cloneSlice(e.CantCastFromZones)
 	e.CastEntryCounters = cloneSlice(e.CastEntryCounters)
+	e.GrantedAlternativeManaCost = cloneSlice(e.GrantedAlternativeManaCost)
 	e.EnterFromZones = cloneSlice(e.EnterFromZones)
 	e.Protection.FromColors = cloneSlice(e.Protection.FromColors)
 	e.Protection.FromTypes = cloneSlice(e.Protection.FromTypes)

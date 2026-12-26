@@ -176,6 +176,11 @@ type TriggeredAbility struct {
 	Text           string
 	Trigger        TriggerCondition
 	Optional       bool
+	// TargetsChosenByEventPlayer gives the player of the captured triggering
+	// event the initial target choice. Use only for triggers with a living
+	// event player at target announcement. The ability controller still controls
+	// the trigger and remains the reference for controller-relative legality.
+	TargetsChosenByEventPlayer bool
 	// ResolveWithIllegalTargets preserves resolution after every chosen target
 	// becomes illegal, while still rescreening those targets (Gilded Drake).
 	ResolveWithIllegalTargets bool

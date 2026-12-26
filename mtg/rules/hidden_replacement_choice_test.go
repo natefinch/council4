@@ -194,8 +194,8 @@ func TestHiddenReplacementChoiceMindRotDiscardIsPrivate(t *testing.T) {
 	}
 }
 
-// Glimpse the Unthinkable mills ten cards as one batch; Progenitus, milled
-// last, gets a private choice.
+// In a multi-card mill, even the indices of Progenitus's private choice must
+// stay out of the public trace, while its owner can still choose to reveal it.
 func TestHiddenReplacementChoiceGlimpseMillIsPrivate(t *testing.T) {
 	t.Parallel()
 	for _, pickProgenitus := range []bool{false, true} {
@@ -215,7 +215,12 @@ func TestHiddenReplacementChoiceGlimpseMillIsPrivate(t *testing.T) {
 			var requests []game.ChoiceRequest
 			log := &TurnLog{}
 			engine.resolveTopOfStackWithChoices(g, hiddenReplacementAgents(t, game.Player2, pickProgenitus, &requests), log)
-			requireReplacementChoice(t, g, log, requests, game.Player2, true, "Progenitus")
+			if len(requests) != 1 || !requests[0].Private || len(requests[0].Options) != 2 ||
+				!strings.Contains(requests[0].Options[1].Label, "Progenitus") ||
+				len(log.Choices) != 0 || len(g.ReplacementDecisions) != 0 {
+				t.Fatalf("expected one seat-only Progenitus choice: requests %+v, log %+v, decisions %+v",
+					requests, log.Choices, g.ReplacementDecisions)
+			}
 			hiddenReplacementOutcome(t, g, game.Player2, progenitus, pickProgenitus)
 			for _, cardID := range others {
 				if !g.Players[game.Player2].Exile.Contains(cardID) {
@@ -251,7 +256,7 @@ func TestHiddenReplacementChoiceSimultaneousBatchPerCard(t *testing.T) {
 	var requests []game.ChoiceRequest
 	log := &TurnLog{}
 	engine.setReplacementChoiceContext(g, hiddenReplacementAgents(t, game.Player2, false, &requests), log)
-	if !moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, false, g.IDGen.Next(), nil) {
+	if !moveCardsBetweenZonesSimultaneously(g, moves, zone.Graveyard, g.IDGen.Next(), simultaneousCardMoveOptions{}) {
 		t.Fatal("the batch did not move")
 	}
 	g.ClearChoiceContext()

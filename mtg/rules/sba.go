@@ -498,7 +498,7 @@ func cleanupEliminatedPlayer(g *game.Game, playerID game.PlayerID) {
 	for _, permanent := range g.Battlefield {
 		if after := effectiveController(g, permanent); before[permanent.ObjectID] != after {
 			permanent.SummoningSick = true
-			markObservedController(permanent, after)
+			markObservedController(g, permanent, after)
 			removePermanentFromCombat(g, permanent.ObjectID)
 		}
 	}

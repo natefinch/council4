@@ -228,6 +228,11 @@ type StackObject struct {
 	// AlternativeCost is the declared alternative announced before choosing
 	// targets. Copies retain it as a decision made in casting (CR 707.10).
 	AlternativeCost cost.AlternativeIndex
+	// GrantedAlternativeCost records the fixed mana cost offered by a
+	// battlefield static ability and selected in casting. It is not a printed
+	// alternative, the total amount paid, or a change to the spell's mana cost.
+	// Copies inherit the choice (CR 707.10).
+	GrantedAlternativeCost cost.Mana `json:",omitempty"`
 
 	// GiftPromised is true if this spell's Gift keyword action promised a gift to
 	// an opponent as it was cast (CR 702.171). It gates the spell's "if the gift

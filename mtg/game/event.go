@@ -610,6 +610,10 @@ type Event struct {
 	// (CR 603.6c).
 	Step Step
 
+	// PreviousUpkeeps is the active player's upkeep count before this upkeep
+	// began. It preserves Echo's "last upkeep" boundary through resolution.
+	PreviousUpkeeps uint64 `json:",omitempty"`
+
 	// Target records the object or player that became a target.
 	Target Target
 

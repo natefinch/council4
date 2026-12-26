@@ -152,6 +152,10 @@ type stateQueries interface {
 	// alternatives so a granted graveyard cast enumerates and pays exactly like
 	// a native one; it returns nil when no grant applies.
 	GraveyardCastGrantedAlternatives(playerID game.PlayerID, cardID id.ID, card *game.CardDef) []cost.Alternative
+
+	// StaticSpellAlternativeManaCosts returns the fixed mana alternatives
+	// granted to the caster by effective battlefield static abilities.
+	StaticSpellAlternativeManaCosts(playerID game.PlayerID) []cost.Mana
 }
 
 type statePermanentQueries interface {

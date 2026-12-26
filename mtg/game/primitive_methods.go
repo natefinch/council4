@@ -368,9 +368,6 @@ func (Connive) Kind() PrimitiveKind { return PrimitiveConnive }
 // Kind implements Primitive for BecomeSaddled.
 func (BecomeSaddled) Kind() PrimitiveKind { return PrimitiveBecomeSaddled }
 
-// Kind implements Primitive for RecordEchoObligation.
-func (RecordEchoObligation) Kind() PrimitiveKind { return PrimitiveRecordEchoObligation }
-
 // Kind implements Primitive for SkipStep.
 func (SkipStep) Kind() PrimitiveKind { return PrimitiveSkipStep }
 
@@ -569,7 +566,6 @@ func (Adapt) isPrimitive()                                {}
 func (Bolster) isPrimitive()                              {}
 func (Connive) isPrimitive()                              {}
 func (BecomeSaddled) isPrimitive()                        {}
-func (RecordEchoObligation) isPrimitive()                 {}
 func (SkipStep) isPrimitive()                             {}
 func (CreateEmblem) isPrimitive()                         {}
 func (CreateDelayedTrigger) isPrimitive()                 {}
@@ -913,23 +909,22 @@ func (p Goad) instructionRefs() primitiveRefs {
 	return primitiveRefs{}
 }
 
-func (p RemoveCounter) instructionRefs() primitiveRefs      { return quantityRefs(p.Amount) }
-func (Transform) instructionRefs() primitiveRefs            { return primitiveRefs{} }
-func (TurnFaceDown) instructionRefs() primitiveRefs         { return primitiveRefs{} }
-func (PhaseOut) instructionRefs() primitiveRefs             { return primitiveRefs{} }
-func (Regenerate) instructionRefs() primitiveRefs           { return primitiveRefs{} }
-func (BecomeCopy) instructionRefs() primitiveRefs           { return primitiveRefs{} }
-func (p Amass) instructionRefs() primitiveRefs              { return quantityRefs(p.Amount) }
-func (p Incubate) instructionRefs() primitiveRefs           { return quantityRefs(p.Amount) }
-func (p EmpowerJace) instructionRefs() primitiveRefs        { return quantityRefs(p.Amount) }
-func (p Renown) instructionRefs() primitiveRefs             { return quantityRefs(p.Amount) }
-func (p Adapt) instructionRefs() primitiveRefs              { return quantityRefs(p.Amount) }
-func (p Connive) instructionRefs() primitiveRefs            { return quantityRefs(p.Amount) }
-func (BecomeSaddled) instructionRefs() primitiveRefs        { return primitiveRefs{} }
-func (RecordEchoObligation) instructionRefs() primitiveRefs { return primitiveRefs{} }
-func (SkipStep) instructionRefs() primitiveRefs             { return primitiveRefs{} }
-func (TakeExtraTurn) instructionRefs() primitiveRefs        { return primitiveRefs{} }
-func (CreateEmblem) instructionRefs() primitiveRefs         { return primitiveRefs{} }
+func (p RemoveCounter) instructionRefs() primitiveRefs { return quantityRefs(p.Amount) }
+func (Transform) instructionRefs() primitiveRefs       { return primitiveRefs{} }
+func (TurnFaceDown) instructionRefs() primitiveRefs    { return primitiveRefs{} }
+func (PhaseOut) instructionRefs() primitiveRefs        { return primitiveRefs{} }
+func (Regenerate) instructionRefs() primitiveRefs      { return primitiveRefs{} }
+func (BecomeCopy) instructionRefs() primitiveRefs      { return primitiveRefs{} }
+func (p Amass) instructionRefs() primitiveRefs         { return quantityRefs(p.Amount) }
+func (p Incubate) instructionRefs() primitiveRefs      { return quantityRefs(p.Amount) }
+func (p EmpowerJace) instructionRefs() primitiveRefs   { return quantityRefs(p.Amount) }
+func (p Renown) instructionRefs() primitiveRefs        { return quantityRefs(p.Amount) }
+func (p Adapt) instructionRefs() primitiveRefs         { return quantityRefs(p.Amount) }
+func (p Connive) instructionRefs() primitiveRefs       { return quantityRefs(p.Amount) }
+func (BecomeSaddled) instructionRefs() primitiveRefs   { return primitiveRefs{} }
+func (SkipStep) instructionRefs() primitiveRefs        { return primitiveRefs{} }
+func (TakeExtraTurn) instructionRefs() primitiveRefs   { return primitiveRefs{} }
+func (CreateEmblem) instructionRefs() primitiveRefs    { return primitiveRefs{} }
 func (p Bolster) instructionRefs() primitiveRefs {
 	refs := quantityRefs(p.Amount)
 	refs.publishesLinked = p.PublishLinked

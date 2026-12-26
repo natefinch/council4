@@ -344,7 +344,7 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		matches = matches && ctx.source != nil && !ctx.source.TributePaid
 	}
 	if cond.SourceCameUnderControlSinceLastUpkeep {
-		matches = matches && ctx.source != nil && echoObligationPending(g, ctx.source, ctx.controller)
+		matches = matches && sourceCameUnderControlSinceLastUpkeep(g, ctx)
 	}
 	if cond.ControllerHasMaxSpeed {
 		player, ok := playerByID(g, ctx.controller)

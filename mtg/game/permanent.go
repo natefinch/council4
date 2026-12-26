@@ -115,6 +115,11 @@ type Permanent struct {
 	// continuous-control requirement of CR 302.6.
 	SicknessController opt.V[PlayerID]
 
+	// ControlAcquiredAfterUpkeep records the number of upkeeps a player had
+	// begun when they last gained control of this object, plus one (zero means
+	// never). Entry counts as gaining control, independently of its abilities.
+	ControlAcquiredAfterUpkeep [NumPlayers]uint64
+
 	// PhasedOut is true if this permanent is phased out. Phased-out
 	// permanents are treated as though they don't exist (CR 702.26).
 	PhasedOut bool
@@ -281,20 +286,6 @@ type Permanent struct {
 	// SuspendHasteController grants haste while that player controls this
 	// permanent after it was cast from suspend.
 	SuspendHasteController opt.V[PlayerID]
-
-	// EchoResolvedController records the player for whom this permanent's Echo
-	// obligation (CR 702.29) was most recently resolved. It is unset when the
-	// permanent enters the battlefield, so the first upkeep of whoever controls
-	// it triggers Echo; the echo triggered ability sets it to the resolving
-	// controller so later upkeeps of that same controller do not re-trigger. When
-	// a different player gains control, the stored controller no longer matches
-	// the new controller, so that player's next upkeep triggers Echo again,
-	// modeling "it came under your control since the beginning of your last
-	// upkeep" without a discrete control-change event. This single scalar is an
-	// approximation of full control-since-last-upkeep history; the temporary
-	// steal-and-return and countered-trigger gaps it cannot represent are scoped
-	// in echoObligationPending and tracked in #3014.
-	EchoResolvedController opt.V[PlayerID]
 
 	// EntryChoices stores persistent choices made for this permanent. The legacy
 	// name reflects its original entry-choice use; attachment-time choices also

@@ -47,8 +47,8 @@ func (e *Engine) orderTriggeredAbilitiesAPNAP(g *game.Game, triggers []pendingTr
 }
 
 // prepareTriggeredAbility makes the choices required as a triggered ability is
-// put on the stack: its controller announces modes (CR 603.3c) and chooses
-// targets (CR 603.3d, which defers to the casting choices of CR 601.2c-d). It
+// put on the stack: its controller announces modes (CR 603.3c), then the
+// designated chooser announces targets (CR 603.3d and 601.2c-d). It
 // reports false when no mode is chosen or the ability can make no legal choice
 // (e.g. no legal mode or no legal target), in which case it is removed from the stack
 // (CR 603.3c, CR 603.3d).

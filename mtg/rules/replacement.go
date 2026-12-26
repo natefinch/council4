@@ -370,12 +370,16 @@ func replacementZoneChange(g *game.Game, event game.Event, local ...game.Replace
 	pending := newZoneChangeReplacement(event)
 	pending.local = local
 	pending.result.appliedLocal = make([]bool, len(local))
+	return pending.resolve(g, false)
+}
+
+func (pending *zoneChangeReplacement) resolve(g *game.Game, unlogged bool) zoneChangeReplacementResult {
 	for {
 		matches := pending.pendingChoices(g)
 		if len(matches) == 0 {
 			return pending.result
 		}
-		decision := chooseZoneChangeReplacementDecision(g, event, replacementEffectLabels(matches))
+		decision := chooseZoneChangeReplacementDecisionWithPrivacy(g, pending.event, replacementEffectLabels(matches), unlogged)
 		pending.choose(selectedReplacementIndex(matches, decision))
 	}
 }

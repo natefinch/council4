@@ -9,6 +9,7 @@ var Cards = verifiedEntries()
 
 func verifiedEntries() []cardset.Entry {
 	entries := []cardset.Entry{Terastodon, HiveMind, GiftsUngiven, GildedDrake, WorldgorgerDragon, NimDeathmantle, Abundance, BloodMoon, MagusOfTheMoon, Moat, MagusOfTheMoat, Muldrotha, Skullbriar, Mindslaver, GenerousGift, CoastalDiscovery, BoilingEarth, RoilSpout, RushOfIce, RisingMiasma, ScatterToTheWinds, ClutchOfCurrents, RuinousPath, SheerDrop, Pongify, RapidHybridization, Resculpt, Twincast, Reverberate, DualcasterMage, CacklingCounterpart, FatedInfatuation, PigmentWranglerStrikingPalette, GalvanicIteration, TeachByExample, Intuition, RealmsUncharted, ChainsOfMephistopheles, Humility, Opalescence, NaturesRevolt, LivingPlane, ForcedMarch, IncineratingBlast, Aethertow, Gigadrowse, LeapOfFlame, LoseFocus, ShatteringSpree, Pyromatics, SuperCombo, TrainOfThought, Vacuumelt, OneDozenEyes, GelatinousGenesis, BarbedLightning, LoyalFireSage, UncleIroh, FireSages, MaiAndZuko}
+	entries = append(entries, DeepcavernImp, RakdosHeadliner)
 	entries = append(entries, SegmentedKrotiq, MarangRiverSkeleton, AtarkaEfreet, AerieBowmasters)
 	entries = append(entries, QuickeningLicid)
 	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
@@ -104,6 +105,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, MinionOfTeveshSzat, ForceOfNature)
 	entries = append(entries, Sangrophage, Carnophage)
 	entries = append(entries, DefilerOfSouls, WoebringerDemon, WasitoraNekoruQueen)
+	entries = append(entries, MagusOfTheAbyss)
 	entries = append(entries, DarkTutelage, DarkConfidant, DarkstarAugur)
 	entries = append(entries, MirranBardiche, SylvokBattleChair, GoldwardensHelm, DragonwingGlider,
 		VulshokSplitter, BarbedBatterfist, KembasBanner)
@@ -133,6 +135,7 @@ func verifiedEntries() []cardset.Entry {
 		SilvergillAdept, WrensRunVanquisher)
 	entries = append(entries, Breezekeeper, NightClubber, RiveteersDecoy, RiveteersRequisitioner)
 	entries = append(entries, PlasmaJockey)
+	entries = append(entries, StarbreachWhale)
 	entries = append(entries, CaldaiaStrongarm)
 	entries = append(entries, MayhemPatrol, SadisticSlash, ElectroSBolt, RagingGoblinoids, SpiderIslanders)
 	entries = append(entries, SpiderManBrooklynVisionary, SpiderManWebSlinger, AmazingSpiderGirl)
@@ -214,6 +217,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Festival, TradeCaravan, DwarvenArmory, StoneCatapult)
 	entries = append(entries, AngelicFavor)
 	entries = append(entries, SunsetRevelry, TimelyReinforcements, SurvivalCache, PulseOfTheFields)
+	entries = append(entries, FistOfSuns, JodahArchmageEternal, LeylineOfMutation)
 	for i := range entries {
 		entries[i].ReplaceLegacy = replacesLegacyEntry(entries[i].Name)
 	}
