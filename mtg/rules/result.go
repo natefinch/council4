@@ -357,6 +357,7 @@ const (
 	PermanentDeathReasonZeroDefense   PermanentDeathReason = "0 defense"
 	PermanentDeathReasonIllegalAura   PermanentDeathReason = "illegal aura"
 	PermanentDeathReasonLegendaryRule PermanentDeathReason = "legendary rule"
+	PermanentDeathReasonWorldRule     PermanentDeathReason = "world rule"
 	PermanentDeathReasonRoleRule      PermanentDeathReason = "Role rule"
 	PermanentDeathReasonSagaComplete  PermanentDeathReason = "Saga final chapter complete"
 	// PermanentDeathReasonNoProtector means no player could be chosen as a

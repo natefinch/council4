@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"os"
 	"slices"
 	"testing"
 
@@ -60,14 +59,15 @@ func TestMagusOfTheAbyssUpkeepPlayerChoosesAndDestroysTarget(t *testing.T) {
 // Destruction and its no-regeneration rider are covered by 701.8a-c, 614.8,
 // and 701.19a/c as in the Magus scenario.
 func TestTheAbyssWorldRuleRemovesOlderWorld(t *testing.T) {
-	if os.Getenv("COUNCIL4_RUN_BLOCKED_ABYSS_PROBE") != "1" {
-		t.Skip("The Abyss remains unregistered until the World rule is implemented")
-	}
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 	olderWorld := addCombatPermanent(g, game.Player3, &game.CardDef{CardFace: game.CardFace{
 		Name: "Older World", Supertypes: []types.Super{types.World}, Types: []types.Card{types.Enchantment},
 	}})
+	engine.applyStateBasedActions(g)
+	if _, remains := permanentByObjectID(g, olderWorld.ObjectID); !remains {
+		t.Fatal("a lone World permanent must stay on the battlefield")
+	}
 	def := authored.TheAbyss.New()
 	if !slices.Contains(def.CardFace.Supertypes, types.World) {
 		t.Fatal("The Abyss draft is missing its World supertype")
@@ -86,9 +86,19 @@ func TestTheAbyssWorldRuleRemovesOlderWorld(t *testing.T) {
 	if permanentByCardID(g, cardID) == nil {
 		t.Fatal("The Abyss did not resolve onto the battlefield")
 	}
-	engine.applyStateBasedActions(g)
-	if _, remains := permanentByObjectID(g, olderWorld.ObjectID); remains {
-		t.Error("expected the older World permanent to leave when The Abyss entered; it remained")
+	if _, remains := permanentByObjectID(g, olderWorld.ObjectID); !remains {
+		t.Fatal("the world rule ran before the post-resolution priority check")
+	}
+	log := &TurnLog{}
+	engine.runPriorityLoop(g, [game.NumPlayers]PlayerAgent{}, log)
+	if permanentByCardID(g, cardID) == nil || !g.Players[game.Player3].Graveyard.Contains(olderWorld.CardInstanceID) {
+		t.Fatal("the priority check did not keep The Abyss and put the older World in its owner's graveyard")
+	}
+	if len(log.Deaths) != 1 || log.Deaths[0].Reason != PermanentDeathReasonWorldRule {
+		t.Fatalf("expected one world-rule departure, got %+v", log.Deaths)
+	}
+	if len(log.Entries) == 0 || log.Entries[0].Kind != TurnLogEntryDeath {
+		t.Fatal("the World rule did not run before the first priority action")
 	}
 }
 
