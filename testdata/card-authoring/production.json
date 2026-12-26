@@ -3,22 +3,6 @@
  "batches": [],
  "records": [
   {
-   "oracle_id": "06548af1-4fda-435c-ac32-bbf7afafb34e",
-   "revision": "ec7b4430-95c0-424b-a365-4ae467bb303d",
-   "name": "Sky Tether",
-   "status": "unclaimed",
-   "blocker": 2188,
-   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
-   "reassessments": [
-    {
-     "issue": 2188,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageAura cast on a flying creature, removed flying and confirmed defender only for Sky Tether. TestShortCircuitEnchantsArtifactsAndCreaturesConditionally exercises the same attached removal.",
-     "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)"
-    }
-   ]
-  },
-  {
    "oracle_id": "3003e19e-ae60-4e10-b688-d0cac2a63cb2",
    "revision": "6c33871f-0e6a-4616-b484-e79b1945255f",
    "name": "Viridescent Wisps",
@@ -63,22 +47,6 @@
      "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
      "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
      "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "cca3557c-c911-494e-95e7-cebec3442d63",
-   "revision": "dc4982f0-0ede-4846-82c8-bcf7ad63d099",
-   "name": "Grounded",
-   "status": "unclaimed",
-   "blocker": 2188,
-   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
-   "reassessments": [
-    {
-     "issue": 2188,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageAura cast on a flying creature, removed flying and confirmed defender only for Sky Tether. TestShortCircuitEnchantsArtifactsAndCreaturesConditionally exercises the same attached removal.",
-     "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)"
     }
    ]
   },
