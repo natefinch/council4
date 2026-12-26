@@ -65,6 +65,7 @@ func prepareStateBasedActionPass(g *game.Game, commanders []game.Event) stateBas
 	attachments, changes := attachmentStateBasedActions(g)
 	pass.attachments = changes
 	pass.addDepartures(attachments)
+	pass.addDepartures(stateBasedDeparturesForIDs(g, worldRuleStateBasedActionCandidates(g), PermanentDeathReasonWorldRule))
 	pass.addDepartures(stateBasedDeparturesForIDs(g, roleRuleStateBasedActionCandidates(g), PermanentDeathReasonRoleRule))
 	for _, player := range triggerAPNAPPlayers(g) {
 		pass.commanders = append(pass.commanders, prepareCommanderStateBasedActionsForPlayer(g, commanders, player)...)

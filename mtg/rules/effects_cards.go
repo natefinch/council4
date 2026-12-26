@@ -762,6 +762,7 @@ func commitTokenEntries(g *game.Game, entries []preparedTokenEntry, simultaneous
 		}
 	}
 	if len(created) > 0 {
+		observeWorldSupertypes(g)
 		observeBattlefieldControl(g)
 	}
 	return created

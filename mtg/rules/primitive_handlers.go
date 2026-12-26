@@ -1831,6 +1831,9 @@ func applyPhasing(g *game.Game, phaseOut []phaseOutCandidate, phaseIn []*game.Pe
 		permanent.PhaseInScheduled = false
 		delete(g.LastKnownInformation, permanent.ObjectID)
 	}
+	if len(phaseOut)+len(phaseIn) > 0 {
+		observeWorldSupertypes(g)
+	}
 	for i := range phaseOut {
 		emitEvent(g, phaseOut[i].event)
 	}
@@ -1958,6 +1961,7 @@ func handleBecomeCopy(r *effectResolver, prim game.BecomeCopy) effectResolved {
 		CopyValues:       opt.Val(values),
 	})
 	registerCopyEffectReplacementAbilities(g, source, &g.ContinuousEffects[len(g.ContinuousEffects)-1])
+	observeWorldSupertypes(g)
 	res.succeeded = true
 	return res
 }

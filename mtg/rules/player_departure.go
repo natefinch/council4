@@ -142,6 +142,9 @@ func settleControlChanges(g *game.Game) bool {
 	changed := settleDepartedControl(g)
 	changed = removeCombatantsWithChangedControl(g) || changed
 	observeBattlefieldControl(g)
+	// Callers settle here after committing zone changes or continuous
+	// effects, either of which can change when a permanent became world.
+	observeWorldSupertypes(g)
 	return changed
 }
 
