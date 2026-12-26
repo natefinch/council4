@@ -3,22 +3,6 @@
  "batches": [],
  "records": [
   {
-   "oracle_id": "3003e19e-ae60-4e10-b688-d0cac2a63cb2",
-   "revision": "6c33871f-0e6a-4616-b484-e79b1945255f",
-   "name": "Viridescent Wisps",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
    "oracle_id": "91693cad-3233-440a-b2f0-fe4d8b17ed42",
    "revision": "f323c3bb-cece-4035-b1a7-c4817cf7a08c",
    "name": "Sylvan Paradise",
@@ -30,38 +14,6 @@
      "issue": 2251,
      "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
      "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "a6605c50-558e-417c-8c75-6c45b06d6e13",
-   "revision": "0dca4f46-0aad-484f-b4ea-ed61a4fc1a89",
-   "name": "Cerulean Wisps",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "e4ecd56c-216d-4c3a-9dfa-09ae1be03e4f",
-   "revision": "bea1e2c4-1671-4322-b8ba-e4e1a879cf37",
-   "name": "Niveous Wisps",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
      "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
     }
    ]
