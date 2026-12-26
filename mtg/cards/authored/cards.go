@@ -245,7 +245,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, SunsetRevelry, TimelyReinforcements, SurvivalCache, PulseOfTheFields)
 	entries = append(entries, FistOfSuns, JodahArchmageEternal, LeylineOfMutation)
 	entries = append(entries, KeeperOfTheLight)
-	entries = append(entries, NathsElite, OakenBrawler, PaperfinRascal, BogHoodlums)
+	entries = append(entries, AdderStaffBoggart, NathsElite, OakenBrawler, PaperfinRascal, BogHoodlums)
 	entries = append(entries, MiresMalice, ConsignOblivion, MindRake, Mindstab)
 	entries = append(entries, PurpleWorm, BonePicker, DreadedBatCloud)
 	entries = append(entries, Badgermole, BadgermoleCub, EarthbendingStudent)
