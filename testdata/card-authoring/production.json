@@ -19,22 +19,6 @@
    ]
   },
   {
-   "oracle_id": "29b7a220-cfcf-4b44-a5fb-737fd47d46cb",
-   "revision": "29a50f72-9524-4440-9380-9d3e0b693351",
-   "name": "Dwarven Song",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
    "oracle_id": "3003e19e-ae60-4e10-b688-d0cac2a63cb2",
    "revision": "6c33871f-0e6a-4616-b484-e79b1945255f",
    "name": "Viridescent Wisps",
@@ -46,22 +30,6 @@
      "issue": 2251,
      "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
      "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "73648693-c67f-454b-83e2-1d1787437a2a",
-   "revision": "eda7177f-1354-4008-aaaa-2c8b823ed5e9",
-   "name": "Touch of Darkness",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
      "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
     }
    ]
@@ -142,22 +110,6 @@
      "issue": 2251,
      "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
      "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "fafdba94-51cd-413c-82f3-eb294825c6ca",
-   "revision": "461d7c11-3a7d-42c2-bb6b-0a43779e6842",
-   "name": "Heaven's Gate",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
      "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
     }
    ]
