@@ -2343,6 +2343,12 @@ type TargetSpec struct {
 	// ability's controller does not reassign the slots. Unset imposes no
 	// specific-player restriction.
 	ControlledBy opt.V[PlayerID]
+
+	// ControlledByActivePlayer requires a permanent-only target to be controlled
+	// by the player whose turn it is, independently of who chooses the target or
+	// controls the spell or ability. The Engine checks current control when
+	// targets are chosen and again on resolution. This is not a cast restriction.
+	ControlledByActivePlayer bool
 }
 
 // PlayerSlotTargetSpecs returns the announced target slots of "For each
