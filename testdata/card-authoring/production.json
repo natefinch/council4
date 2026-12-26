@@ -1,40 +1,7 @@
 {
  "corpus_sha256": "6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4",
  "batches": [],
- "records": [
-  {
-   "oracle_id": "91693cad-3233-440a-b2f0-fe4d8b17ed42",
-   "revision": "f323c3bb-cece-4035-b1a7-c4817cf7a08c",
-   "name": "Sylvan Paradise",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  },
-  {
-   "oracle_id": "e6ea475e-61ba-487b-b7e9-683845a90b73",
-   "revision": "11d1f02d-533e-4b77-a72a-ff5f91ae0626",
-   "name": "Sea Kings' Blessing",
-   "status": "unclaimed",
-   "blocker": 2251,
-   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
-   "reassessments": [
-    {
-     "issue": 2251,
-     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
-     "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
-     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
-    }
-   ]
-  }
- ],
+ "records": [],
  "blockers": [
   {
    "issue": 2179,
