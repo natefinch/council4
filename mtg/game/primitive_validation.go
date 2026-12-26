@@ -1331,11 +1331,27 @@ func (p ApplyContinuous) validatePrimitive(targets []TargetSpec, checkTargets bo
 		}
 		return nil
 	}
-	if p.PublishLinked != "" &&
-		(!p.Object.Exists ||
-			(p.Object.Val.Kind() != ObjectReferenceTargetPermanent &&
-				p.Object.Val.Kind() != ObjectReferenceLinkedObject)) {
-		return errors.New("linked continuous effect must target a permanent or linked object")
+	if p.PublishLinked != "" {
+		if p.Object.Exists && p.Object.Val.Kind() != ObjectReferenceTargetPermanent && p.Object.Val.Kind() != ObjectReferenceLinkedObject {
+			return errors.New("linked continuous effect must target a permanent or linked object")
+		}
+		for _, effect := range p.ContinuousEffects {
+			if p.Object.Exists {
+				if effect.Group.Valid() {
+					return errors.New("linked continuous effect cannot mix a single object and groups")
+				}
+				continue
+			}
+			if err := validateGroupReference(effect.Group, targets, checkTargets); err != nil {
+				return fmt.Errorf("linked continuous effect group: %w", err)
+			}
+			if effect.CardZone != zone.None || effect.AffectedObjectID != 0 {
+				return errors.New("linked continuous effect requires a permanent group")
+			}
+		}
+		if slices.Contains(p.instructionRefs().consumesLinked, p.PublishLinked) {
+			return errors.New("continuous effect input and output links must be distinct")
+		}
 	}
 	if p.Object.Exists {
 		return validateObjectReference(p.Object.Val, targets, checkTargets)
@@ -2254,9 +2270,6 @@ func (p PutOnBattlefield) validatePrimitive(targets []TargetSpec, checkTargets b
 	if key, linked := p.Source.LinkedKey(); linked && key == p.PublishLinked {
 		return errors.New("put on battlefield input and output links must be distinct")
 	}
-	if ref, card := p.Source.CardRef(); card && ref.Kind == CardReferenceLinked && ref.LinkID == string(p.PublishLinked) {
-		return errors.New("put on battlefield input and output links must be distinct")
-	}
 	sources := p.Sources
 	if p.Source.Valid() {
 		sources = []BattlefieldSource{p.Source}
@@ -2289,12 +2302,12 @@ func (p PutOnBattlefield) validatePrimitive(targets []TargetSpec, checkTargets b
 		if err := validateCardReference(ref); err != nil {
 			return err
 		}
+		if ref.Kind == CardReferenceLinked && ref.LinkID == string(p.PublishLinked) {
+			return errors.New("put on battlefield input and output links must be distinct")
+		}
 		if err := validateTargetCardReference(ref, targets, checkTargets); err != nil {
 			return err
 		}
-	}
-	if len(p.Sources) > 0 && p.PublishLinked != "" && len(consumedLinkedProducers(p)) == 0 {
-		return errors.New("simultaneous put on battlefield cannot publish one linked permanent")
 	}
 	if len(p.Sources) > 0 && len(p.LinkedReturnZones) > 0 {
 		return errors.New("simultaneous put on battlefield cannot restrict return zones")
