@@ -424,6 +424,119 @@ func TestMurderousRiderSwiftEndScenario(t *testing.T) {
 	}
 }
 
+// Source review: Fell Horseman // Deathly Ride, Oracle ID
+// fab8d954-807b-426f-8057-99a5d2fec618, pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// printing 43bb3890-4013-48be-8cb5-54fd8fd8ec52 (Wilds of Eldraine #92,
+// released 2023-09-08). The pinned faces are Fell Horseman ({3}{B}, 3/3
+// Creature — Zombie Knight), with its dies-to-library-bottom trigger, and
+// Deathly Ride ({1}{B}, Sorcery — Adventure), returning a target creature card
+// from your graveyard to your hand.
+// Scryfall rulings retrieved 2026-12-26 from
+// https://api.scryfall.com/cards/43bb3890-4013-48be-8cb5-54fd8fd8ec52/rulings
+// (13 WotC entries). The Fell Horseman ruling requires the card to remain in
+// its graveyard when its trigger resolves; the Adventure rulings require normal
+// creature characteristics in the graveyard, alternative characteristics while
+// cast as an Adventure, and exile plus permission to cast the creature face
+// only when the Adventure resolves.
+// Wizards Comprehensive Rules effective 2026-11-06, official TXT linked from
+// https://magic.wizards.com/en/rules:
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (retrieved 2026-12-26). Read 601.2c/f-h/i, 603.1-3 and 603.6c, 608.2b,
+// 700.4, 716.2-4, 400.7 and 401.2: the Adventure face supplies its target and
+// cost; legal targets are rechecked; dying is the battlefield-to-graveyard
+// event and its triggered ability uses the source's graveyard object; the
+// resolved Adventure is exiled for its controller's later creature cast, while
+// the card is otherwise a creature; and the trigger returns it to the hidden
+// bottom of its owner's library.
+func TestFellHorsemanDeathlyRideScenario(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	def := adventureBatchCard(t, "fab8d954-807b-426f-8057-99a5d2fec618", "Fell Horseman")
+	horsemanID := addCardToHand(g, game.Player1, def)
+	returnedCreatureID := addCardToGraveyard(g, game.Player1, &game.CardDef{
+		CardFace: game.CardFace{
+			Name:  "Returned creature",
+			Types: []types.Card{types.Creature},
+		},
+	})
+	libraryTopID := addCardToLibrary(g, game.Player1, &game.CardDef{
+		CardFace: game.CardFace{Name: "Existing library card"},
+	})
+
+	g.Players[game.Player1].ManaPool.Add(mana.C, 1)
+	g.Players[game.Player1].ManaPool.Add(mana.B, 1)
+	giveMainPhasePriority(g, game.Player1)
+	if !engine.applyAction(g, game.Player1, action.CastSpellFace(
+		horsemanID, game.FaceAlternate,
+		[]game.Target{currentCardTarget(t, g, returnedCreatureID)}, 0, nil,
+	)) {
+		t.Fatal("Deathly Ride did not cast for {1}{B} targeting a creature card in its controller's graveyard")
+	}
+	if spell, ok := g.Stack.Peek(); !ok || spell.Face != game.FaceAlternate || spell.ManaSpentToCast != 2 {
+		t.Fatalf("Deathly Ride stack object = %+v, want its alternate face and {1}{B} paid", spell)
+	}
+	if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+		t.Fatalf("mana after casting Deathly Ride = %d, want 0", got)
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if !g.Players[game.Player1].Hand.Contains(returnedCreatureID) {
+		t.Fatal("Deathly Ride did not return its targeted creature card to its controller's hand")
+	}
+	if !g.Players[game.Player1].Exile.Contains(horsemanID) {
+		t.Fatal("resolved Deathly Ride was not exiled")
+	}
+	if permission, ok := g.AdventureCards[horsemanID]; !ok || permission.Player != game.Player1 {
+		t.Fatalf("Adventure exile permission = %+v, %v; want Player1", permission, ok)
+	}
+
+	g.Players[game.Player1].ManaPool.Add(mana.C, 3)
+	g.Players[game.Player1].ManaPool.Add(mana.B, 1)
+	giveMainPhasePriority(g, game.Player1)
+	if !engine.applyAction(g, game.Player1, action.CastSpellFaceFromZone(
+		horsemanID, zone.Exile, game.FaceFront, nil, 0, nil,
+	)) {
+		t.Fatal("Fell Horseman could not be cast for {3}{B} from Deathly Ride's exile")
+	}
+	if spell, ok := g.Stack.Peek(); !ok || spell.Face != game.FaceFront || spell.SourceZone != zone.Exile ||
+		spell.ManaSpentToCast != 4 {
+		t.Fatalf("Fell Horseman stack object = %+v, want its front face and {3}{B} paid from exile", spell)
+	}
+	if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+		t.Fatalf("mana after casting Fell Horseman = %d, want 0", got)
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	horseman := adventureBatchPermanent(g, horsemanID)
+	if horseman == nil || horseman.Face != game.FaceFront || !permanentHasType(g, horseman, types.Creature) {
+		t.Fatalf("Fell Horseman permanent = %+v, want its front-face creature", horseman)
+	}
+	toughness, toughnessOK := effectiveToughness(g, horseman)
+	if effectivePower(g, horseman) != 3 || !toughnessOK || toughness != 3 {
+		t.Fatalf("Fell Horseman permanent = %+v, want its 3/3 front face", horseman)
+	}
+
+	addEffectSpellToStack(g, game.Player1,
+		game.Destroy{Object: game.TargetPermanentReference(0)},
+		[]game.Target{game.PermanentTarget(horseman.ObjectID)})
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if !g.Players[game.Player1].Graveyard.Contains(horsemanID) {
+		t.Fatal("destroyed Fell Horseman did not die into its owner's graveyard")
+	}
+	if !engine.putTriggeredAbilitiesOnStackWithChoices(g, simPassPolicies(), &TurnLog{}) {
+		t.Fatal("Fell Horseman's dies trigger was not put on the stack")
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	if !g.Players[game.Player1].Library.Contains(horsemanID) {
+		t.Fatal("Fell Horseman's dies trigger did not move it to its owner's library")
+	}
+	if top, ok := g.Players[game.Player1].Library.Top(); !ok || top != libraryTopID {
+		t.Fatalf("library top = %v, %v; want existing card %v", top, ok, libraryTopID)
+	}
+	if bottom, ok := g.Players[game.Player1].Library.Bottom(); !ok || bottom != horsemanID {
+		t.Fatalf("library bottom = %v, %v; want Fell Horseman %v", bottom, ok, horsemanID)
+	}
+}
+
 // Source review:
 // Gumdrop Poisoner // Tempt with Treats, Oracle ID 4f5ebbb8-f49b-488f-bb85-888aaa918bdd,
 // pinned corpus SHA-256 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,

@@ -17,6 +17,7 @@ const (
 	crystalDragonOracleID    = "56b0cb64-b886-413e-bb20-392bf12d3926"
 	pollenShieldHareOracleID = "3ef02f2b-b611-40c3-a1d5-8b34989643cf"
 	murderousRiderOracleID   = "1080c5b5-6651-4c6a-93e6-099fbe389e26"
+	fellHorsemanOracleID     = "fab8d954-807b-426f-8057-99a5d2fec618"
 	gumdropPoisonerOracleID  = "4f5ebbb8-f49b-488f-bb85-888aaa918bdd"
 	questingDruidOracleID    = "555df32f-f8e9-49af-bc4a-1194ea325a97"
 
@@ -24,6 +25,7 @@ const (
 	robTheHoardText     = "Return target artifact, enchantment, or legendary card from your graveyard to your hand. (Then exile this card. You may cast the creature later from exile.)"
 	hareRaisingText     = "Target creature you control gains vigilance and gets +X/+X until end of turn, where X is the number of creatures you control."
 	swiftEndText        = "Destroy target creature or planeswalker. You lose 2 life. (Then exile this card. You may cast the creature later from exile.)"
+	deathlyRideText     = "Return target creature card from your graveyard to your hand. (Then exile this card. You may cast the creature later from exile.)"
 	temptWithTreatsText = "Create a Food token. (Then exile this card. You may cast the creature later from exile.)"
 	seekTheBeastText    = "Exile the top two cards of your library. Until your next end step, you may play those cards."
 )
@@ -57,6 +59,13 @@ var (
 		Verification: "mtg/rules/adventure_cards_test.go: " +
 			"TestMurderousRiderSwiftEndScenario",
 	}
+	FellHorseman = cardset.Entry{
+		OracleID: fellHorsemanOracleID,
+		Name:     "Fell Horseman",
+		New:      newFellHorseman,
+		Verification: "mtg/rules/adventure_cards_test.go: " +
+			"TestFellHorsemanDeathlyRideScenario",
+	}
 	GumdropPoisoner = cardset.Entry{
 		OracleID: gumdropPoisonerOracleID,
 		Name:     "Gumdrop Poisoner",
@@ -72,6 +81,70 @@ var (
 			"TestQuestingDruidSeekTheBeastScenario",
 	}
 )
+
+func newFellHorseman() *game.CardDef {
+	const horsemanText = "When this creature dies, put it on the bottom of its owner's library."
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Black),
+		Layout:        game.LayoutAdventure,
+		CardFace: game.CardFace{
+			Name:       "Fell Horseman",
+			ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.B}),
+			Colors:     []color.Color{color.Black},
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Zombie, types.Knight},
+			Power:      opt.Val(game.PT{Value: 3}),
+			Toughness:  opt.Val(game.PT{Value: 3}),
+			OracleText: horsemanText,
+			TriggeredAbilities: []game.TriggeredAbility{{
+				Text: horsemanText,
+				Trigger: game.TriggerCondition{
+					Type: game.TriggerWhen,
+					Pattern: game.TriggerPattern{
+						Event:  game.EventPermanentDied,
+						Source: game.TriggerSourceSelf,
+					},
+				},
+				Content: game.Mode{
+					Text: "Put Fell Horseman on the bottom of its owner's library",
+					Sequence: []game.Instruction{{Primitive: game.MoveCard{
+						Card:              game.CardReference{Kind: game.CardReferenceSource},
+						FromZone:          zone.Graveyard,
+						Destination:       zone.Library,
+						DestinationBottom: true,
+					}}},
+				}.Ability(),
+			}},
+		},
+		Alternate: opt.Val(game.CardFace{
+			Name:       "Deathly Ride",
+			ManaCost:   opt.Val(cost.Mana{cost.O(1), cost.B}),
+			Colors:     []color.Color{color.Black},
+			Types:      []types.Card{types.Sorcery},
+			Subtypes:   []types.Sub{types.Adventure},
+			OracleText: deathlyRideText,
+			SpellAbility: opt.Val(game.Mode{
+				Text: deathlyRideText,
+				Targets: []game.TargetSpec{{
+					MinTargets: 1,
+					MaxTargets: 1,
+					Constraint: "target creature card from your graveyard",
+					Allow:      game.TargetAllowCard,
+					TargetZone: zone.Graveyard,
+					Selection: opt.Val(game.Selection{
+						RequiredTypes: []types.Card{types.Creature},
+						Controller:    game.ControllerYou,
+					}),
+				}},
+				Sequence: []game.Instruction{{Primitive: game.MoveCard{
+					Card:        game.CardReference{Kind: game.CardReferenceTarget},
+					FromZone:    zone.Graveyard,
+					Destination: zone.Hand,
+				}}},
+			}.Ability()),
+		}),
+	}
+}
 
 func newRosethornAcolyte() *game.CardDef {
 	return &game.CardDef{
