@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import os from "node:os";
+import { productionCache, pruneCache, lowSpace, guardStorage } from "./storage.mjs";
 import { git, command, changes, stageReviewedTree, workspace, removeLandedWorktree, seedFromRetained, unresolvedConflicts, land, mainProtection, checkCoordinator } from "./git.mjs";
 import { attentionUnits, observeUsage, readReceipts, summarize, writeReport, writeJSON } from "./telemetry.mjs";
 import { disputedFinding, engineAcceptance, trackReview } from "./review.mjs";
@@ -808,8 +809,8 @@ export async function checkNamedTests(scenarios, packages, run) {
 
 // Six packages produce more than command's 16 MiB buffer in JSON mode.
 // Keep only evidence events and bounded failure context, not all test output.
-export async function runCardTests(cwd, packages, signal, observe) {
-  const child = spawn("go", ["test", "-json", "-count=1", ...packages], { cwd, signal, stdio: ["ignore", "pipe", "pipe"] });
+export async function runCardTests(cwd, packages, signal, observe, env) {
+  const child = spawn("go", ["test", "-json", "-count=1", ...packages], { cwd, signal, env, stdio: ["ignore", "pipe", "pipe"] });
   let diagnostics = "", failures = "";
   child.stderr.setEncoding("utf8").on("data", text => { diagnostics = (diagnostics + text).slice(-8192); });
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
@@ -1116,13 +1117,14 @@ export async function runProduction(ctx) {
   checkPolicy(policy);
   checkArgs(ctx.args, policy.selectionBatchLimit);
   const digest = createHash("sha256");
-  for (const name of ["workflow.mjs", "git.mjs", "pull-request.mjs", "queue.mjs", "review.mjs", "routing.mjs", "selection.mjs", "telemetry.mjs", "policy.json"]) digest.update(await readFile(path.join(source, name)));
+  for (const name of ["workflow.mjs", "storage.mjs", "git.mjs", "pull-request.mjs", "queue.mjs", "review.mjs", "routing.mjs", "selection.mjs", "telemetry.mjs", "policy.json"]) digest.update(await readFile(path.join(source, name)));
   for (const name of productionAgents) digest.update(await readFile(path.join(source, "../../agents", `${name}.agent.md`)));
   const revision = digest.digest("hex");
   const frozen = await ctx.step("configuration-v1", () => ({ revision, policy, args: ctx.args }));
   if (frozen.revision !== revision) throw new Error("Workflow/policy changed since this run. Restore the original revision to resume, or start a new run; never replay changed step meanings.");
   if (!/^[a-zA-Z0-9-]+$/.test(ctx.runId)) throw new Error("Invalid runtime run ID");
   const root = await git(process.cwd(), ["rev-parse", "--show-toplevel"], ctx.signal);
+  const cache = ctx.args.mode === "produce" ? await productionCache(root) : null;
   const directory = path.join(root, ".cardwork", "workflows", ctx.runId);
   await mkdir(directory, { recursive: true });
   const receiptPath = path.join(directory, "usage.jsonl");
@@ -1149,7 +1151,7 @@ export async function runProduction(ctx) {
     const report = { ...summarize(detail, state.stages, readReceipts(receiptPath)),
       revision, policyVersion: policy.version, units: state.units, currentUnit: state.currentUnit ?? null,
       outcome: state.outcome ?? null, finishedAt: state.finishedAt ?? null,
-      error: state.error ?? null, telemetryError: telemetryError?.message ?? null };
+      lowSpace: state.lowSpace ?? null, error: state.error ?? null, telemetryError: telemetryError?.message ?? null };
     writeReport(directory, report);
     writeJSON(path.join(shared, "state.json"), state);
     writeJSON(path.join(shared, "report.json"), report);
@@ -1180,6 +1182,9 @@ export async function runProduction(ctx) {
     }
     await save();
     ctx.log(`${label} starting (${model}, ${settings.reasoningEffort})${routing.routeReason ? `: ${routing.routeReason}` : ""}`);
+    // WorkflowAgentOptions has no environment field; give every shell user
+    // the same assignment, including selectors, reviewers and repair agents.
+    if (cache) prompt += `\nFor every shell command using Go, export GOCACHE='${cache.replaceAll("'", "'\\''")}' after cd in that command. This dedicated build cache is the only shared write exception. Never run go env -w or clean the cache.`;
     const answer = await ctx.agent(prompt, { label, schema, model, agent: stageAgent(phase),
       reasoningEffort: settings.reasoningEffort, contextTier: settings.contextTier });
     if (ctx.args.mode === "produce" && await git(root, ["status", "--porcelain"], ctx.signal)) {
@@ -1203,14 +1208,15 @@ export async function runProduction(ctx) {
   // separately from tests, CI and agents so their cost is measurable.
   const timed = async (cwd, executable, args, signal, unitIndex = state.currentUnit?.index ?? null) => {
     const tool = executable === "go" && args[0] === "run" ? args[1] : null;
-    if (!["./cmd/cardqueue", "./cmd/cardauthor"].includes(tool)) return command(cwd, executable, args, signal);
+    const run = () => command(cwd, executable, args, signal, executable === "go" ? { GOCACHE: cache } : {});
+    if (!["./cmd/cardqueue", "./cmd/cardauthor"].includes(tool)) return run();
     const operation = tool === "./cmd/cardqueue" ? args[args.indexOf("-operation") + 1] : "packet";
     const stage = { label: `coordination/${tool.slice(6)}/${operation}/${state.stages.length}`, taskType: "coordination",
       taskId: tool.slice(6), unitIndex, phase: tool === "./cmd/cardqueue" ? "queue" : "packet",
       operation, startedAt: new Date().toISOString(), agent: false };
     state.stages.push(stage);
     try {
-      const output = await command(cwd, executable, args, signal);
+      const output = await run();
       stage.outcome = "passed";
       return output;
     } catch (error) { stage.outcome = "failed"; throw error; }
@@ -1600,6 +1606,10 @@ Return status complete or blocked (Engine implementation may instead return alre
     // Select, claim and author the next card batch while this unit's CI runs.
     // Nothing is published: the unit adopts the draft only after this one lands.
     const startEarly = async (index, head) => {
+      if (await lowSpace(cache, shared)) {
+        ctx.log(`Low disk space: skipping early draft ${index}`);
+        return null;
+      }
       const work = await earlyWorkspace(root, directory, ctx.runId, index, head, ctx.signal);
       // A resumed landing can present a newer commit; its steps start afresh.
       const slot = `${index}-early-${head.slice(0, 12)}-${await retiredDrafts(directory, index)}`;
@@ -1623,6 +1633,9 @@ Return status complete or blocked (Engine implementation may instead return alre
     for (let index = 0; index < ctx.args.maxTasks; index++) {
       const started = pendingEarly;
       const { early: nextEarly = null, ...unit } = await ctx.step(`unit-v1-${index}`, async () => {
+        const removed = await pruneCache(cache);
+        if (removed) ctx.log(`Trimmed ${Math.round(removed / 1024 ** 2)} MiB of stale production Go cache entries`);
+        await guardStorage(ctx, state, save, index, () => lowSpace(cache, shared));
         const adopted = started ? await ctx.step(`adopt-early-v1-${index}`, () => adoptEarly(root, directory, started, started.landing, ctx.signal)) : null;
         if (started && !adopted) ctx.log(`early-${index}: started from a commit that did not land unchanged; draft kept under ${path.join(directory, "early")}`);
         const slot = adopted ? started.slot : String(index);
@@ -1678,6 +1691,7 @@ Return status complete or blocked (Engine implementation may instead return alre
         // leaves the record blocked and its draft retained for review.
         if (task.probe) {
           const probed = await ctx.step(`probe-v1-${index}`, () => runProbe({ task, work, root, corpus, invoke,
+            run: args => timed(work.path, "go", args, ctx.signal),
             packages: validationPackages, signal: ctx.signal, phase: title => ctx.phase(title) }));
           if (!probed.ok) {
             return { index, task, base: work.base, worktree: work.path, status: "probe_failed",
@@ -1731,7 +1745,7 @@ Return status complete with a summary of how each file was resolved and the exac
           state.stages.push(stage);
           try {
             const checked = await namedScenarioCheck(admitted, validationPackages,
-              observe => runCardTests(work.path, validationPackages, ctx.signal, observe));
+              observe => runCardTests(work.path, validationPackages, ctx.signal, observe, { ...process.env, GOCACHE: cache }));
             if (checked.reason) throw new Error(checked.reason);
             stage.outcome = "passed";
             return checked.passed.join("\n");
@@ -1743,7 +1757,7 @@ Return status complete with a summary of how each file was resolved and the exac
         const validateTests = async (key, base = before) => {
           if (!claim) {
             admissions(base, await queueView(work.path, corpus, timed, ctx.signal), task.taskType);
-            return command(work.path, "go", ["test", ...validationPackages, "-count=1"], ctx.signal);
+            return timed(work.path, "go", ["test", ...validationPackages, "-count=1"], ctx.signal);
           }
           return verifyCardBatch({ workPath: work.path, batchId: claim.batchId, claim,
             corpus, owner: ctx.runId, command: timed, signal: ctx.signal, blocked: blockedCards,
@@ -1772,7 +1786,7 @@ For each requirement, identify committed Go behavioral scenarios that actually a
             };
             await assertCleanBase();
             const checked = await proveResume(requirements, proof, validationPackages, work.base,
-              args => command(work.path, "go", args, ctx.signal));
+              args => timed(work.path, "go", args, ctx.signal));
             await assertCleanBase();
             const head = await git(work.path, ["ls-remote", "--exit-code", "origin", "refs/heads/main"], ctx.signal);
             const reason = checked.reason || (head.split(/\s/)[0] !== work.base && "Main changed during resumed verification");
