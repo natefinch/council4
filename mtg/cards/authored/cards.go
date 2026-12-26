@@ -174,7 +174,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, IronfistCrusher, PalaceGuard, ThoughtweftTrio, WallOfGlare)
 	entries = append(entries, SkyshroudRidgeback, Cloudskate, SkyshroudBehemoth,
 		RejuvenationChamber, Blastoderm)
-	entries = append(entries, RainOfRust, UnboundedPotential)
+	entries = append(entries, RainOfRust, UnboundedPotential, Plunder)
 	entries = append(entries, ExpeditionRaptor, AerieAuxiliary, SaddlebackLagac, ReliefCaptain, WeftbladeEnhancer, GladehartCavalry, DrixFatemaker)
 	entries = append(entries, ShoulderToShoulder, LeadByExample, PressIntoService)
 	entries = append(entries, Controvert, GrimHarvest, Icefall, KrovikanRot, Resize, SunsBounty)
