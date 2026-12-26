@@ -69,6 +69,142 @@ func TestMistformSkyreaverSubtypeActivation(t *testing.T) {
 	})
 }
 
+// Source review: Mistform Seaswift, Oracle ID 268f423e-b368-4561-ae24-db0f7ca775f4,
+// printing revision b2f6c73c-8162-499f-8d16-92f17c0c2bee; pinned Oracle corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4 text:
+// "Flying\n{1}: This creature becomes the creature type of your choice until end of turn.\nMorph {1}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)"
+// Scryfall rulings https://api.scryfall.com/cards/b2f6c73c-8162-499f-8d16-92f17c0c2bee/rulings
+// retrieved 2026-12-26; empty list. Raw response: .cardwork/sources/mistform-seaswift-rulings.json.
+// Official Wizards Comprehensive Rules effective 2026-11-06,
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt; verified local copy
+// .cardwork/MagicCompRules-20261106.txt, SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829.
+// Read CR 116.2b, 117.1b, 205.1a/205.3e/m, 602.1a/602.2a-b, 608.2c-d, 611.2a,
+// 613.1d/7b, 702.9b, 702.37a/c/e, and 708.2a/4-8: pay {3} to cast face down,
+// pay {1}{U} to turn face up, then pay {1} to activate; choose an existing
+// creature type on resolution, replacing Illusion until end of turn.
+func TestMistformSeaswiftMorphAndSubtypeActivation(t *testing.T) {
+	t.Run("Mistform Seaswift", func(t *testing.T) {
+		runMistformMorphSubtypeActivation(t, authored.MistformSeaswift, 1, 1, 3, 1)
+	})
+}
+
+// Source review: Mistform Shrieker, Oracle ID 50fe31e9-473e-4d2f-b1b5-3eef3c7bb0e6,
+// printing revision 1082eea2-5e83-48d4-b02b-a22e7cbe2054; pinned Oracle corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4 text:
+// "Flying\n{1}: This creature becomes the creature type of your choice until end of turn.\nMorph {3}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)"
+// Scryfall rulings https://api.scryfall.com/cards/1082eea2-5e83-48d4-b02b-a22e7cbe2054/rulings
+// retrieved 2026-12-26; empty list. Raw response: .cardwork/sources/mistform-shrieker-rulings.json.
+// Official Wizards Comprehensive Rules effective 2026-11-06,
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt; verified local copy
+// .cardwork/MagicCompRules-20261106.txt, SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829.
+// Read CR 116.2b, 117.1b, 205.1a/205.3e/m, 602.1a/602.2a-b, 608.2c-d, 611.2a,
+// 613.1d/7b, 702.9b, 702.37a/c/e, and 708.2a/4-8: pay {3} to cast face down,
+// pay {3}{U}{U} to turn face up, then pay {1} to activate; choose an existing
+// creature type on resolution, replacing Illusion until end of turn.
+func TestMistformShriekerMorphAndSubtypeActivation(t *testing.T) {
+	t.Run("Mistform Shrieker", func(t *testing.T) {
+		runMistformMorphSubtypeActivation(t, authored.MistformShrieker, 3, 2, 3, 3)
+	})
+}
+
+func runMistformMorphSubtypeActivation(t *testing.T, entry cardset.Entry, morphGeneric, morphBlue, power, toughness int) {
+	t.Helper()
+	catalog, err := cardprogram.NewCatalog(entry.Programs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := cards.NewDefaultRegistry()
+	cardDef, err := registry.LookupOracleID(entry.OracleID)
+	if err != nil {
+		t.Fatalf("exact default-registry lookup for %q failed: %v", entry.Name, err)
+	}
+	if cardDef.Name != entry.Name {
+		t.Fatalf("exact default-registry lookup returned %q, want %q", cardDef.Name, entry.Name)
+	}
+
+	engine := NewEngineWithPrograms(nil, catalog)
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	setMainPhasePriority(g, game.Player1)
+	cardID := addCardToHand(g, game.Player1, cardDef)
+	g.Players[game.Player1].ManaPool.Add(mana.C, 3)
+	faceDownCast := actionBuild.castFaceDown(cardID, game.FaceFront, game.FaceDownMorph)
+	if !containsAction(engine.legalActions(g, game.Player1), faceDownCast) {
+		t.Fatal("Morph face-down cast was unavailable for {3}")
+	}
+	if !engine.applyAction(g, game.Player1, faceDownCast) {
+		t.Fatal("Morph face-down cast failed")
+	}
+	if !g.Players[game.Player1].ManaPool.IsEmpty() {
+		t.Fatal("Morph face-down cast did not pay {3}")
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	source := permanentForCard(g, cardID)
+	if source == nil || !source.FaceDown {
+		t.Fatal("Morph spell did not resolve as a face-down permanent")
+	}
+	values := effectivePermanentValues(g, source)
+	if values.power != 2 || values.toughness != 2 {
+		t.Fatalf("face-down characteristics = %d/%d, want 2/2", values.power, values.toughness)
+	}
+
+	setMainPhasePriority(g, game.Player1)
+	g.Players[game.Player1].ManaPool.Add(mana.C, morphGeneric)
+	g.Players[game.Player1].ManaPool.Add(mana.U, morphBlue)
+	turnFaceUp := actionBuild.turnFaceUp(source.ObjectID)
+	if !containsAction(engine.legalActions(g, game.Player1), turnFaceUp) {
+		t.Fatal("permanent was unavailable to turn face up for its printed Morph cost")
+	}
+	if !engine.applyAction(g, game.Player1, turnFaceUp) {
+		t.Fatal("turn face up for Morph cost failed")
+	}
+	if !g.Players[game.Player1].ManaPool.IsEmpty() {
+		t.Fatal("turn-face-up action did not pay the printed Morph cost")
+	}
+	if source.FaceDown || permanentEffectiveName(g, source) != entry.Name {
+		t.Fatalf("face-up state = faceDown %v, name %q; want face-up %q",
+			source.FaceDown, permanentEffectiveName(g, source), entry.Name)
+	}
+	values = effectivePermanentValues(g, source)
+	if values.power != power || values.toughness != toughness || !values.keywords.has(game.Flying) {
+		t.Fatalf("face-up characteristics = %d/%d flying %v, want %d/%d flying",
+			values.power, values.toughness, values.keywords.has(game.Flying), power, toughness)
+	}
+
+	activation := action.ActivateAbility(source.ObjectID, 0, nil, 0)
+	if containsAction(engine.legalActions(g, game.Player1), activation) {
+		t.Fatal("subtype ability was available without its {1} activation cost")
+	}
+	g.Players[game.Player1].ManaPool.Add(mana.C, 1)
+	if !containsAction(engine.legalActions(g, game.Player1), activation) {
+		t.Fatal("subtype ability was unavailable with {1} and no target requirement")
+	}
+	if !engine.applyAction(g, game.Player1, activation) {
+		t.Fatal("subtype ability activation failed")
+	}
+	if !g.Players[game.Player1].ManaPool.IsEmpty() {
+		t.Fatal("subtype ability did not pay {1}")
+	}
+	values = effectivePermanentValues(g, source)
+	if len(values.subtypes) != 1 || values.subtypes[0] != types.Illusion {
+		t.Fatalf("subtype changed before the ability resolved: %v", values.subtypes)
+	}
+
+	choice := &creatureTypeChoiceProbeAgent{wanted: types.Wall}
+	agents := simPassPolicies()
+	agents[game.Player1] = choice
+	engine.resolveTopOfStackWithChoices(g, agents, &TurnLog{})
+	if !choice.offered || choice.request.Kind != game.ChoiceResolution ||
+		choice.request.Player != game.Player1 || choice.request.MinChoices != 1 ||
+		choice.request.MaxChoices != 1 ||
+		len(choice.request.Options) != len(types.SubtypesForType(types.Creature)) {
+		t.Fatalf("choice request = %+v, offered Wall = %v", choice.request, choice.offered)
+	}
+	values = effectivePermanentValues(g, source)
+	if len(values.subtypes) != 1 || values.subtypes[0] != types.Wall {
+		t.Fatalf("creature types after resolution = %v, want only Wall", values.subtypes)
+	}
+}
+
 func runMistformSubtypeActivation(t *testing.T, entry cardset.Entry, chosenType types.Sub, power, toughness int, flying bool) (*Engine, *game.Game, *game.Permanent) {
 	t.Helper()
 	catalog, err := cardprogram.NewCatalog(entry.Programs)

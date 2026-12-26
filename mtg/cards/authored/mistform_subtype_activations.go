@@ -19,6 +19,8 @@ var (
 	mistformStalkerSubtypeProgram   = game.ProgramReference{ID: "0f9c4b56-7ad7-4262-8079-3eee5f0cdd3b/activated/0", Version: "1"}
 	mistformDreamerSubtypeProgram   = game.ProgramReference{ID: "5c679c43-5990-4dcf-a36e-865c17bdea32/activated/0", Version: "1"}
 	mistformSkyreaverSubtypeProgram = game.ProgramReference{ID: "6a291cf5-13cc-4e04-a565-f36650fbe5a1/activated/0", Version: "1"}
+	mistformSeaswiftSubtypeProgram  = game.ProgramReference{ID: "268f423e-b368-4561-ae24-db0f7ca775f4/activated/0", Version: "1"}
+	mistformShriekerSubtypeProgram  = game.ProgramReference{ID: "50fe31e9-473e-4d2f-b1b5-3eef3c7bb0e6/activated/0", Version: "1"}
 
 	MistformStalker = cardset.Entry{
 		OracleID: "0f9c4b56-7ad7-4262-8079-3eee5f0cdd3b",
@@ -43,6 +45,22 @@ var (
 		Programs: []cardprogram.Program{{Reference: mistformSkyreaverSubtypeProgram, Resolve: resolveMistformSubtypeChange}},
 		Verification: "mtg/rules/mistform_subtype_activations_test.go: " +
 			"TestMistformSkyreaverSubtypeActivation/Mistform_Skyreaver",
+	}
+	MistformSeaswift = cardset.Entry{
+		OracleID: "268f423e-b368-4561-ae24-db0f7ca775f4",
+		Name:     "Mistform Seaswift",
+		New:      newMistformSeaswift,
+		Programs: []cardprogram.Program{{Reference: mistformSeaswiftSubtypeProgram, Resolve: resolveMistformSubtypeChange}},
+		Verification: "mtg/rules/mistform_subtype_activations_test.go: " +
+			"TestMistformSeaswiftMorphAndSubtypeActivation/Mistform_Seaswift",
+	}
+	MistformShrieker = cardset.Entry{
+		OracleID: "50fe31e9-473e-4d2f-b1b5-3eef3c7bb0e6",
+		Name:     "Mistform Shrieker",
+		New:      newMistformShrieker,
+		Programs: []cardprogram.Program{{Reference: mistformShriekerSubtypeProgram, Resolve: resolveMistformSubtypeChange}},
+		Verification: "mtg/rules/mistform_subtype_activations_test.go: " +
+			"TestMistformShriekerMorphAndSubtypeActivation/Mistform_Shrieker",
 	}
 )
 
@@ -98,6 +116,34 @@ func newMistformSkyreaver() *game.CardDef {
 		"Flying\n"+mistformSubtypeChangeText, true,
 		[]game.ActivatedAbility{mistformSubtypeChangeAbility(mistformSkyreaverSubtypeProgram)},
 	)
+}
+
+func newMistformSeaswift() *game.CardDef {
+	const morphText = "Morph {1}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)"
+	def := mistformCreature(
+		"Mistform Seaswift", cost.Mana{cost.O(3), cost.U}, 3, 1,
+		"Flying\n"+mistformSubtypeChangeText+"\n"+morphText, true,
+		[]game.ActivatedAbility{mistformSubtypeChangeAbility(mistformSeaswiftSubtypeProgram)},
+	)
+	def.CardFace.StaticAbilities = append(def.CardFace.StaticAbilities, game.StaticAbility{
+		Text:             morphText,
+		KeywordAbilities: []game.KeywordAbility{game.MorphKeyword{Cost: cost.Mana{cost.O(1), cost.U}}},
+	})
+	return def
+}
+
+func newMistformShrieker() *game.CardDef {
+	const morphText = "Morph {3}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)"
+	def := mistformCreature(
+		"Mistform Shrieker", cost.Mana{cost.O(3), cost.U, cost.U}, 3, 3,
+		"Flying\n"+mistformSubtypeChangeText+"\n"+morphText, true,
+		[]game.ActivatedAbility{mistformSubtypeChangeAbility(mistformShriekerSubtypeProgram)},
+	)
+	def.CardFace.StaticAbilities = append(def.CardFace.StaticAbilities, game.StaticAbility{
+		Text:             morphText,
+		KeywordAbilities: []game.KeywordAbility{game.MorphKeyword{Cost: cost.Mana{cost.O(3), cost.U, cost.U}}},
+	})
+	return def
 }
 
 func mistformCreature(name string, manaCost cost.Mana, power, toughness int, oracleText string, flying bool, activations []game.ActivatedAbility) *game.CardDef {
@@ -170,9 +216,10 @@ func resolveMistformSubtypeChange(ctx cardprogram.Context) error {
 	_, err = ctx.Execute(game.ApplyContinuous{
 		Object: opt.Val(game.SourcePermanentReference()),
 		ContinuousEffects: []game.ContinuousEffect{{
-			Layer:       game.LayerType,
-			SetSubtypes: []types.Sub{subtype},
-			Duration:    game.DurationPermanent,
+			Layer:          game.LayerType,
+			RemoveSubtypes: creatureTypes,
+			AddSubtypes:    []types.Sub{subtype},
+			Duration:       game.DurationPermanent,
 		}},
 		Duration: game.DurationUntilEndOfTurn,
 	})

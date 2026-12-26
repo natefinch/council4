@@ -215,7 +215,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, StingcasterMage, SnapcasterMage, SlickshotLockpicker)
 	entries = append(entries, LongLakeNuisance, PatientInstructor)
 	entries = append(entries, UnnaturalSelection, MistformMutant, Imagecrafter)
-	entries = append(entries, MistformStalker, MistformDreamer, MistformSkyreaver)
+	entries = append(entries, MistformStalker, MistformDreamer, MistformSkyreaver, MistformSeaswift, MistformShrieker)
 	entries = append(entries, SlimyKavu, TidalWarrior, KavuRecluse)
 	entries = append(entries, BristlepackSentry, DrowsingTyrannodon)
 	entries = append(entries, AnnihilatingGlare, DeadlyPrecision)
