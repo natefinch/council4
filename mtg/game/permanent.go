@@ -274,7 +274,13 @@ type Permanent struct {
 	// one linked permanent. It is zero before the Aura reanimates anything.
 	ReanimationLinkedObject id.ID
 
-	// --- Layer ordering ---
+	// --- Supertype history ---
+
+	// WorldSince is the game sequence point at which this permanent most
+	// recently gained the world supertype (CR 704.5k). Zero means it was
+	// not world at the last battlefield update. Unlike a layer timestamp,
+	// this is shared by permanents that became world simultaneously.
+	WorldSince Timestamp
 
 	// --- Combat modifiers ---
 

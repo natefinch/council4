@@ -188,8 +188,10 @@ func checkProvingCardCatalogs(t *testing.T, registry *cards.Registry, entries []
 				t.Fatal(err)
 			}
 			identityName := def.Name
-			// Prepare cards keep the two printed names on their respective faces.
-			if def.Layout == game.LayoutPrepare && def.Alternate.Exists {
+			// Prepare and split cards keep printed names on their respective
+			// faces. Older split entries use only the front name as their key.
+			if def.Alternate.Exists && (def.Layout == game.LayoutPrepare ||
+				def.Layout == game.LayoutSplit && entry.Name != def.Name) {
 				identityName += " // " + def.Alternate.Val.Name
 			}
 			if identityName != entry.Name {

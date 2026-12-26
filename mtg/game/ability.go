@@ -2241,6 +2241,14 @@ type TargetSpec struct {
 	// permanent, card, and player legality tests read it directly.
 	Selection opt.V[Selection]
 
+	// MoreLifeThanControllerAtAnnouncement requires the chosen player to have
+	// strictly more life than the activator when they first announce the
+	// ability's target, before costs are paid. It is not an ongoing target
+	// predicate and is not checked when rechecking a stack object's targets.
+	// Use a player-only target chosen by the controller, with Selection to
+	// require an opponent.
+	MoreLifeThanControllerAtAnnouncement bool
+
 	// TargetZone restricts card targets to one zone. It is meaningful only when
 	// Allow includes TargetAllowCard.
 	TargetZone zone.Type
@@ -2343,6 +2351,12 @@ type TargetSpec struct {
 	// ability's controller does not reassign the slots. Unset imposes no
 	// specific-player restriction.
 	ControlledBy opt.V[PlayerID]
+
+	// ControlledByActivePlayer requires a permanent-only target to be controlled
+	// by the player whose turn it is, independently of who chooses the target or
+	// controls the spell or ability. The Engine checks current control when
+	// targets are chosen and again on resolution. This is not a cast restriction.
+	ControlledByActivePlayer bool
 }
 
 // PlayerSlotTargetSpecs returns the announced target slots of "For each

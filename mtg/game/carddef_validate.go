@@ -1400,6 +1400,12 @@ func (v *cardDefValidator) validateTargetSpec(faceName, path string, target *Tar
 		(target.Allow != TargetAllowCard || target.TargetZone != zone.Graveyard || target.Chooser != TargetChooserController) {
 		v.add(faceName, appendPath(path, "GraveyardOfPreviousTargetPlayer"), CardDefIssueInvalidTargetSpec, "linked graveyard targets must be graveyard cards chosen by the controller")
 	}
+	if target.ControlledByActivePlayer && target.MatchableKinds() != TargetAllowPermanent {
+		v.add(faceName, appendPath(path, "ControlledByActivePlayer"), CardDefIssueInvalidTargetSpec, "active-player control requires a permanent-only target")
+	}
+	if target.MoreLifeThanControllerAtAnnouncement && (target.Allow != TargetAllowPlayer || target.Chooser != TargetChooserController) {
+		v.add(faceName, appendPath(path, "MoreLifeThanControllerAtAnnouncement"), CardDefIssueInvalidTargetSpec, "announcement life comparison requires a player-only target chosen by the controller")
+	}
 	if !allowsStackObjects && !target.Predicate.Empty() {
 		v.add(faceName, appendPath(path, "Predicate"), CardDefIssueInvalidTargetSpec, "stack-object predicate requires a stack-object target")
 	}
@@ -2533,7 +2539,8 @@ func (v *cardDefValidator) validateCostModifier(faceName, path string, modifier 
 			v.add(faceName, targetPath, CardDefIssueInvalidRuleEffect, "target-gated cost reduction cannot combine with another conditional or dynamic reduction")
 		}
 		if target.Allow == TargetAllowUnspecified || target.Constraint != "" || target.MinTargets != 0 || target.MaxTargets != 0 ||
-			target.Chooser != TargetChooserController || target.ControlledBy.Exists {
+			target.Chooser != TargetChooserController || target.ControlledBy.Exists || target.ControlledByActivePlayer ||
+			target.MoreLifeThanControllerAtAnnouncement {
 			v.add(faceName, targetPath, CardDefIssueInvalidRuleEffect, "target-gated cost reduction describes qualifying targets only by Allow, Selection, Predicate and TargetZone")
 		}
 		v.validateTargetSpec(faceName, targetPath, target)

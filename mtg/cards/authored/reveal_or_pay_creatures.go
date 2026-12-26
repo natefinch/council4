@@ -19,6 +19,8 @@ const (
 	flamekinBladewhirlOracleID = "c37770aa-4770-4198-b6a6-f9ff86dbb06b"
 	silvergillAdeptOracleID    = "cb66c5ec-e7a4-4bd2-b825-6c9b846ba40d"
 	wrensRunVanquisherOracleID = "fe9cdd15-a390-4a1e-bae9-474ce8d355b8"
+	goldmeadowStalwartOracleID = "1aff8653-12c5-4549-915f-ac2fd6dfd43b"
+	daringBuccaneerOracleID    = "1e6f2997-a84b-4302-9d8b-ca4928961d24"
 )
 
 var (
@@ -56,6 +58,20 @@ var (
 		Verification: "mtg/rules/reveal_or_pay_creatures_test.go: " +
 			"TestWrensRunVanquisherRevealsElfAndHasDeathtouch",
 		New: newWrensRunVanquisher,
+	}
+	GoldmeadowStalwart = cardset.Entry{
+		OracleID: goldmeadowStalwartOracleID,
+		Name:     "Goldmeadow Stalwart",
+		Verification: "mtg/rules/reveal_or_pay_creatures_test.go: " +
+			"TestGoldmeadowStalwartRevealsKithkin",
+		New: newGoldmeadowStalwart,
+	}
+	DaringBuccaneer = cardset.Entry{
+		OracleID: daringBuccaneerOracleID,
+		Name:     "Daring Buccaneer",
+		Verification: "mtg/rules/reveal_or_pay_creatures_test.go: " +
+			"TestDaringBuccaneerPaysTwo",
+		New: newDaringBuccaneer,
 	}
 )
 
@@ -204,6 +220,44 @@ func newWrensRunVanquisher() *game.CardDef {
 			},
 			OracleText: "As an additional cost to cast this spell, reveal an Elf card from your hand or pay {3}.\n" +
 				"Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)",
+		},
+	}
+}
+
+func newGoldmeadowStalwart() *game.CardDef {
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.White),
+		CardFace: game.CardFace{
+			Name:      "Goldmeadow Stalwart",
+			ManaCost:  opt.Val(cost.Mana{cost.W}),
+			Colors:    []color.Color{color.White},
+			Types:     []types.Card{types.Creature},
+			Subtypes:  []types.Sub{types.Kithkin, types.Soldier},
+			Power:     opt.Val(game.PT{Value: 2}),
+			Toughness: opt.Val(game.PT{Value: 2}),
+			AdditionalCostChoices: []cost.AdditionalChoice{
+				revealOrPayCost(types.Kithkin, 3),
+			},
+			OracleText: "As an additional cost to cast this spell, reveal a Kithkin card from your hand or pay {3}.",
+		},
+	}
+}
+
+func newDaringBuccaneer() *game.CardDef {
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Red),
+		CardFace: game.CardFace{
+			Name:      "Daring Buccaneer",
+			ManaCost:  opt.Val(cost.Mana{cost.R}),
+			Colors:    []color.Color{color.Red},
+			Types:     []types.Card{types.Creature},
+			Subtypes:  []types.Sub{types.Human, types.Pirate},
+			Power:     opt.Val(game.PT{Value: 2}),
+			Toughness: opt.Val(game.PT{Value: 2}),
+			AdditionalCostChoices: []cost.AdditionalChoice{
+				revealOrPayCost(types.Pirate, 2),
+			},
+			OracleText: "As an additional cost to cast this spell, reveal a Pirate card from your hand or pay {2}.",
 		},
 	}
 }

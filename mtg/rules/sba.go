@@ -14,9 +14,6 @@ const maxStateBasedActionPasses = 1000
 //   - CR 704.5e: spell/card copies in the wrong zone cease to exist. Copies are
 //     instead cleaned up where they are created and resolved (stack.go,
 //     storm.go) rather than by a dedicated SBA check.
-//   - CR 704.5k: the world rule. The world supertype exists (and a few
-//     Commander-legal cards such as Concordant Crossroads have it), but the
-//     "shortest time as a world permanent" removal is not modeled.
 //   - CR 704.5r: removing counters beyond a "can't have more than N" cap.
 //   - CR 704.5t/u/z: dungeon venture, space sculptor, and start-your-engines
 //     speed actions.
@@ -72,6 +69,9 @@ func (e *Engine) applyStateBasedActionsWithOutcome(g *game.Game) ([]LossLog, []P
 		commanders := pendingCommanderZoneActions(g)
 		durationsChanged := expireConditionalControlDurations(g)
 		blessingChanged := checkAscendCityBlessing(g)
+		if blessingChanged {
+			observeWorldSupertypes(g)
+		}
 		pass := prepareStateBasedActionPass(g, commanders)
 		changed, passDeaths := pass.apply(g, batchID)
 		losses = append(losses, pass.losses...)

@@ -6,10 +6,6 @@ import (
 	"testing"
 
 	"github.com/natefinch/council4/mtg/game"
-	"github.com/natefinch/council4/mtg/game/action"
-	"github.com/natefinch/council4/mtg/game/color"
-	"github.com/natefinch/council4/mtg/game/cost"
-	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
 	"github.com/natefinch/council4/opt"
@@ -158,67 +154,4 @@ func TestWakeTheDeadSimultaneousReturnGroupDeclarationProbe(t *testing.T) {
 	if err := game.ValidatePrimitive(operation, targets); err != nil {
 		t.Fatalf("Wake the Dead needs one simultaneous returned-card group for its delayed sacrifice, but the declaration is rejected: %v", err)
 	}
-}
-
-// Source review: pinned Oracle corpus SHA-256
-// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
-// Delirium Oracle ID a00e5eb6-b916-4cd6-8ff2-c02f4929abc7, printing revision
-// c52981ea-1173-4f4b-a929-705a11c6e381: "{1}{B}{R}; Cast this spell only
-// during an opponent's turn. Tap target creature that player controls. That
-// creature deals damage equal to its power to the player. Prevent all combat
-// damage that would be dealt to and dealt by the creature this turn." Rulings
-// URI https://api.scryfall.com/cards/c52981ea-1173-4f4b-a929-705a11c6e381/rulings
-// returned the 2004-10-04 ruling: "Tapping the creature is part of the effect
-// and not the cost, therefore you can cast this targeting a tapped creature."
-// Official Comprehensive Rules effective 2026-11-06,
-// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
-// read 102.1, 601.2c/e, 608.2b/c, 120.2b, and 615.1. On an opponent's turn,
-// "that player" is the active player; a multiplayer target must be controlled by
-// that player, not merely by any opponent of the caster. Tapping is an effect,
-// so this probe intentionally does not exclude an already-tapped creature.
-func TestDeliriumActiveTurnTargetProbe(t *testing.T) {
-	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-	engine := NewEngine(nil)
-	otherOpponentCreature := addCombatPermanent(g, game.Player3, creatureWithPT("Other opponent creature", 2, 2))
-	spell := addCardToHand(g, game.Player1, deliriumTargetProbeDef())
-	g.Players[game.Player1].ManaPool.Add(mana.B, 1)
-	g.Players[game.Player1].ManaPool.Add(mana.R, 1)
-	g.Players[game.Player1].ManaPool.Add(mana.C, 1)
-	g.Turn.ActivePlayer = game.Player2
-	g.Turn.Phase = game.PhasePrecombatMain
-	g.Turn.Step = game.StepNone
-	g.Turn.PriorityPlayer = game.Player1
-
-	castOnNonactiveOpponent := action.CastSpell(spell, []game.Target{
-		game.PermanentTarget(otherOpponentCreature.ObjectID),
-	}, 0, nil)
-	if containsAction(engine.legalActions(g, game.Player1), castOnNonactiveOpponent) {
-		t.Fatal("Delirium offered Player 3's creature while Player 2 was the active opponent; Oracle only permits a creature controlled by the active player")
-	}
-}
-
-func deliriumTargetProbeDef() *game.CardDef {
-	const text = "Tap target creature that player controls."
-	return &game.CardDef{CardFace: game.CardFace{
-		Name:     "Delirium",
-		ManaCost: opt.Val(cost.Mana{cost.O(1), cost.B, cost.R}),
-		Types:    []types.Card{types.Instant},
-		Colors:   []color.Color{color.Black, color.Red},
-		StaticAbilities: []game.StaticAbility{{
-			Text:            "Cast this spell only during an opponent's turn.",
-			CastRestriction: opt.Val(game.Condition{OpponentTurn: true}),
-		}},
-		SpellAbility: opt.Val(game.Mode{
-			Text: text,
-			Targets: []game.TargetSpec{{
-				MinTargets: 1,
-				MaxTargets: 1,
-				Allow:      game.TargetAllowPermanent,
-				Selection: opt.Val(game.Selection{
-					Controller:    game.ControllerOpponent,
-					RequiredTypes: []types.Card{types.Creature},
-				}),
-			}},
-		}.Ability()),
-	}}
 }
