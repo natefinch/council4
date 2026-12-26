@@ -33,23 +33,38 @@ func sourceEntryChosenManaColor(source *game.Permanent) (mana.Color, bool) {
 // ok=false when the ability has targets but no legal set of targets can be
 // chosen, so the caller removes the ability from the stack (CR 603.3d).
 func (e *Engine) triggerTargets(g *game.Game, controller game.PlayerID, source *game.CardDef, sourceObjectID id.ID, triggerEvent game.Event, ability *game.TriggeredAbility, chosenModes []int, agents [game.NumPlayers]PlayerAgent, log *TurnLog, xValue int) ([]game.Target, bool) {
-	if modesValidForBody(ability, chosenModes) {
-		if specs := bodyTargetSpecs(ability, chosenModes, xValue); playerSlotTargetSpecs(specs) {
-			return e.choosePlayerSlotTargets(g, controller, source, sourceObjectID, triggerEvent, specs, agents, log), true
-		}
+	if !modesValidForBody(ability, chosenModes) {
+		return nil, false
 	}
-	result := targetChoicesForBodyFromSourceObjectWithModes(g, controller, source, sourceObjectID, triggerEvent, ability, chosenModes, xValue)
+	specs := bodyTargetSpecs(ability, chosenModes, xValue)
+	if len(specs) == 0 {
+		return nil, true
+	}
+	chooser := controller
+	if ability.TargetsChosenByEventPlayer {
+		player, ok := triggeringEventPlayer(triggerEvent)
+		if !ok || !isPlayerAlive(g, player) {
+			return nil, false
+		}
+		chooser = player
+	}
+	// Only the decision request changes hands. Controller-relative predicates
+	// and source restrictions such as hexproof still use the ability controller.
+	if playerSlotTargetSpecs(specs) {
+		return e.choosePlayerSlotTargets(g, controller, chooser, source, sourceObjectID, triggerEvent, specs, agents, log), true
+	}
+	result := targetChoicesForSpecs(g, controller, source, sourceObjectID, triggerEvent, specs, targetChoiceOptions{xValue: opt.Val(xValue)})
 	switch result.kind {
 	case targetNoLegalChoices, targetInvalidSpec:
 		return nil, false
 	default:
-		// targetNoTargetsRequired and targetLegalChoicesFound proceed to choose.
+		// targetLegalChoicesFound proceeds to choose.
 	}
 	choices := result.choices
 	if len(choices) == 1 {
 		return append([]game.Target(nil), choices[0]...), true
 	}
-	selected := e.chooseChoice(g, agents, targetChoiceRequest(controller, "Choose triggered ability targets.", choices), log)
+	selected := e.chooseChoice(g, agents, targetChoiceRequest(chooser, "Choose triggered ability targets.", choices), log)
 	if len(selected) != 1 || selected[0] < 0 || selected[0] >= len(choices) {
 		return append([]game.Target(nil), choices[0]...), true
 	}
@@ -77,7 +92,7 @@ func playerSlotTargetSpecs(specs []game.TargetSpec) bool {
 // combinations without enumerating their product, which grows with every
 // player's board. Each slot is optional ("up to one"), so an empty slot is
 // always legal and the ability is never removed for lack of targets.
-func (e *Engine) choosePlayerSlotTargets(g *game.Game, controller game.PlayerID, source *game.CardDef, sourceObjectID id.ID, triggerEvent game.Event, specs []game.TargetSpec, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []game.Target {
+func (e *Engine) choosePlayerSlotTargets(g *game.Game, controller, chooser game.PlayerID, source *game.CardDef, sourceObjectID id.ID, triggerEvent game.Event, specs []game.TargetSpec, agents [game.NumPlayers]PlayerAgent, log *TurnLog) []game.Target {
 	var targets []game.Target
 	for i := range specs {
 		spec := normalizeTargetSpecForEvent(&specs[i], triggerEvent)
@@ -91,7 +106,7 @@ func (e *Engine) choosePlayerSlotTargets(g *game.Game, controller game.PlayerID,
 		}
 		choices = append(choices, nil)
 		prompt := fmt.Sprintf("Choose up to one target permanent player %d controls.", int(spec.ControlledBy.Val)+1)
-		selected := e.chooseChoice(g, agents, targetChoiceRequest(controller, prompt, choices), log)
+		selected := e.chooseChoice(g, agents, targetChoiceRequest(chooser, prompt, choices), log)
 		index := 0
 		if len(selected) == 1 && selected[0] >= 0 && selected[0] < len(choices) {
 			index = selected[0]

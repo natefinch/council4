@@ -257,6 +257,7 @@ func (u abilityParagraphUnit) multipleTriggerCondition() (string, bool) {
 // trigger events do.
 func sameTriggeredEffect(a, b *game.TriggeredAbility) bool {
 	return a.ZoneOfFunction == b.ZoneOfFunction && a.Optional == b.Optional &&
+		a.TargetsChosenByEventPlayer == b.TargetsChosenByEventPlayer &&
 		a.ResolveWithIllegalTargets == b.ResolveWithIllegalTargets &&
 		a.MaxTriggersPerTurn == b.MaxTriggersPerTurn &&
 		a.CountsResolutionsThisTurn == b.CountsResolutionsThisTurn &&
