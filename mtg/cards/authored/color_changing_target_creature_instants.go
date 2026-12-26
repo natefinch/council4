@@ -13,6 +13,8 @@ const (
 	heavensGateOracleText      = "One or more target creatures become white until end of turn."
 	dwarvenSongOracleText      = "One or more target creatures become red until end of turn."
 	touchOfDarknessOracleText  = "One or more target creatures become black until end of turn."
+	sylvanParadiseOracleText   = "One or more target creatures become green until end of turn."
+	seaKingsBlessingOracleText = "One or more target creatures become blue until end of turn."
 	colorCreatureScenarioTests = "mtg/rules/color_changing_target_creature_instants_test.go: "
 )
 
@@ -43,6 +45,24 @@ var TouchOfDarkness = cardset.Entry{
 		"601.2c/f/h, 608.2b, 611.2c, 613.1e, 514.2",
 }
 
+var SylvanParadise = cardset.Entry{
+	OracleID: "91693cad-3233-440a-b2f0-fe4d8b17ed42",
+	Name:     "Sylvan Paradise",
+	New:      newSylvanParadise,
+	Verification: colorCreatureScenarioTests +
+		"TestColorChangingTargetCreatureInstants/Sylvan_Paradise; CR 2026-11-06 105.3, 115.1a, " +
+		"601.2c/f/h, 608.2b, 611.2a/c, 613.1e, 514.2",
+}
+
+var SeaKingsBlessing = cardset.Entry{
+	OracleID: "e6ea475e-61ba-487b-b7e9-683845a90b73",
+	Name:     "Sea Kings' Blessing",
+	New:      newSeaKingsBlessing,
+	Verification: colorCreatureScenarioTests +
+		"TestColorChangingTargetCreatureInstants/Sea_Kings'_Blessing; CR 2026-11-06 105.3, 115.1a, " +
+		"601.2c/f/h, 608.2b, 611.2a/c, 613.1e, 514.2",
+}
+
 func newHeavensGate() *game.CardDef {
 	return colorChangingTargetCreatureInstant(
 		"Heaven's Gate", heavensGateOracleText, color.White, cost.Mana{cost.W},
@@ -58,6 +78,18 @@ func newDwarvenSong() *game.CardDef {
 func newTouchOfDarkness() *game.CardDef {
 	return colorChangingTargetCreatureInstant(
 		"Touch of Darkness", touchOfDarknessOracleText, color.Black, cost.Mana{cost.B},
+	)
+}
+
+func newSylvanParadise() *game.CardDef {
+	return colorChangingTargetCreatureInstant(
+		"Sylvan Paradise", sylvanParadiseOracleText, color.Green, cost.Mana{cost.G},
+	)
+}
+
+func newSeaKingsBlessing() *game.CardDef {
+	return colorChangingTargetCreatureInstant(
+		"Sea Kings' Blessing", seaKingsBlessingOracleText, color.Blue, cost.Mana{cost.U},
 	)
 }
 
