@@ -30,6 +30,8 @@ const (
 	riftBoltOracleID           = "2b8afa9f-4236-4c02-a8d5-3c145caecfd6"
 	heroesRememberedOracleID   = "2f30ffd2-9910-4fbd-96f9-d66f1da506e9"
 	duskriderPeregrineOracleID = "2fdde5f7-a235-43a4-88a5-2faaf5900bd6"
+	solTalismanOracleID        = "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3"
+	petrifiedPlatingOracleID   = "8ace3c6b-b2b3-4cd1-9828-dcb9ba5b71ae"
 
 	ancestralVisionOracleText     = "Suspend 4—{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards."
 	searchForTomorrowOracleText   = "Search your library for a basic land card, put it onto the battlefield, then shuffle.\nSuspend 2—{G} (Rather than cast this card from your hand, you may pay {G} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
@@ -55,6 +57,8 @@ const (
 	shivanMeteorSpellText         = "Shivan Meteor deals 13 damage to target creature."
 	shivanMeteorOracleText        = "Shivan Meteor deals 13 damage to target creature.\nSuspend 2—{1}{R}{R} (Rather than cast this card from your hand, you may pay {1}{R}{R} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
 	gargadonOracleText            = "Trample\nSuspend 4—{1}{R} (Rather than cast this card from your hand, you may pay {1}{R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)"
+	solTalismanOracleText         = "Suspend 3—{1} (Rather than cast this card from your hand, pay {1} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\n{T}: Add {C}{C}."
+	petrifiedPlatingOracleText    = "Enchant creature\nEnchanted creature gets +2/+2.\nSuspend 2—{G} (Rather than cast this card from your hand, you may pay {G} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"
 	riftBoltSpellText             = "Rift Bolt deals 3 damage to any target."
 	heroesRememberedSpellText     = "You gain 20 life."
 )
@@ -167,6 +171,18 @@ var (
 		Name:         "Duskrider Peregrine",
 		New:          newDuskriderPeregrine,
 		Verification: "mtg/rules/suspend_family_test.go: TestDuskriderPeregrineSuspendFlyingProtectionAndHaste",
+	}
+	SolTalisman = cardset.Entry{
+		OracleID:     solTalismanOracleID,
+		Name:         "Sol Talisman",
+		New:          newSolTalisman,
+		Verification: "mtg/rules/suspend_family_test.go: TestSolTalismanSuspendsAndMakesTwoColorlessMana",
+	}
+	PetrifiedPlating = cardset.Entry{
+		OracleID:     petrifiedPlatingOracleID,
+		Name:         "Petrified Plating",
+		New:          newPetrifiedPlating,
+		Verification: "mtg/rules/suspend_family_test.go: TestPetrifiedPlatingSuspendsAndAttachesForTwoPlusTwo",
 	}
 )
 
@@ -572,6 +588,60 @@ func newGargadon() *game.CardDef {
 		StaticAbilities: []game.StaticAbility{
 			game.TrampleStaticBody,
 			suspendFamilyAbility(cost.Mana{cost.O(1), cost.R}, 4),
+		},
+	}}
+}
+
+func newSolTalisman() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name:       "Sol Talisman",
+		Types:      []types.Card{types.Artifact},
+		OracleText: solTalismanOracleText,
+		StaticAbilities: []game.StaticAbility{
+			suspendFamilyAbility(cost.Mana{cost.O(1)}, 3),
+		},
+		ManaAbilities: []game.ManaAbility{{
+			Text:            "{T}: Add {C}{C}.",
+			AdditionalCosts: cost.Tap,
+			Content: game.Mode{Sequence: []game.Instruction{{
+				Primitive: game.AddMana{Amount: game.Fixed(2), ManaColor: mana.C},
+			}}}.Ability(),
+		}},
+	}}
+}
+
+func newPetrifiedPlating() *game.CardDef {
+	attached := game.AttachedObjectGroup(game.SourcePermanentReference())
+	return &game.CardDef{ColorIdentity: color.NewIdentity(color.Green), CardFace: game.CardFace{
+		Name:       "Petrified Plating",
+		ManaCost:   opt.Val(cost.Mana{cost.O(2), cost.G}),
+		Types:      []types.Card{types.Enchantment},
+		Subtypes:   []types.Sub{types.Aura},
+		Colors:     []color.Color{color.Green},
+		OracleText: petrifiedPlatingOracleText,
+		StaticAbilities: []game.StaticAbility{
+			{
+				Text: "Enchant creature",
+				KeywordAbilities: []game.KeywordAbility{game.EnchantKeyword{
+					Target: game.TargetSpec{
+						MinTargets: 1,
+						MaxTargets: 1,
+						Constraint: "target creature",
+						Allow:      game.TargetAllowPermanent,
+						Selection:  opt.Val(game.Selection{RequiredTypes: []types.Card{types.Creature}}),
+					},
+				}},
+			},
+			{
+				Text: "Enchanted creature gets +2/+2.",
+				ContinuousEffects: []game.ContinuousEffect{{
+					Layer:          game.LayerPowerToughnessModify,
+					Group:          attached,
+					PowerDelta:     2,
+					ToughnessDelta: 2,
+				}},
+			},
+			suspendFamilyAbility(cost.Mana{cost.G}, 2),
 		},
 	}}
 }

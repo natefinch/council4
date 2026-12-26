@@ -850,3 +850,81 @@ func TestGargadonSuspendsAndTramplesThroughBlocker(t *testing.T) {
 		t.Fatalf("Gargadon's combat damage marked on its blocker = %d, want lethal 2", blocker.MarkedDamage)
 	}
 }
+
+// Source review: Sol Talisman, Oracle 867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3,
+// printing a51fb64d-cc0c-400d-971f-78c28d42043b, exact text from pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Its
+// rulings at https://api.scryfall.com/cards/a51fb64d-cc0c-400d-971f-78c28d42043b/rulings
+// were read on 2026-12-26; WotC confirms suspend's no-stack hand action, upkeep
+// counter trigger, and optional final-counter cast. Official WotC Comprehensive
+// Rules effective 2026-11-06, https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829):
+// read 116.2f, 118.9a-d, 503.1a, 601.2b/f-h, 603.3, 605.1a, 605.3, and
+// 702.62a-d. Paying {1} suspends the card for three upkeep counters; removing
+// the last permits a free cast; its battlefield tap mana ability then produces {C}{C}.
+func TestSolTalismanSuspendsAndMakesTwoColorlessMana(t *testing.T) {
+	g, engine, cardID, spell := suspendFamilyCast(
+		t, "Sol Talisman", "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3", 3,
+		[]mana.Color{mana.C}, nil,
+	)
+	if spell.ManaSpentToCast != 0 {
+		t.Fatalf("Sol Talisman cast spent %d mana, want the free suspend cast", spell.ManaSpentToCast)
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	talisman := suspendFamilyPermanent(t, g, cardID)
+	if !engine.applyAction(g, game.Player1, action.ActivateAbility(talisman.ObjectID, 0, nil, 0)) {
+		t.Fatal("Sol Talisman's tap-for-mana ability could not be activated")
+	}
+	if got := g.Players[game.Player1].ManaPool.Amount(mana.C); got != 2 {
+		t.Fatalf("Sol Talisman produced %d colorless mana, want 2", got)
+	}
+	if !talisman.Tapped {
+		t.Fatal("Sol Talisman did not pay its tap cost")
+	}
+}
+
+// Source review: Petrified Plating, Oracle 8ace3c6b-b2b3-4cd1-9828-dcb9ba5b71ae,
+// printing 1195c459-5e06-4f4e-aa6e-58fefa712684, exact text from pinned corpus
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4. Its
+// rulings at https://api.scryfall.com/cards/1195c459-5e06-4f4e-aa6e-58fefa712684/rulings
+// were read on 2026-12-26; WotC confirms suspend's no-stack hand action, upkeep
+// counter trigger, and optional final-counter cast. Official WotC Comprehensive
+// Rules effective 2026-11-06, https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829):
+// read 116.2f, 118.9a-d, 303.4a-b, 503.1a, 601.2b/c/f-h, 603.3, 608.3b-c,
+// 611.3a-b, 613.1g, 702.5a-b, and 702.62a-d. Paying {G} suspends it for two
+// upkeeps; the free Aura cast targets a creature and grants it +2/+2 while attached.
+func TestPetrifiedPlatingSuspendsAndAttachesForTwoPlusTwo(t *testing.T) {
+	var host *game.Permanent
+	setup := func(g *game.Game) {
+		host = addCombatPermanent(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
+			Name:      "Petrified Plating target",
+			Types:     []types.Card{types.Creature},
+			Power:     opt.Val(game.PT{Value: 3}),
+			Toughness: opt.Val(game.PT{Value: 3}),
+		}})
+	}
+	agent := &suspendTargetAgent{}
+	g, engine, cardID, spell := suspendFamilyCastWithSetup(
+		t, "Petrified Plating", "8ace3c6b-b2b3-4cd1-9828-dcb9ba5b71ae", 2,
+		[]mana.Color{mana.G}, agent, setup,
+	)
+	wantTarget := game.PermanentTarget(host.ObjectID)
+	if agent.offered == 0 || len(spell.Targets) != 1 || spell.Targets[0] != wantTarget {
+		t.Fatalf("Petrified Plating targets = %v, offered choices = %d; want its creature target %v", spell.Targets, agent.offered, wantTarget)
+	}
+	if spell.ManaSpentToCast != 0 {
+		t.Fatalf("Petrified Plating cast spent %d mana, want the free suspend cast", spell.ManaSpentToCast)
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+	aura := suspendFamilyPermanent(t, g, cardID)
+	if !aura.AttachedTo.Exists || aura.AttachedTo.Val != host.ObjectID {
+		t.Fatalf("Petrified Plating attached to %v, want creature %v", aura.AttachedTo, host.ObjectID)
+	}
+	if got := effectivePower(g, host); got != 5 {
+		t.Fatalf("enchanted creature power = %d, want 5", got)
+	}
+	if got, ok := effectiveToughness(g, host); !ok || got != 5 {
+		t.Fatalf("enchanted creature toughness = %d, available=%t; want 5", got, ok)
+	}
+}
