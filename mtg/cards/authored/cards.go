@@ -12,6 +12,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, DeepcavernImp, RakdosHeadliner)
 	entries = append(entries, SegmentedKrotiq, MarangRiverSkeleton, AtarkaEfreet, AerieBowmasters)
 	entries = append(entries, AvenSunstriker, MisthoofKirin, MarshHulk, SandstormCharger)
+	entries = append(entries, GudulLurker, DirgurNemesis, OjutaiInterceptor, StormcragElemental)
 	entries = append(entries, QuickeningLicid)
 	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
 	entries = append(entries, GlidingLicid, DominatingLicid, CalmingLicid, ConvulsingLicid)
