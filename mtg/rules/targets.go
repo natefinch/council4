@@ -227,6 +227,11 @@ func visitTargetChoicesForSpec(g *game.Game, controller game.PlayerID, source *g
 		return visitTargetChoicesForSpec(g, controller, source, sourceObjectID, triggerEvent, specs, specIndex+1, next, nextCounts, result, targetCounts, choices)
 	}
 	candidates := targetCandidatesForSpec(g, controller, source, sourceObjectID, triggerEvent, &spec)
+	if spec.MoreLifeThanControllerAtAnnouncement {
+		candidates = slices.DeleteFunc(candidates, func(target game.Target) bool {
+			return !targetSatisfiesAnnouncementLife(g, controller, &spec, target)
+		})
+	}
 	if spec.GraveyardOfPreviousTargetPlayer {
 		player := previousTargetPlayer(prefix, countPrefix)
 		if !player.Exists {

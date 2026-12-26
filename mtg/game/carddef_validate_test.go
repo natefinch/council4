@@ -188,6 +188,9 @@ func TestValidateCardDefValidatesTargetGatedSpellCostReduction(t *testing.T) {
 		"with condition":        func(m *CostModifier) { m.ReductionCondition = opt.Val(Condition{}) },
 		"stack without a kind":  func(m *CostModifier) { m.ReductionTarget.Predicate.StackObjectKinds = nil },
 		"with per-object count": func(m *CostModifier) { m.PerObjectReduction = 1 },
+		"announcement life": func(m *CostModifier) {
+			m.ReductionTarget = &TargetSpec{Allow: TargetAllowPlayer, MoreLifeThanControllerAtAnnouncement: true}
+		},
 	}
 	for name, mutate := range invalid {
 		modifier := valid()
@@ -195,6 +198,41 @@ func TestValidateCardDefValidatesTargetGatedSpellCostReduction(t *testing.T) {
 		if issues := ValidateCardDef(makeCard(modifier)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) && !hasCardDefIssue(issues, CardDefIssueInvalidTargetSpec) {
 			t.Errorf("%s issues = %+v, want an invalid rule effect or target issue", name, issues)
 		}
+	}
+}
+
+func TestValidateCardDefAnnouncementLifeTarget(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		allow   TargetAllow
+		chooser TargetChooser
+	}{
+		{"nonplayer", TargetAllowPermanent, TargetChooserController},
+		{"mixed_targets", TargetAllowPlayer | TargetAllowPermanent, TargetChooserController},
+		{"external_chooser", TargetAllowPlayer, TargetChooserOpponent},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			def := &CardDef{CardFace: CardFace{
+				Name:  "Announcement-only life target",
+				Types: []types.Card{types.Artifact},
+				ActivatedAbilities: []ActivatedAbility{{
+					ZoneOfFunction: zone.Battlefield,
+					Content: Mode{
+						Targets: []TargetSpec{{
+							MinTargets:                           1,
+							MaxTargets:                           1,
+							Allow:                                test.allow,
+							Chooser:                              test.chooser,
+							MoreLifeThanControllerAtAnnouncement: true,
+						}},
+						Sequence: []Instruction{{Primitive: GainLife{Amount: Fixed(3), Player: ControllerReference()}}},
+					}.Ability(),
+				}},
+			}}
+			if issues := ValidateCardDef(def); !hasCardDefIssue(issues, CardDefIssueInvalidTargetSpec) {
+				t.Fatalf("invalid life comparison declaration issues = %+v, want %s", issues, CardDefIssueInvalidTargetSpec)
+			}
+		})
 	}
 }
 

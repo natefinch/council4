@@ -428,7 +428,9 @@ func targetsMatchSpecSlice(g *game.Game, controller game.PlayerID, source *game.
 	}
 	seen := make(map[game.Target]bool, len(targets))
 	for _, target := range targets {
-		if seen[target] || !targetMatchesSpec(g, controller, sourceObjectID, triggerEvent, spec, target) || targetProtectedFromSource(g, controller, source, sourceObjectID, target) {
+		if seen[target] || !targetMatchesSpec(g, controller, sourceObjectID, triggerEvent, spec, target) ||
+			!targetSatisfiesAnnouncementLife(g, controller, spec, target) ||
+			targetProtectedFromSource(g, controller, source, sourceObjectID, target) {
 			return false
 		}
 		seen[target] = true
