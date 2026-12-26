@@ -85,6 +85,32 @@ func TestUnholyCitadelGrantsBandsWithOther(t *testing.T) {
 	})
 }
 
+// Source review: pinned Oracle printing 66641d88-b3f0-4bcd-8d2d-29aa2de69e30,
+// Oracle ID f71f01bc-caae-426b-a25a-bfbfeb9feb67: "Blue legendary creatures
+// you control have \"bands with other legendary creatures.\" (Any legendary
+// creatures can attack in a band as long as at least one has \"bands with other
+// legendary creatures.\" Bands are blocked as a group. If at least two
+// legendary creatures you control, one of which has \"bands with other
+// legendary creatures,\" are blocking or being blocked by the same creature,
+// you divide that creature's combat damage, not its controller, among any of
+// the creatures it's being blocked by or is blocking.)" Scryfall rulings URL
+// https://api.scryfall.com/cards/66641d88-b3f0-4bcd-8d2d-29aa2de69e30/rulings,
+// retrieved 2026-12-26: empty list. Official Comprehensive Rules effective
+// 2026-11-06, https://magic.wizards.com/en/rules, TXT
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// (retained at .cardwork/MagicCompRules-20261106.txt, SHA256
+// 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829).
+// Read CR 305.1 (land special action), 604.1-2 and 611.3a-b (static effect
+// applies while the land is on the battlefield to matching creatures),
+// 613.1f (ability-grant layer), 508.1e and 702.22a-c/h/k (forming a band,
+// group blocking and damage assignment), and 510.1c-d (ordinary damage
+// assignment). The scenario plays the land and exercises its grant in combat.
+func TestSeafarersQuayGrantsBandsWithOther(t *testing.T) {
+	t.Run("Seafarer's Quay", func(t *testing.T) {
+		testLegendaryBandsWithOtherLand(t, "Seafarer's Quay", color.Blue, color.Red, color.Green)
+	})
+}
+
 func testLegendaryBandsWithOtherLand(t *testing.T, landName string, grantColor, otherColor, outsideColor color.Color) {
 	t.Helper()
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
