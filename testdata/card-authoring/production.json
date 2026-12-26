@@ -1,7 +1,200 @@
 {
  "corpus_sha256": "6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4",
  "batches": [],
- "records": [],
+ "records": [
+  {
+   "oracle_id": "06548af1-4fda-435c-ac32-bbf7afafb34e",
+   "revision": "ec7b4430-95c0-424b-a365-4ae467bb303d",
+   "name": "Sky Tether",
+   "status": "unclaimed",
+   "blocker": 2188,
+   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
+   "reassessments": [
+    {
+     "issue": 2188,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageAura cast on a flying creature, removed flying and confirmed defender only for Sky Tether. TestShortCircuitEnchantsArtifactsAndCreaturesConditionally exercises the same attached removal.",
+     "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)"
+    }
+   ]
+  },
+  {
+   "oracle_id": "29b7a220-cfcf-4b44-a5fb-737fd47d46cb",
+   "revision": "29a50f72-9524-4440-9380-9d3e0b693351",
+   "name": "Dwarven Song",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "3003e19e-ae60-4e10-b688-d0cac2a63cb2",
+   "revision": "6c33871f-0e6a-4616-b484-e79b1945255f",
+   "name": "Viridescent Wisps",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "564ffd21-bffb-488d-a496-cca29f344cdc",
+   "revision": "070fa2d9-6238-49f6-9d63-75ae88ced8e5",
+   "name": "Tears of Rage",
+   "status": "unclaimed",
+   "blocker": 4400,
+   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
+   "reassessments": [
+    {
+     "issue": 4400,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestDelayedSacrificeCapturesActualGroup and tagged TestTearsOfRageCapturedAttackerGroupProbe, TestWakeTheDeadSimultaneousPutPublishesReturnedGroup and TestWakeTheDeadSimultaneousReturnGroupDeclarationProbe passed: one delayed trigger captures the exact objects and not a blinked replacement.",
+     "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass."
+    }
+   ]
+  },
+  {
+   "oracle_id": "69bf79c3-87d1-4244-8d58-989307c91a12",
+   "revision": "e1780be8-26f6-4f33-9bc6-ecafc3751c8e",
+   "name": "Wake the Dead",
+   "status": "unclaimed",
+   "blocker": 4400,
+   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
+   "reassessments": [
+    {
+     "issue": 4400,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestDelayedSacrificeCapturesActualGroup and tagged TestTearsOfRageCapturedAttackerGroupProbe, TestWakeTheDeadSimultaneousPutPublishesReturnedGroup and TestWakeTheDeadSimultaneousReturnGroupDeclarationProbe passed: one delayed trigger captures the exact objects and not a blinked replacement.",
+     "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it."
+    }
+   ]
+  },
+  {
+   "oracle_id": "73648693-c67f-454b-83e2-1d1787437a2a",
+   "revision": "eda7177f-1354-4008-aaaa-2c8b823ed5e9",
+   "name": "Touch of Darkness",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "91693cad-3233-440a-b2f0-fe4d8b17ed42",
+   "revision": "f323c3bb-cece-4035-b1a7-c4817cf7a08c",
+   "name": "Sylvan Paradise",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "a6605c50-558e-417c-8c75-6c45b06d6e13",
+   "revision": "0dca4f46-0aad-484f-b4ea-ed61a4fc1a89",
+   "name": "Cerulean Wisps",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "cca3557c-c911-494e-95e7-cebec3442d63",
+   "revision": "dc4982f0-0ede-4846-82c8-bcf7ad63d099",
+   "name": "Grounded",
+   "status": "unclaimed",
+   "blocker": 2188,
+   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
+   "reassessments": [
+    {
+     "issue": 2188,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageAura cast on a flying creature, removed flying and confirmed defender only for Sky Tether. TestShortCircuitEnchantsArtifactsAndCreaturesConditionally exercises the same attached removal.",
+     "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)"
+    }
+   ]
+  },
+  {
+   "oracle_id": "e4ecd56c-216d-4c3a-9dfa-09ae1be03e4f",
+   "revision": "bea1e2c4-1671-4322-b8ba-e4e1a879cf37",
+   "name": "Niveous Wisps",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor exercised single-target color replacement, the tap/untap or power change, draw and cleanup.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "e6ea475e-61ba-487b-b7e9-683845a90b73",
+   "revision": "11d1f02d-533e-4b77-a72a-ff5f91ae0626",
+   "name": "Sea Kings' Blessing",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor cast at two creatures and verified color and cleanup; TestHeavensGateWhitensEveryChosenTargetUntilEndOfTurn exercises the same route.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  },
+  {
+   "oracle_id": "fafdba94-51cd-413c-82f3-eb294825c6ca",
+   "revision": "461d7c11-3a7d-42c2-bb6b-0a43779e6842",
+   "name": "Heaven's Gate",
+   "status": "unclaimed",
+   "blocker": 2251,
+   "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))",
+   "reassessments": [
+    {
+     "issue": 2251,
+     "runtime_revision": "f9c24f958fe437da6f99cbda9ee73e88da5b212c",
+     "evidence": "TestTriageColor reconstructed the printed color change, cast at two creatures and verified cleanup; TestHeavensGateSkipsTargetsIllegalAtResolution covers target rechecks.",
+     "reason": "Backlog triage: needs #2251 (Card Support: color-SET target family (\"Target creature becomes \u003ccolor\u003e\"))"
+    }
+   ]
+  }
+ ],
  "blockers": [
   {
    "issue": 2179,
@@ -222,9 +415,7 @@
     "08a64b22-49da-415e-98ce-e1a61d3dfff3",
     "0decd8ea-a3d6-436b-81e9-bdd836537a1c",
     "10ae611f-e56d-47c5-8b6e-d38d95208bba",
-    "29b7a220-cfcf-4b44-a5fb-737fd47d46cb",
     "2fd025ef-14f5-4621-831d-dd12b7c604dd",
-    "3003e19e-ae60-4e10-b688-d0cac2a63cb2",
     "304da0e0-9852-4ba5-a896-3c6bd703a64c",
     "3a487f20-6b1d-4be3-b51f-0c8f0a611601",
     "48d1b217-b068-468c-bc6c-4bef9e44cc6e",
@@ -232,25 +423,19 @@
     "61473d8e-45f1-4753-918d-04918a466031",
     "64296644-70f3-4698-923f-0794fe5d0d2b",
     "69c8e690-c0a2-4c4e-910d-123c9c5b922f",
-    "73648693-c67f-454b-83e2-1d1787437a2a",
     "778fb830-2d2b-4f81-a193-e6b652981695",
     "7a8bfc6b-0a24-42ad-a2c5-ac8d29d4c1b9",
     "822b6d56-939a-42b9-b50c-9a8ba50ec3ad",
     "8747ca90-ac1d-45fd-89fe-aac385cd66b4",
     "8fc72080-8d4d-427d-ae30-065bc8ee9a28",
-    "91693cad-3233-440a-b2f0-fe4d8b17ed42",
     "944689b2-f9f7-45c3-952c-54287b9824d5",
     "9a7e2298-8855-43a7-8cb1-4b31e4058c3f",
     "9c9579c5-7edf-41ca-8595-713ca9245576",
-    "a6605c50-558e-417c-8c75-6c45b06d6e13",
     "b02d24fd-62b4-4f78-96af-57f88c98c5c8",
     "d21facb6-27c2-49cb-9f13-7d6079096eda",
     "db951ec2-d751-479d-af1f-885d3cf50027",
-    "e4ecd56c-216d-4c3a-9dfa-09ae1be03e4f",
     "e699d140-eb13-4f15-aecb-85c76e8b1b14",
-    "e6ea475e-61ba-487b-b7e9-683845a90b73",
-    "e7fbdebf-2275-4bf6-b364-6a1849765f94",
-    "fafdba94-51cd-413c-82f3-eb294825c6ca"
+    "e7fbdebf-2275-4bf6-b364-6a1849765f94"
    ]
   },
   {
@@ -534,18 +719,6 @@
    "reason": "Backlog triage: needs #1683 (Card support: compound 'gets +1/+1 and is all creature types' static on attached object (Stalactite Dagger))",
    "oracle_ids": [
     "064c3269-c012-4fc7-84c3-5f147a82a03c"
-   ]
-  },
-  {
-   "issue": 2188,
-   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
-   "oracle_ids": [
-    "06548af1-4fda-435c-ac32-bbf7afafb34e",
-    "163f1fce-70c8-44e3-a679-f97d52cd1e9a",
-    "648aead4-dc0b-47bc-911c-8dcd2cfd32d3",
-    "83633ea1-a8d5-4351-9047-625d6905386d",
-    "cca3557c-c911-494e-95e7-cebec3442d63",
-    "edc91e1a-a305-4c14-9d85-077a410528fa"
    ]
   },
   {
@@ -1362,6 +1535,16 @@
    "reason": "Backlog triage: needs #2127 (Card Support: counter-placement replacement recipient unions beyond card-type (subtype-list, type-or-subtype, team, permanent-or-self))",
    "oracle_ids": [
     "16156274-8dc0-439c-94c4-e8c89bbb5687"
+   ]
+  },
+  {
+   "issue": 2188,
+   "reason": "Backlog triage: needs #2188 (Card support: Aura \"Enchanted creature has X and loses Y\" keyword grant/loss)",
+   "oracle_ids": [
+    "163f1fce-70c8-44e3-a679-f97d52cd1e9a",
+    "648aead4-dc0b-47bc-911c-8dcd2cfd32d3",
+    "83633ea1-a8d5-4351-9047-625d6905386d",
+    "edc91e1a-a305-4c14-9d85-077a410528fa"
    ]
   },
   {
@@ -2298,13 +2481,6 @@
    ]
   },
   {
-   "issue": 4400,
-   "reason": "Expected the delayed trigger to capture both pumped attackers; actual capture count is 0, though the pump assertions pass.",
-   "oracle_ids": [
-    "564ffd21-bffb-488d-a496-cca29f344cdc"
-   ]
-  },
-  {
    "issue": 2372,
    "reason": "Backlog triage: needs #2372 (Card Support: variable-X look-at-top-X dig-to-hand (Seismic Sense, Nessian Game Warden))",
    "oracle_ids": [
@@ -2398,13 +2574,6 @@
    "reason": "Missing chosen own-as-though-flash cast provenance/next-cleanup consequence and plain-enchantment-to-linked-Aura ETB transition. Existing flash and inline Animate Dead do not supply this; copied enchant restrictions separately #3227. WotC 2022-12-08/2008-04-01/2005-08-01; CR 601/603.7/514/400.7.",
    "oracle_ids": [
     "699b192c-f3f2-4ac5-9ca9-e35bcf08ad8a"
-   ]
-  },
-  {
-   "issue": 4400,
-   "reason": "Expected the simultaneous returned-creature group to be accepted for delayed sacrifice capture; actual declaration validation rejects it.",
-   "oracle_ids": [
-    "69bf79c3-87d1-4244-8d58-989307c91a12"
    ]
   },
   {
