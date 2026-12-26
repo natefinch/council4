@@ -2641,13 +2641,6 @@
    ]
   },
   {
-   "issue": 4401,
-   "reason": "Expected only a creature controlled by the active opponent to be targetable; actual legal actions include a creature controlled by a different opponent.",
-   "oracle_ids": [
-    "a00e5eb6-b916-4cd6-8ff2-c02f4929abc7"
-   ]
-  },
-  {
    "issue": 2331,
    "reason": "Backlog triage: needs #2331 (Card Support: unsupported trigger pattern blocks Fecund Greenshell (conditional look-at-top battlefield))",
    "oracle_ids": [
