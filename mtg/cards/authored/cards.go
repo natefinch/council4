@@ -37,7 +37,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, RallyTheGaladhrim)
 	entries = append(entries, UltramarinesHonourGuard, RoadkillRodney, GaladhrimBrigade)
 	entries = append(entries, WildDogs, GhazbanOgre, UndercoverButler, GloriousEnforcer,
-		WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine)
+		WildRide, MammothBellow, ChanneledDragonfire, UrenisRebuff, UnendingWhisper, RoamersRoutine, NaturesRhythm)
 	entries = append(entries, AnOfferYouCantRefuse, Counterspell, Negate, EssenceScatter, Disallow)
 	entries = append(entries, OverwhelmingDenial)
 	entries = append(entries, EladamrisCall, SteelshapersGift, Fabricate, IdyllicTutor, SylvanScrying, DemonicTutor, DiabolicTutor)
