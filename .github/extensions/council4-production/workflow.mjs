@@ -810,7 +810,7 @@ export async function checkNamedTests(scenarios, packages, run) {
 // Six packages produce more than command's 16 MiB buffer in JSON mode.
 // Keep only evidence events and bounded failure context, not all test output.
 export async function runCardTests(cwd, packages, signal, observe, env) {
-  const child = spawn("go", ["test", "-json", "-count=1", ...packages], { cwd, signal, env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn("go", ["test", "-trimpath", "-json", "-count=1", ...packages], { cwd, signal, env, stdio: ["ignore", "pipe", "pipe"] });
   let diagnostics = "", failures = "";
   child.stderr.setEncoding("utf8").on("data", text => { diagnostics = (diagnostics + text).slice(-8192); });
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
@@ -1184,7 +1184,7 @@ export async function runProduction(ctx) {
     ctx.log(`${label} starting (${model}, ${settings.reasoningEffort})${routing.routeReason ? `: ${routing.routeReason}` : ""}`);
     // WorkflowAgentOptions has no environment field; give every shell user
     // the same assignment, including selectors, reviewers and repair agents.
-    if (cache) prompt += `\nFor every shell command using Go, export GOCACHE='${cache.replaceAll("'", "'\\''")}' after cd in that command. This dedicated build cache is the only shared write exception. Never run go env -w or clean the cache.`;
+    if (cache) prompt += `\nFor every shell command using Go, export GOCACHE='${cache.replaceAll("'", "'\\''")}' after cd in that command. Use go test -trimpath, go run -trimpath and go build -trimpath so identical builds share cache entries across worktrees. This dedicated build cache is the only shared write exception. Never run go env -w or clean the cache.`;
     const answer = await ctx.agent(prompt, { label, schema, model, agent: stageAgent(phase),
       reasoningEffort: settings.reasoningEffort, contextTier: settings.contextTier });
     if (ctx.args.mode === "produce" && await git(root, ["status", "--porcelain"], ctx.signal)) {
@@ -1208,7 +1208,9 @@ export async function runProduction(ctx) {
   // separately from tests, CI and agents so their cost is measurable.
   const timed = async (cwd, executable, args, signal, unitIndex = state.currentUnit?.index ?? null) => {
     const tool = executable === "go" && args[0] === "run" ? args[1] : null;
-    const run = () => command(cwd, executable, args, signal, executable === "go" ? { GOCACHE: cache } : {});
+    const run = () => executable === "go"
+      ? command(cwd, executable, [args[0], "-trimpath", ...args.slice(1)], signal, { GOCACHE: cache })
+      : command(cwd, executable, args, signal);
     if (!["./cmd/cardqueue", "./cmd/cardauthor"].includes(tool)) return run();
     const operation = tool === "./cmd/cardqueue" ? args[args.indexOf("-operation") + 1] : "packet";
     const stage = { label: `coordination/${tool.slice(6)}/${operation}/${state.stages.length}`, taskType: "coordination",
