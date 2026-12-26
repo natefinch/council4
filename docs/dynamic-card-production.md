@@ -111,10 +111,15 @@ After an abnormal process kill, inspect the lock's `owner.json` and the native
 run state before manually clearing a stale lock. The workflow never steals it.
 
 Production uses the coordinator's `.cardwork/go-build` for Go builds. The
-coordinator sets `GOCACHE` on its subprocesses and instructs each agent to
-export it in its shell commands. It never prunes the user's default cache.
-Before each unit it removes only Go action and data entries unused for 90
-minutes. Go refreshes last-use times at most hourly. If the cache, shared
+coordinator sets `GOCACHE` and passes `-trimpath` to Go runs and tests, and
+instructs agents to do the same. Identical worktrees can reuse compiled
+packages and the linked `cardqueue` executable. Registry changes still
+invalidate the build: even routine queue operations check actual registrations.
+
+Before each unit production removes only Go action and data entries unused
+for 90 minutes. This includes Go 1.26's single-executable data directories:
+Go refreshes the directory's timestamp, not the binary's, at most hourly.
+Production never prunes the user's default cache. If the cache, shared
 ledger or Go temporary filesystem has less than 12 GiB available, the workflow
 saves `lowSpace` in its run state and pauses before starting the unit. Early
 drafts are skipped under the same pressure. Free space and resume the same

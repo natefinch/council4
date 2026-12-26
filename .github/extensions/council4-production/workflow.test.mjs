@@ -318,6 +318,37 @@ test("Production trims only stale Go entries in its own cache, without following
   assert.equal(await pruneCache(cache, now), 0);
 });
 
+test("Go run cache entries age by directory and pruning never descends into unexpected contents", async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "c4-executables-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const cache = await productionCache(root);
+  const now = Date.now(), stale = new Date(now - 91 * 60_000);
+  const entry = async (digit, suffix = "d") => {
+    const dir = path.join(cache, "ab", `ab${digit.repeat(62)}-${suffix}`);
+    await mkdir(dir, { recursive: true });
+    return dir;
+  };
+  const old = await entry("1"), used = await entry("2"), extra = await entry("3");
+  const action = await entry("4", "a"), linked = await entry("5"), nested = await entry("6");
+  const name = process.platform === "win32" ? "cardqueue.exe" : "cardqueue";
+  for (const dir of [old, used, extra, action]) {
+    await writeFile(path.join(dir, name), "binary", { mode: 0o755 });
+  }
+  await utimes(path.join(used, name), stale, stale);
+  await writeFile(path.join(extra, "note"), "unrelated");
+  await symlink(used, path.join(linked, "link"), "junction");
+  await mkdir(path.join(nested, "subdir"));
+  for (const dir of [old, extra, action, linked, nested]) await utimes(dir, stale, stale);
+  assert.equal(await pruneCache(cache, now), 6);
+  await assert.rejects(readFile(path.join(old, name)), { code: "ENOENT" });
+  await mkdir(old); // The empty wrapper must not remain as an invalid cache hit.
+  for (const dir of [used, extra, action, path.join(linked, "link")]) {
+    assert.equal(await readFile(path.join(dir, name), "utf8"), "binary");
+  }
+  assert.equal(await readFile(path.join(extra, "note"), "utf8"), "unrelated");
+  await assert.rejects(mkdir(path.join(nested, "subdir")), { code: "EEXIST" });
+});
+
 test("Disk pressure checkpoints before a pause, rechecks on resume and never consumes a unit", async () => {
   const state = { units: [{ index: 0, status: "landed" }] }, saved = [], pauses = [];
   const low = { dir: "/cache", free: 1, reserve: 12 };
