@@ -184,6 +184,10 @@ type TurnState struct {
 	// "first upkeep" trigger. It resets to zero at the start of each turn.
 	UpkeepStepsThisTurn int
 
+	// UpkeepsBegun counts actual upkeep steps per player across the game,
+	// including additional upkeeps in the same turn.
+	UpkeepsBegun [NumPlayers]uint64
+
 	// CombatPhasesThisTurn counts how many combat phases have begun this turn,
 	// incremented as each combat phase starts (the normal phase and every extra
 	// one queued via ExtraPhases). It backs the "if it's the first combat phase

@@ -136,15 +136,8 @@ type Condition struct {
 	SourceSaddled        bool
 	SourceTributeNotPaid bool
 	// SourceCameUnderControlSinceLastUpkeep gates the Echo triggered ability
-	// (CR 702.29): it holds when the condition source permanent came under the
-	// condition controller's control since the beginning of that player's most
-	// recent upkeep. It is evaluated from the source's EchoResolvedController: the
-	// obligation is pending when that recorded controller is unset or differs from
-	// the current condition controller, so the first upkeep after the permanent
-	// entered or a new controller gained it triggers echo, and later upkeeps of
-	// the same controller do not. The known control-history gaps of that scalar
-	// model (temporary steal-and-return, countered trigger) are documented in
-	// echoObligationPending and tracked in #3014.
+	// (CR 702.30a) using this object's control history and the triggering
+	// upkeep. Resolving or countering an ability does not change that history.
 	SourceCameUnderControlSinceLastUpkeep bool
 	ControllerHasMaxSpeed                 bool
 	TargetEnteredThisTurn                 opt.V[int]

@@ -136,12 +136,12 @@ func cleanupDepartedStackObjects(g *game.Game, playerID game.PlayerID) {
 // settleControlChanges applies the immediate consequences of control changes
 // wherever control may have changed: a departed player's objects are settled
 // (CR 800.4a), a combatant whose controller changed is removed from combat
-// (CR 506.4) and a permanent whose controller changed becomes summoning sick
-// (CR 302.6). Only the first two report a change.
+// (CR 506.4) and control history is updated for summoning sickness and Echo
+// (CR 302.6, 702.30a). Only the first two report a change.
 func settleControlChanges(g *game.Game) bool {
 	changed := settleDepartedControl(g)
 	changed = removeCombatantsWithChangedControl(g) || changed
-	observeControlForSummoningSickness(g)
+	observeBattlefieldControl(g)
 	return changed
 }
 

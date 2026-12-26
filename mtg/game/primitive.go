@@ -230,12 +230,6 @@ const (
 	// life total with the resolving source permanent's power or toughness.
 	PrimitiveExchangeLifeTotalWithSourceCharacteristic
 
-	// PrimitiveRecordEchoObligation records the resolving source permanent's
-	// current controller as the player for whom its Echo obligation (CR 702.29)
-	// has been resolved, so later upkeeps of that same controller do not
-	// re-trigger the echo.
-	PrimitiveRecordEchoObligation
-
 	// PrimitiveGainCityBlessing is the spell form of ascend (CR 702.131a). As the
 	// spell resolves, before its other instructions, its controller gets the
 	// city's blessing if they control ten or more permanents and don't already
@@ -1363,16 +1357,6 @@ type Connive struct {
 // cleanup. The effect is idempotent; saddling an already-saddled Mount leaves it
 // unchanged.
 type BecomeSaddled struct {
-	Object ObjectReference
-}
-
-// RecordEchoObligation records the resolving source permanent's current
-// controller as the player for whom its Echo obligation (CR 702.29) has been
-// resolved. The echo triggered ability runs it each time it resolves so a later
-// upkeep of the same controller does not re-trigger the pay-or-sacrifice, while
-// a new controller (whose identity no longer matches the recorded one) still
-// triggers echo at their next upkeep.
-type RecordEchoObligation struct {
 	Object ObjectReference
 }
 

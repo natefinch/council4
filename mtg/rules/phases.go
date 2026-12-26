@@ -231,7 +231,7 @@ func (e *Engine) beginningPhase(g *game.Game, agents [game.NumPlayers]PlayerAgen
 	// count as continuously controlled since its start (CR 302.6, 611.2b).
 	// Only the turn's own beginning phase starts that continuous control; an
 	// additional beginning phase leaves summoning sickness unchanged.
-	observeControlForSummoningSickness(g)
+	observeBattlefieldControl(g)
 	exerted := consumeExertions(g, g.Turn.ActivePlayer)
 	for _, permanent := range g.Battlefield {
 		if !activeBattlefieldPermanent(permanent) ||
@@ -478,12 +478,21 @@ func (e *Engine) runCleanupStep(g *game.Game, agents [game.NumPlayers]PlayerAgen
 func emitBeginningOfStepEvent(g *game.Game, step game.Step) {
 	// Triggered abilities with "At the beginning of [step]" look for this
 	// turn-based event (CR 603.6c).
-	emitEvent(g, game.Event{
+	event := game.Event{
 		Kind:       game.EventBeginningOfStep,
 		Controller: g.Turn.ActivePlayer,
 		Player:     g.Turn.ActivePlayer,
 		Step:       step,
-	})
+	}
+	if step == game.StepUpkeep {
+		// Control changes up to this point, including during untap, belong
+		// to the interval that just ended. Effects during upkeep belong to
+		// the new interval, even for a second upkeep on the same turn.
+		observeBattlefieldControl(g)
+		event.PreviousUpkeeps = g.Turn.UpkeepsBegun[event.Player]
+		g.Turn.UpkeepsBegun[event.Player]++
+	}
+	emitEvent(g, event)
 }
 
 func (e *Engine) discardToMaximumHandSizeWithChoices(g *game.Game, playerID game.PlayerID, agents [game.NumPlayers]PlayerAgent, log *TurnLog) {
