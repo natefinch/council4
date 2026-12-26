@@ -217,6 +217,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ThunderousWrath)
 	entries = append(entries, Vanishment, EntreatTheAngels, Zephyrim, ReforgeTheSoul, RedressFate)
 	entries = append(entries, ArmsOfHadar, NightDay)
+	entries = append(entries, ClaimFame, FarmMarket, HeavenEarth, StruggleSurvive)
 	entries = append(entries, WitchsVengeance, DefensiveManeuvers)
 	entries = append(entries, TheftOfDreams, Borrowing100000Arrows)
 	entries = append(entries, TakeInventory, FranticInventory)
