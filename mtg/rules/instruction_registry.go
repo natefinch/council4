@@ -125,7 +125,6 @@ func newPrimitiveRegistry() *primitiveRegistry {
 	registerPrimitiveHandler(reg, handleMassReanimationExchange)
 	registerPrimitiveHandler(reg, handleMovePermanent)
 	registerPrimitiveHandler(reg, handleSacrifice)
-	registerPrimitiveHandler(reg, handleRecordEchoObligation)
 	registerPrimitiveHandler(reg, handleSacrificePermanents)
 	registerPrimitiveHandler(reg, handleKeepOnePerType)
 	registerPrimitiveHandler(reg, handleKeepPermanents)

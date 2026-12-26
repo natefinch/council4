@@ -227,6 +227,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 	retained := retainedEntryCounters(g, card, fromZone, face, options.SourceFaceDown)
 	addRetainedCounters(permanent, retained)
 	g.Battlefield = append(g.Battlefield, permanent)
+	observeBattlefieldControl(g)
 	if lore := permanent.Counters.Get(counter.Lore) - retained.Get(counter.Lore); lore > 0 {
 		emitCounterAddedEvent(g, permanent, effectiveController(g, permanent), counter.Lore, retained.Get(counter.Lore), lore)
 	}
@@ -365,6 +366,7 @@ func commitSimultaneousCardPermanentEntries(g *game.Game, entries []preparedCard
 		addRetainedCounters(entries[i].permanent, entries[i].retained)
 		g.Battlefield = append(g.Battlefield, entries[i].permanent)
 	}
+	observeBattlefieldControl(g)
 	events := make([]game.Event, len(entries))
 	for i := range entries {
 		events[i] = simultaneousCardPermanentEntryEvent(&entries[i])
@@ -488,6 +490,7 @@ func createCardPermanentFaceDownWithChoices(e *Engine, g *game.Game, card *game.
 	}
 	addRetainedCounters(permanent, retainedEntryCounters(g, card, fromZone, face, fromZone == zone.Stack))
 	g.Battlefield = append(g.Battlefield, permanent)
+	observeBattlefieldControl(g)
 	event := game.Event{
 		SourceID:               card.ID,
 		Controller:             controller,

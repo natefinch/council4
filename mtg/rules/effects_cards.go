@@ -761,6 +761,9 @@ func commitTokenEntries(g *game.Game, entries []preparedTokenEntry, simultaneous
 			emitEvent(g, event)
 		}
 	}
+	if len(created) > 0 {
+		observeBattlefieldControl(g)
+	}
 	return created
 }
 

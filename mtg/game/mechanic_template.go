@@ -770,14 +770,12 @@ func CumulativeUpkeepTriggeredAbility(manaCost cost.Mana) TriggeredAbility {
 	}
 }
 
-// EchoTriggeredAbility builds the complete Echo triggered ability (CR 702.29)
+// EchoTriggeredAbility builds the complete Echo triggered ability (CR 702.30a)
 // for a fixed mana echo cost. It triggers at the beginning of the controller's
 // upkeep, but its intervening "if" fires only when the permanent came under that
-// player's control since the beginning of their most recent upkeep. When it
-// resolves it first records the echo obligation as resolved for the current
-// controller (so later upkeeps of the same controller do not re-trigger), then
-// the controller may pay the echo cost; if they do not, the permanent is
-// sacrificed.
+// player's control since the beginning of their most recent upkeep. On
+// resolution the controller may pay the echo cost; if they do not, they
+// sacrifice the permanent.
 func EchoTriggeredAbility(manaCost cost.Mana) TriggeredAbility {
 	keywordCost := slices.Clone(manaCost)
 	paymentCost := slices.Clone(manaCost)
@@ -798,9 +796,6 @@ func EchoTriggeredAbility(manaCost cost.Mana) TriggeredAbility {
 			EchoKeyword{Cost: keywordCost},
 		},
 		Content: Mode{Sequence: []Instruction{
-			{
-				Primitive: RecordEchoObligation{Object: SourcePermanentReference()},
-			},
 			{
 				Primitive: Pay{Payment: ResolutionPayment{
 					ManaCost: opt.Val(paymentCost),

@@ -2599,10 +2599,6 @@ func (p BecomeSaddled) validatePrimitive(targets []TargetSpec, checkTargets bool
 	return validateObjectReference(p.Object, targets, checkTargets)
 }
 
-func (p RecordEchoObligation) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
-	return validateObjectReference(p.Object, targets, checkTargets)
-}
-
 func (p Pay) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
 	return validateResolutionPayment(p.Payment, targets, checkTargets)
 }
