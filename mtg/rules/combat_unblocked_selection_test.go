@@ -233,7 +233,7 @@ func TestUnblockedCreatureTargetRecheckedOnResolution(t *testing.T) {
 	blocked := unblockedTestCreature(g, game.Player1)
 	blocker := unblockedTestCreature(g, game.Player2)
 	spell := addCardToHand(g, game.Player2, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Unblocked Shock",
+		Name: "Unblocked Shock", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{

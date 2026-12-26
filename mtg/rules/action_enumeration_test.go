@@ -44,7 +44,6 @@ func TestLegalActionEnumerationCharacterization(t *testing.T) {
 			},
 			want: []string{
 				"play-land Forest face=0",
-				"cast No Cost Spell from Hand face=0 x=0 modes=[] kicked=false targets=[]",
 				"cast Zero Cost Spell from Hand face=0 x=0 modes=[] kicked=false targets=[]",
 				"cast Test Charm from Hand face=0 x=0 modes=[0] kicked=false targets=[]",
 				"cast Test Charm from Hand face=0 x=0 modes=[1] kicked=false targets=[permanent Silvercoat Lion]",
@@ -316,7 +315,7 @@ func xSpell() *game.CardDef {
 }
 
 func characterizationKickerSpell() *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: "Characterization Kicker",
+	return &game.CardDef{CardFace: game.CardFace{Name: "Characterization Kicker", ManaCost: zeroManaCost(),
 		Types:        []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.AbilityContent{}),
 		StaticAbilities: []game.StaticAbility{{
@@ -346,7 +345,7 @@ func sacrificeArtifactSpell() *game.CardDef {
 }
 
 func additionalCostSpell(name string, additionalCost cost.Additional) *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: name,
+	return &game.CardDef{CardFace: game.CardFace{Name: name, ManaCost: zeroManaCost(),
 		Types:           []types.Card{types.Sorcery},
 		AdditionalCosts: []cost.Additional{additionalCost},
 		SpellAbility:    opt.Val(game.AbilityContent{})},

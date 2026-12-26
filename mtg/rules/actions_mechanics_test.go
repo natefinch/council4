@@ -190,7 +190,7 @@ func TestKickerSpellPaysKickerAndAppliesKickerEffects(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 	kickerCost := cost.Mana{cost.G}
-	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Kicker Spell",
+	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Kicker Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{
 			Sequence: []game.Instruction{{Primitive: game.GainLife{Amount: game.Fixed(1), Player: game.ControllerReference()}}},
@@ -231,7 +231,7 @@ func TestKickedPermanentPreservesKickerOnEnterEvent(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Kicked Creature",
+		Name: "Kicked Creature", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Creature},
 		StaticAbilities: []game.StaticAbility{{
 			KeywordAbilities: []game.KeywordAbility{game.KickerKeyword{Cost: cost.Mana{cost.G}}},

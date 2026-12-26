@@ -50,6 +50,7 @@ func TestCompiledOptionalLifePaymentDrawCompatibility(t *testing.T) {
 func TestCompiledAnotherUnionRecipientExcludesDealer(t *testing.T) {
 	def := legacyCard(t, carddata.ScryfallCard{Name: "Another Recipient", Layout: "normal",
 		TypeLine: "Instant", OracleText: "Target creature you control deals damage equal to its power to another target creature, planeswalker, or battle."})
+	def.ManaCost = zeroManaCost()
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	card := addCardToHand(g, game.Player1, def)
 	dealer := addCombatPermanent(g, game.Player1, vanillaCreature("Dealer", 3, 5))

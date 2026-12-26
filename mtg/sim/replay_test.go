@@ -254,7 +254,7 @@ func TestReplayWithDefaultAgentsAndTutorChoice(t *testing.T) {
 // engine's fallback handling of a MinChoices==0 search choice.
 func tutorConfigs() [game.NumPlayers]game.PlayerConfig {
 	tutor := &game.CardDef{CardFace: game.CardFace{
-		Name:  "Free Tutor",
+		Name: "Free Tutor", ManaCost: opt.Val(cost.Mana{}),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{Sequence: []game.Instruction{{
 			Primitive: game.Search{

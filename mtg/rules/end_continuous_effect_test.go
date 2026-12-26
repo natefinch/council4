@@ -61,7 +61,7 @@ func TestPaidContinuousEffectEnd(t *testing.T) {
 		g.Turn.ActivePlayer, g.Turn.PriorityPlayer = game.Player2, game.Player2
 		g.Turn.Phase, g.Turn.Step = game.PhaseBeginning, game.StepUpkeep
 		spell := addCardToHand(g, game.Player2, &game.CardDef{CardFace: game.CardFace{
-			Name: "Enchantment-only response", Types: []types.Card{types.Instant},
+			Name: "Enchantment-only response", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant},
 			StaticAbilities: []game.StaticAbility{game.SplitSecondStaticBody},
 			SpellAbility: opt.Val(game.Mode{
 				Targets:  []game.TargetSpec{{MinTargets: 1, MaxTargets: 1, Constraint: "enchantment"}},

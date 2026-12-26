@@ -197,7 +197,7 @@ func TestInfectPlayerNonpermanentSpellUsesExactStackSource(t *testing.T) {
 	g.Turn.Phase = game.PhasePrecombatMain
 	g.Turn.Step = game.StepNone
 	cardID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name: "Infect damage spell", Types: []types.Card{types.Instant},
+		Name: "Infect damage spell", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant},
 		StaticAbilities: []game.StaticAbility{{KeywordAbilities: game.SimpleKeywords(game.Infect, game.Lifelink)}},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{MinTargets: 1, MaxTargets: 1, Allow: game.TargetAllowPlayer}},

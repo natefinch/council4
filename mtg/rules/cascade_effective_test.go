@@ -653,6 +653,7 @@ func TestTheFirstSliverGrantsCascadeToChangelingSpells(t *testing.T) {
 	kindredChangeling.Subtypes = []types.Sub{types.Shapeshifter}
 	kindredChangeling.StaticAbilities = append(kindredChangeling.StaticAbilities, game.ChangelingStaticBody)
 	plainShapeshifter := vanillaCreature("Plain Shapeshifter", 2, 2)
+	plainShapeshifter.ManaCost = zeroManaCost()
 	plainShapeshifter.Subtypes = []types.Sub{types.Shapeshifter}
 	for _, tc := range []struct {
 		def  *game.CardDef

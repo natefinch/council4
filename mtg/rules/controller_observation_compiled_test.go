@@ -286,6 +286,7 @@ func TestCompiledControllerObservationSkippedStateDoesNotBorrowReceipt(t *testin
 		Name: "Conditional Observer", Layout: "normal", TypeLine: "Sorcery",
 		OracleText: "If you control an artifact, you may look at the top card of target opponent's library. You gain 1 life. If you do, you may put that card on the bottom of that player's library.",
 	})
+	def.ManaCost = zeroManaCost()
 	for _, artifact := range []bool{false, true} {
 		t.Run(fmt.Sprintf("artifact=%v", artifact), func(t *testing.T) {
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})

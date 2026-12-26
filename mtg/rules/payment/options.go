@@ -95,7 +95,7 @@ func spellCostOptionsForZoneAndKicker(s State, playerID game.PlayerID, card *gam
 		})
 		hasFlashbackAlternative = true
 	}
-	if card.HasKeyword(game.JumpStart) && !hasFlashbackAlternative {
+	if card.ManaCost.Exists && card.HasKeyword(game.JumpStart) && !hasFlashbackAlternative {
 		alternatives = append(slices.Clone(alternatives), jumpStartAlternativeCost(card))
 		hasFlashbackAlternative = true
 	}
@@ -515,6 +515,11 @@ func spellCostOptionsForRequestWithoutModes(s State, req SpellRequest) []spellCo
 		}
 		options := spellCostOptionsForZoneAndKicker(s, req.PlayerID, req.Card, req.SourceZone, req.KickerPaid, req.KickerCount, req.Bargained, req.CastPermissions, granted...)
 		options = appendStaticAlternativeOptions(s, req, options)
+		// CR 118.6a: the normal branch authorizes granted alternatives, but
+		// neither kicker nor any later increase can make an absent cost payable.
+		if len(options) > 0 && options[0].index == 0 && !req.Card.ManaCost.Exists {
+			options = options[1:]
+		}
 		return slices.DeleteFunc(options, func(option spellCostOption) bool {
 			return !req.Sneak.allows(option.sneak)
 		})
@@ -772,8 +777,9 @@ func isFlashbackAlternative(alternative cost.Alternative) bool {
 // cast carries the Flashback permission and is exiled on resolution, and adds
 // the discard-a-card additional cost that distinguishes Jump-start.
 func jumpStartAlternativeCost(card *game.CardDef) cost.Alternative {
-	alternative := cost.Alternative{
+	return cost.Alternative{
 		Label:    flashbackAlternativeLabel,
+		ManaCost: opt.Val(slices.Clone(card.ManaCost.Val)),
 		Mechanic: cost.AlternativeMechanicFlashback,
 		AdditionalCosts: []cost.Additional{{
 			Kind:   cost.AdditionalDiscard,
@@ -781,10 +787,6 @@ func jumpStartAlternativeCost(card *game.CardDef) cost.Alternative {
 			Text:   "Discard a card",
 		}},
 	}
-	if card.ManaCost.Exists {
-		alternative.ManaCost = opt.Val(slices.Clone(card.ManaCost.Val))
-	}
-	return alternative
 }
 
 func isEscapeAlternative(alternative cost.Alternative) bool {

@@ -108,7 +108,7 @@ func selfDiesAdventureDefinition() *game.CardDef {
 	})
 	def.Layout = game.LayoutAdventure
 	def.Alternate = opt.Val(game.CardFace{
-		Name:         "Returning Adventure",
+		Name: "Returning Adventure", ManaCost: zeroManaCost(),
 		Types:        []types.Card{types.Sorcery},
 		Subtypes:     []types.Sub{types.Adventure},
 		SpellAbility: opt.Val(game.Mode{Sequence: []game.Instruction{{Primitive: game.Draw{Amount: game.Fixed(1), Player: game.ControllerReference()}}}}.Ability()),

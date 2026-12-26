@@ -836,7 +836,7 @@ func addMulticoloredSourcePermanent(g *game.Game, controller game.PlayerID, colo
 }
 
 func targetCreatureInstant() *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: "Target Creature Instant",
+	return &game.CardDef{CardFace: game.CardFace{Name: "Target Creature Instant", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{MinTargets: 1, MaxTargets: 1, Constraint: "creature"}},

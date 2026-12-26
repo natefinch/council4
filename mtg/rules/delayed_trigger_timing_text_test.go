@@ -412,7 +412,7 @@ func TestFixedDelayedTriggerRecordedTextFromTriggeredAbility(t *testing.T) {
 	g, engine := grantedHasteGame()
 	addCombatPermanent(g, game.Player1, registryCard(t, "Moira and Teshar"))
 	bear := addCardToGraveyard(g, game.Player1, copyTestBear("Historic Return"))
-	trinket := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Free Trinket", Types: []types.Card{types.Artifact}}})
+	trinket := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Free Trinket", ManaCost: zeroManaCost(), Types: []types.Card{types.Artifact}}})
 	setMainPhasePriority(g, game.Player1)
 	if !engine.applyAction(g, game.Player1, action.CastSpell(trinket, nil, 0, nil)) {
 		t.Fatal("could not cast the historic spell")
@@ -538,7 +538,7 @@ func TestFixedDelayedTriggerRecordedTextPublicAfterSourceTurnedFaceDown(t *testi
 	g, engine := grantedHasteGame()
 	moira := addCombatPermanent(g, game.Player1, registryCard(t, "Moira and Teshar"))
 	bear := addCardToGraveyard(g, game.Player1, copyTestBear("Historic Return"))
-	trinket := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Free Trinket", Types: []types.Card{types.Artifact}}})
+	trinket := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{Name: "Free Trinket", ManaCost: zeroManaCost(), Types: []types.Card{types.Artifact}}})
 	setMainPhasePriority(g, game.Player1)
 	if !engine.applyAction(g, game.Player1, action.CastSpell(trinket, nil, 0, nil)) {
 		t.Fatal("could not cast the historic spell")

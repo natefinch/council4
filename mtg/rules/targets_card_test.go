@@ -33,7 +33,7 @@ func TestCardTargetedSpellTypeUnionMatchesEitherMember(t *testing.T) {
 		Types: []types.Card{types.Land},
 	}})
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Recovery Spell",
+		Name: "Recovery Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{
@@ -74,7 +74,7 @@ func TestCardTargetedSpellCreatesActionsForMatchingGraveyardCards(t *testing.T) 
 	}})
 	battlefieldCreature := addCreaturePermanent(g, game.Player1)
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Regrow Spell",
+		Name: "Regrow Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{
@@ -131,7 +131,7 @@ func TestCardTargetedSpellManaValueFilterExcludesOverCostGraveyardCard(t *testin
 		ManaCost: opt.Val(cost.Mana{cost.O(3)}),
 	}})
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Mass Reclamation",
+		Name: "Mass Reclamation", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{
@@ -178,7 +178,7 @@ func TestCardTargetedSpellMatchesCardsWithCyclingInGraveyard(t *testing.T) {
 		Name: "Plain Card",
 	}})
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Excavation",
+		Name: "Excavation", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{
 			Targets: []game.TargetSpec{{

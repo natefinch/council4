@@ -129,7 +129,7 @@ func TestLegalCastActionsIncludesLibraryTopSpell(t *testing.T) {
 	engine := NewEngine(nil)
 	castSpellsFromLibraryTopPermanent(g, game.Player1, nil)
 	spellID := addCardToLibrary(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name: "Free Instant", Types: []types.Card{types.Instant}}})
+		Name: "Free Instant", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant}}})
 	g.Turn.Phase = game.PhasePrecombatMain
 	g.Turn.Step = game.StepNone
 	g.Turn.ActivePlayer = game.Player1

@@ -176,7 +176,7 @@ func TestNextSpellCopyScenarios(t *testing.T) {
 		}
 
 		creatureID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-			Name: "Nonmatching creature", Types: []types.Card{types.Creature},
+			Name: "Nonmatching creature", ManaCost: zeroManaCost(), Types: []types.Card{types.Creature},
 			Power: opt.Val(game.PT{Value: 1}), Toughness: opt.Val(game.PT{Value: 1}),
 		}})
 		setMainPhasePriority(g, game.Player1)
@@ -202,7 +202,7 @@ func resolveNextSpellCopyProbe(t *testing.T, g *game.Game, engine *Engine, newTa
 	t.Helper()
 	spellText := "Target player loses 2 life."
 	spell := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name: "Next spell copy probe", Types: []types.Card{types.Instant}, OracleText: spellText,
+		Name: "Next spell copy probe", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant}, OracleText: spellText,
 		SpellAbility: opt.Val(game.Mode{
 			Text: spellText,
 			Targets: []game.TargetSpec{{

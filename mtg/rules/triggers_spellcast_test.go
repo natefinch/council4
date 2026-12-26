@@ -722,7 +722,7 @@ func TestKickedSpellCastEventRecordsKickerPaid(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Kicked Spell",
+		Name: "Kicked Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		StaticAbilities: []game.StaticAbility{{
 			KeywordAbilities: []game.KeywordAbility{game.KickerKeyword{Cost: greenCost().Val}},
