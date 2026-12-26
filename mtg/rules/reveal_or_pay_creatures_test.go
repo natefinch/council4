@@ -127,6 +127,45 @@ func TestWrensRunVanquisherRevealsElfAndHasDeathtouch(t *testing.T) {
 	}
 }
 
+// Source review: pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// Goldmeadow Stalwart Oracle ID 1aff8653-12c5-4549-915f-ac2fd6dfd43b,
+// printing 6a7a9110-6aea-460b-91fa-5f8a507160e7: {W}, Creature — Kithkin
+// Soldier, 2/2, "As an additional cost to cast this spell, reveal a Kithkin
+// card from your hand or pay {3}." Its Scryfall rulings URI
+// https://api.scryfall.com/cards/6a7a9110-6aea-460b-91fa-5f8a507160e7/rulings
+// returned an empty list (retrieved 2026-12-26). Official WotC Comprehensive
+// Rules TXT effective 2026-11-06,
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt:
+// 108.2, 118.8/8a/8d, 205.3a/b/f/m, 402.3, 601.2b/f-h and 701.20a-b require
+// the actual Kithkin subtype to qualify; the chosen reveal is shown as a cost,
+// stays in hand, and the {3} payment branch adds to (not part of) {W}.
+func TestGoldmeadowStalwartRevealsKithkin(t *testing.T) {
+	castRevealOrPayCreature(t, nil, "1aff8653-12c5-4549-915f-ac2fd6dfd43b",
+		"Goldmeadow Stalwart", types.Kithkin, "Reveal a Kithkin card from your hand",
+		mana.W, 0, 3, true)
+}
+
+// Source review: pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// Daring Buccaneer Oracle ID 1e6f2997-a84b-4302-9d8b-ca4928961d24,
+// printing 1d413b88-8f5d-415f-bd07-169f6c175e6b: {R}, Creature — Human Pirate,
+// 2/2, "As an additional cost to cast this spell, reveal a Pirate card from
+// your hand or pay {2}." Its Scryfall rulings URI
+// https://api.scryfall.com/cards/1d413b88-8f5d-415f-bd07-169f6c175e6b/rulings
+// returned one WotC ruling dated 2018-01-19 (retrieved 2026-12-26): a
+// "[subtype] card" must have that subtype; depiction or flavor alone does not
+// make a card a Pirate. Official WotC Comprehensive Rules TXT effective
+// 2026-11-06,
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt:
+// 108.2, 118.8/8a/8d, 205.3a/b/f/m, 402.3, 601.2b/f-h and 701.20a-b require
+// choosing and paying one additional-cost branch, add {2} to {R}, and do not
+// change the spell's mana cost.
+func TestDaringBuccaneerPaysTwo(t *testing.T) {
+	castRevealOrPayCreature(t, nil, "1e6f2997-a84b-4302-9d8b-ca4928961d24",
+		"Daring Buccaneer", types.Pirate, "Pay {2}", mana.R, 0, 2, false)
+}
+
 type revealOrPayCostAgent struct {
 	simPassPolicy
 	costLabel string
