@@ -2810,6 +2810,13 @@
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
    ]
+  },
+  {
+   "issue": 4416,
+   "reason": "Expected the older of two World permanents to leave when The Abyss enters; actual play leaves the older permanent on the battlefield after the cast resolves and state-based actions run.",
+   "oracle_ids": [
+    "a02a7816-c967-4503-bb08-f8db44915250"
+   ]
   }
  ]
 }
