@@ -233,7 +233,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, FlareOfMalice, SoulShatter)
 	entries = append(entries, DonatellosTechnique, FootNinjas, SplintersTechnique, RaphaelTheNightwatcher, JennikasTechnique, KaraisTechnique)
 	entries = append(entries, Festival, TradeCaravan, DwarvenArmory, StoneCatapult)
-	entries = append(entries, AngelicFavor, TearsOfRage, WakeTheDead)
+	entries = append(entries, AngelicFavor, TearsOfRage, Teleport, WakeTheDead)
 	entries = append(entries, SunsetRevelry, TimelyReinforcements, SurvivalCache, PulseOfTheFields)
 	entries = append(entries, FistOfSuns, JodahArchmageEternal, LeylineOfMutation)
 	entries = append(entries, KeeperOfTheLight)
