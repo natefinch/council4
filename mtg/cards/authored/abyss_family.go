@@ -23,9 +23,10 @@ var MagusOfTheAbyss = cardset.Entry{
 }
 
 var TheAbyss = cardset.Entry{
-	OracleID: theAbyssOracleID,
-	Name:     "The Abyss",
-	New:      newTheAbyss,
+	OracleID:     theAbyssOracleID,
+	Name:         "The Abyss",
+	New:          newTheAbyss,
+	Verification: "mtg/rules/abyss_family_test.go: TestTheAbyssUpkeepPlayerChoosesAndDestroysTarget/The_Abyss",
 }
 
 func newMagusOfTheAbyss() *game.CardDef {

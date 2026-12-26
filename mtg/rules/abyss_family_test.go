@@ -46,7 +46,7 @@ func TestMagusOfTheAbyssUpkeepPlayerChoosesAndDestroysTarget(t *testing.T) {
 // Scryfall rulings URI
 // https://api.scryfall.com/cards/f11db51c-bbbc-4890-960e-d8a3eacca1e5/rulings
 // returned two WotC rulings (2008-10-01 and 2004-10-04) when checked
-// 2026-12-25: World permanents obey the world rule; The Abyss's controller
+// 2026-12-26: World permanents obey the world rule; The Abyss's controller
 // controls its ability, but the current upkeep player chooses what is destroyed.
 // Read the official Comprehensive Rules effective 2026-11-06, linked at
 // https://magic.wizards.com/en/rules and retrieved from
@@ -54,10 +54,19 @@ func TestMagusOfTheAbyssUpkeepPlayerChoosesAndDestroysTarget(t *testing.T) {
 // (SHA-256 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829):
 // 113.8 and 603.3a keep control with the source's controller; 115.1d, 601.2c,
 // and 603.3d put target choice on the stack; 603.2b triggers at upkeep; 608.2b
-// rechecks the target; 205.2a identifies enchantment, 205.4a-b identify the
-// World supertype, and 704.5k governs the older World permanent leaving.
+// rechecks the target; 205.2a identifies enchantment and 205.4a-b define the
+// World supertype; 704.5k keeps the World permanent that gained the supertype
+// most recently, or puts all World permanents into their owners' graveyards
+// when that gain is tied. The rulings and this rules text support both the
+// card-specific World-rule scenario and its upkeep ability scenario below.
 // Destruction and its no-regeneration rider are covered by 701.8a-c, 614.8,
 // and 701.19a/c as in the Magus scenario.
+func TestTheAbyssUpkeepPlayerChoosesAndDestroysTarget(t *testing.T) {
+	t.Run("The Abyss", func(t *testing.T) {
+		exerciseAbyssUpkeepScenario(t, authored.TheAbyss.OracleID)
+	})
+}
+
 func TestTheAbyssWorldRuleRemovesOlderWorld(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
