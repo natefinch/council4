@@ -95,14 +95,18 @@ func TestAlternativeRequestIncludesCompleteKickerCost(t *testing.T) {
 			}},
 		}},
 	}}
-	options := spellCostOptionsForRequest(manaAlternativeState{}, SpellRequest{
+	request := SpellRequest{
 		PlayerID:    game.Player1,
 		SourceZone:  zone.Hand,
 		Card:        card,
 		KickerPaid:  true,
 		KickerCount: 1,
-		Alternative: opt.Val(cost.Alternative{ManaCost: opt.Val(cost.Mana{})}),
-	})
+	}
+	if options := spellCostOptionsForRequest(manaAlternativeState{}, request); len(options) != 0 {
+		t.Fatalf("kicker alone made an absent base cost payable: %+v", options)
+	}
+	request.Alternative = opt.Val(cost.Alternative{ManaCost: opt.Val(cost.Mana{})})
+	options := spellCostOptionsForRequest(manaAlternativeState{}, request)
 	if len(options) != 1 ||
 		options[0].manaCost == nil ||
 		len(*options[0].manaCost) != 1 ||

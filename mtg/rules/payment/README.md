@@ -37,6 +37,9 @@ including in a game clone, and rejects stale witnesses before mutating anything.
 It does not substitute another payment.
 
 The completion search plans additional-cost selections and mana together.
+An absent spell mana cost is not `{0}` (CR 118.6a). The planner derives
+authorized alternatives before dropping the unpayable normal branch. Neither
+additional costs nor increases supply a missing base cost.
 It backtracks over finite resource assignments, with search-local memoization
 of failed mana resource states, not game clones or speculative activations.
 Shared resource matching rejects impossible fixed-count payments before subset

@@ -301,7 +301,7 @@ func TestCastSpellTapPermanentsCostRetriesAroundManaSource(t *testing.T) {
 func TestCastSpellCanTapThenSacrificeTheSamePermanent(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
-	spell := &game.CardDef{CardFace: game.CardFace{Name: "Double Offering",
+	spell := &game.CardDef{CardFace: game.CardFace{Name: "Double Offering", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		AdditionalCosts: []cost.Additional{
 			{Kind: cost.AdditionalTapPermanents, Text: "Tap an untapped creature you control", Amount: 1, MatchPermanentType: true, PermanentType: types.Creature},
@@ -339,7 +339,7 @@ func TestCastSpellRevealCostAttributesSource(t *testing.T) {
 		Subtypes: []types.Sub{types.Forest},
 	}})
 	spellID := addCardToHand(g, game.Player2, &game.CardDef{CardFace: game.CardFace{
-		Name:  "Revealing Spell",
+		Name: "Revealing Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		AdditionalCosts: []cost.Additional{{
 			Kind:        cost.AdditionalReveal,

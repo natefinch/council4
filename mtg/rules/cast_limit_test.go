@@ -28,7 +28,7 @@ func castLimitPermanent(g *game.Game, controller game.PlayerID, affected game.Pl
 // addFreeInstant gives playerID a no-cost instant that can be cast at any time.
 func addFreeInstant(g *game.Game, playerID game.PlayerID, name string) id.ID {
 	return addCardToHand(g, playerID, &game.CardDef{CardFace: game.CardFace{
-		Name:  name,
+		Name: name, ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 	}})
 }

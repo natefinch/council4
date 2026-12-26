@@ -68,6 +68,27 @@ func requirePaidStaticAlternative(t *testing.T, g *game.Game, spent int) *game.S
 	return obj
 }
 
+// Source review: CR 118.6, 118.6a and 601.2f,h (2026-11-06, URL above);
+// Ancestral Vision (9728dec9-d482-4c7a-8cdc-44d010dc878d), Scryfall
+// /cards/9ec075ba-db56-4dcf-b1dc-fe6270b7ab36/rulings: no normal cost;
+// suspend and other alternatives do not require paying that absent cost.
+func TestAncestralVisionNeedsAnAlternative(t *testing.T) {
+	g, e := game.NewGame([game.NumPlayers]game.PlayerConfig{}), NewEngine(nil)
+	player := game.Player1
+	giveMainPhasePriority(g, player)
+	card := addCardToHand(g, player, registryCardDef(t, "Ancestral Vision"))
+	cast := action.CastSpell(card, []game.Target{game.PlayerTarget(game.Player2)}, 0, nil)
+	fundStaticAlternative(g, player)
+	if containsAction(e.legalActions(g, player), cast) || e.applyAction(g, player, cast) {
+		t.Fatal("offered or accepted an ordinary cast without a mana cost")
+	}
+	addCombatPermanent(g, player, registryCardDef(t, "Fist of Suns"))
+	if !containsAction(e.legalActions(g, player), cast) || !e.applyAction(g, player, cast) {
+		t.Fatal("could not cast for the granted WUBRG alternative")
+	}
+	requirePaidStaticAlternative(t, g, 5)
+}
+
 func TestStaticSpellAlternativeNamedPlays(t *testing.T) {
 	for _, tc := range []struct {
 		name    string

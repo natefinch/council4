@@ -15,6 +15,25 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
+func TestGrantedGraveyardCostsCannotPayAbsentManaCost(t *testing.T) {
+	for _, source := range []string{"Underworld Breach", "Six"} {
+		t.Run(source, func(t *testing.T) {
+			g, e := game.NewGame([game.NumPlayers]game.PlayerConfig{}), NewEngine(nil)
+			setMainPhasePriority(g, game.Player1)
+			addPermanentForSBA(g, game.Player1, registryCardDef(t, source))
+			addCardToHand(g, game.Player1, sixGraveLand())
+			for range 3 {
+				addCardToGraveyard(g, game.Player1, sixGraveLand())
+			}
+			card := addCardToGraveyard(g, game.Player1, registryCardDef(t, "Mox Tantalite"))
+			cast := action.CastSpellFromZone(card, zone.Graveyard, nil, 0, nil)
+			if containsAction(e.legalActions(g, game.Player1), cast) || e.applyAction(g, game.Player1, cast) {
+				t.Fatal("additional costs substituted for an absent mana cost")
+			}
+		})
+	}
+}
+
 // underworldBreachDef mirrors the CardDef that cardgen lowers Underworld Breach
 // to: a static ability granting escape to each nonland card in the controller's
 // graveyard, with the computed escape cost equal to the card's own mana cost

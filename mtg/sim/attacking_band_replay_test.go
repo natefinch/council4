@@ -8,6 +8,7 @@ import (
 	"github.com/natefinch/council4/mtg/agent"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
+	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/rules"
@@ -92,7 +93,7 @@ func TestAttackingBandReplayRoundTrip(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			knight := &game.CardDef{CardFace: game.CardFace{
-				Name: "Replay Banding Knight", Types: []types.Card{types.Creature},
+				Name: "Replay Banding Knight", ManaCost: opt.Val(cost.Mana{}), Types: []types.Card{types.Creature},
 				Power: opt.Val(game.PT{Value: 1}), Toughness: opt.Val(game.PT{Value: 1}),
 				StaticAbilities: []game.StaticAbility{{KeywordAbilities: game.SimpleKeywords(game.Haste, game.Banding)}},
 			}}

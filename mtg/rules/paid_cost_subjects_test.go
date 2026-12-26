@@ -23,7 +23,7 @@ func compiledPaidSubjectCard(t *testing.T, text, typeLine string) *game.CardDef 
 	defs := legacyCardDefs(t, carddata.ScryfallCard{
 		Name: "Paid Subject", Layout: "normal", TypeLine: typeLine, OracleText: text,
 	})
-
+	defs[0].ManaCost = zeroManaCost()
 	return defs[0]
 }
 

@@ -97,24 +97,22 @@ func grantedGraveyardCastAlternative(def *game.CardDef, effect *game.RuleEffect)
 		}, true
 	case game.Escape:
 		castCost := effect.GraveyardCastCost
-		if castCost.IsZero() || !castCost.UseCardManaCost || len(castCost.AdditionalCosts) == 0 {
+		if !def.ManaCost.Exists || !castCost.UseCardManaCost || len(castCost.AdditionalCosts) == 0 {
 			return cost.Alternative{}, false
 		}
-		alternative := cost.Alternative{
+		return cost.Alternative{
 			Label:           escapeGrantLabel,
+			ManaCost:        opt.Val(slices.Clone(def.ManaCost.Val)),
 			Mechanic:        cost.AlternativeMechanicEscape,
 			AdditionalCosts: slices.Clone(castCost.AdditionalCosts),
-		}
-		if def.ManaCost.Exists {
-			alternative.ManaCost = opt.Val(slices.Clone(def.ManaCost.Val))
-		}
-		return alternative, true
+		}, true
 	case game.Retrace:
-		if !effect.GraveyardCastCost.IsZero() {
+		if !def.ManaCost.Exists || !effect.GraveyardCastCost.IsZero() {
 			return cost.Alternative{}, false
 		}
-		alternative := cost.Alternative{
+		return cost.Alternative{
 			Label:    retraceGrantLabel,
+			ManaCost: opt.Val(slices.Clone(def.ManaCost.Val)),
 			Mechanic: cost.AlternativeMechanicEscape,
 			AdditionalCosts: []cost.Additional{{
 				Kind:          cost.AdditionalDiscard,
@@ -123,11 +121,7 @@ func grantedGraveyardCastAlternative(def *game.CardDef, effect *game.RuleEffect)
 				CardType:      types.Land,
 				Text:          "Discard a land card",
 			}},
-		}
-		if def.ManaCost.Exists {
-			alternative.ManaCost = opt.Val(slices.Clone(def.ManaCost.Val))
-		}
-		return alternative, true
+		}, true
 	case game.Sneak:
 		castCost := effect.GraveyardCastCost
 		if !castCost.ManaCost.Exists || castCost.UseCardManaCost || len(castCost.AdditionalCosts) != 0 {

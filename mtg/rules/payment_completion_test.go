@@ -78,7 +78,7 @@ func TestPaymentCompletionGroupedCounterKeepsSelectedKind(t *testing.T) {
 			}
 			req := payment.ForAbility(payment.AbilityRequest{PlayerID: game.Player1, Source: source, AdditionalCosts: costs})
 			if spell {
-				def := &game.CardDef{CardFace: game.CardFace{Name: "Grouped cost", Types: []types.Card{types.Instant}, AdditionalCosts: costs}}
+				def := &game.CardDef{CardFace: game.CardFace{Name: "Grouped cost", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant}, AdditionalCosts: costs}}
 				card := addCardToHand(g, game.Player1, def)
 				req = payment.ForSpell(payment.SpellRequest{PlayerID: game.Player1, CardID: card, Card: def, SourceZone: zone.Hand})
 			}

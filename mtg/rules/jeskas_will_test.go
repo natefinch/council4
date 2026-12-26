@@ -18,7 +18,7 @@ func TestCommanderModalBonusIsChosenAtCastTime(t *testing.T) {
 	engine := NewEngine(nil)
 	targetPlayer := game.TargetPlayerReference(0)
 	spell := &game.CardDef{CardFace: game.CardFace{
-		Name:  "Commander Modal Spell",
+		Name: "Commander Modal Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.AbilityContent{
 			Modes: []game.Mode{
@@ -246,7 +246,7 @@ func TestImpulsePermissionClearsWhenCardChangesZones(t *testing.T) {
 
 func zeroCostImpulseSpell(name string) *game.CardDef {
 	return &game.CardDef{CardFace: game.CardFace{
-		Name:  name,
+		Name: name, ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Sorcery},
 		SpellAbility: opt.Val(game.Mode{Sequence: []game.Instruction{{
 			Primitive: game.GainLife{Amount: game.Fixed(1), Player: game.ControllerReference()},

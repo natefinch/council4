@@ -91,7 +91,7 @@ func TestGandalfFlashPermissionAppliesFromOtherwiseCastableZone(t *testing.T) {
 	engine := NewEngine(nil)
 	addCombatPermanent(g, game.Player1, gandalfTestDef())
 	spellID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name: "Grave Relic", Types: []types.Card{types.Artifact},
+		Name: "Grave Relic", ManaCost: zeroManaCost(), Types: []types.Card{types.Artifact},
 	}})
 	g.Players[game.Player1].Hand.Remove(spellID)
 	g.Players[game.Player1].Graveyard.Add(spellID)

@@ -100,7 +100,7 @@ func TestBloodthirstXOnNoncastEntryUsesEnteringControllerAndCurrentTurn(t *testi
 
 func bloodthirstXFixture() *game.CardDef {
 	return &game.CardDef{CardFace: game.CardFace{
-		Name:                 "Bloodthirst X fixture",
+		Name: "Bloodthirst X fixture", ManaCost: zeroManaCost(),
 		Types:                []types.Card{types.Creature},
 		Power:                opt.Val(game.PT{Value: 2}),
 		Toughness:            opt.Val(game.PT{Value: 2}),

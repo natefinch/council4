@@ -166,7 +166,7 @@ func modalDFCArtifactBack() *game.CardDef {
 		Power:     opt.Val(game.PT{Value: 1}),
 		Toughness: opt.Val(game.PT{Value: 1})}, Layout: game.LayoutModalDFC,
 
-		Back: opt.Val(game.CardFace{Name: "Artifact Back", Colors: []color.Color{color.Red}, Types: []types.Card{types.Artifact}}),
+		Back: opt.Val(game.CardFace{Name: "Artifact Back", ManaCost: zeroManaCost(), Colors: []color.Color{color.Red}, Types: []types.Card{types.Artifact}}),
 	}
 }
 

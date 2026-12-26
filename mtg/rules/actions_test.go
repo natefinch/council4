@@ -55,7 +55,7 @@ func greenSorcery() *game.CardDef {
 }
 
 func modalCharm() *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: "Test Charm",
+	return &game.CardDef{CardFace: game.CardFace{Name: "Test Charm", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 		SpellAbility: opt.Val(game.AbilityContent{
 			MinModes: 1,
@@ -124,6 +124,10 @@ func activatedAbilityPermanent(ability *game.ActivatedAbility) *game.CardDef {
 		Toughness:          opt.Val(pt),
 		ActivatedAbilities: []game.ActivatedAbility{*ability}},
 	}
+}
+
+func zeroManaCost() opt.V[cost.Mana] {
+	return opt.Val(cost.Mana{cost.O(0)})
 }
 
 func greenCost() opt.V[cost.Mana] {

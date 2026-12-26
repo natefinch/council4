@@ -353,7 +353,7 @@ func addAuraPermanent(g *game.Game, controller game.PlayerID) *game.Permanent {
 }
 
 func landAuraCard() *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: "Land Aura",
+	return &game.CardDef{CardFace: game.CardFace{Name: "Land Aura", ManaCost: zeroManaCost(),
 		Types:    []types.Card{types.Enchantment},
 		Subtypes: []types.Sub{types.Aura},
 		StaticAbilities: []game.StaticAbility{{

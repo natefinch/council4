@@ -211,7 +211,7 @@ func TestAuthoredSpellCopiesUntargeted(t *testing.T) {
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 			engine := choicesProgramEngine(t)
 			def := &game.CardDef{CardFace: game.CardFace{
-				Name: "Untargeted sorcery", Types: []types.Card{types.Sorcery},
+				Name: "Untargeted sorcery", ManaCost: zeroManaCost(), Types: []types.Card{types.Sorcery},
 				SpellAbility: opt.Val(game.Mode{Sequence: []game.Instruction{{
 					Primitive: game.GainLife{Player: game.ControllerReference(), Amount: game.Fixed(3)},
 				}}}.Ability()),

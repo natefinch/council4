@@ -578,7 +578,7 @@ func TestCombatDeclarationWindowRejectsPriorityAnnouncements(t *testing.T) {
 	g.Combat = &game.CombatState{}
 	addCombatCreaturePermanentWithPower(g, game.Player1, 3)
 	card := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
-		Name: "Instant during declaration", Types: []types.Card{types.Instant},
+		Name: "Instant during declaration", ManaCost: zeroManaCost(), Types: []types.Card{types.Instant},
 	}})
 	proposal := action.AnnounceSpell(action.CastSpellAction{CardID: card, SourceZone: zone.Hand})
 	engine := NewEngine(nil)

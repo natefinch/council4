@@ -62,8 +62,13 @@ func TestBuybackWithoutManaCostDoesNotCreateCastPermission(t *testing.T) {
 		}},
 	}}
 	request := redirectRequest(game.Player1, card)
-	options := spellCostOptionsForRequest(fakePaymentState{}, request)
-	if len(options) != 1 || options[0].manaCost != nil || options[0].buybackPaid {
+	state := choicePaymentState{life: 40, pool: poolOf(manaUnits(mana.C, 10)),
+		modifiers: []game.CostModifier{{Kind: game.CostModifierSpell, GenericIncrease: 2}}}
+	if New(state).CanPaySpellCosts(request) {
 		t.Fatal("buyback substituted for an unpayable absent mana cost")
+	}
+	card.ManaCost = opt.Val(cost.Mana{cost.O(0)})
+	if !New(state).CanPaySpellCosts(request) {
+		t.Fatal("an explicit zero mana cost plus the increase should be payable")
 	}
 }

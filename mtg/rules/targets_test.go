@@ -126,7 +126,7 @@ func TestTargetChoiceKindsAtActionEnumerationLevel(t *testing.T) {
 		{
 			name: "no targets required produces one cast action",
 			setupSpell: func() *game.CardDef {
-				return &game.CardDef{CardFace: game.CardFace{Name: "Shock No Target",
+				return &game.CardDef{CardFace: game.CardFace{Name: "Shock No Target", ManaCost: zeroManaCost(),
 					Types:        []types.Card{types.Sorcery},
 					SpellAbility: opt.Val(game.AbilityContent{})},
 				}
@@ -570,6 +570,7 @@ func TestStackObjectTargetKindsMatchExactly(t *testing.T) {
 
 func playerDamageSpell() *game.CardDef {
 	return &game.CardDef{CardFace: game.CardFace{Types: []types.Card{types.Sorcery},
+		ManaCost: zeroManaCost(),
 		SpellAbility: opt.Val(game.Mode{
 			Targets:  []game.TargetSpec{{MinTargets: 1, MaxTargets: 1, Constraint: "player"}},
 			Sequence: []game.Instruction{{Primitive: game.Damage{Amount: game.Fixed(3), Recipient: game.AnyTargetDamageRecipient(0)}}},

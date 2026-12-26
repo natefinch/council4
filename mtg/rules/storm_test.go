@@ -119,7 +119,7 @@ func TestCounteringStormCopyDoesNotMoveSourceCard(t *testing.T) {
 }
 
 func simpleGainLifeInstant(name string) *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: name,
+	return &game.CardDef{CardFace: game.CardFace{Name: name, ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 		SpellAbility: opt.Val(game.Mode{
 			Sequence: []game.Instruction{
@@ -136,7 +136,7 @@ func stormGainLifeInstant() *game.CardDef {
 }
 
 func stormTargetCreatureInstant() *game.CardDef {
-	return &game.CardDef{CardFace: game.CardFace{Name: "Targeted Storm Spell",
+	return &game.CardDef{CardFace: game.CardFace{Name: "Targeted Storm Spell", ManaCost: zeroManaCost(),
 		Types: []types.Card{types.Instant},
 		SpellAbility: opt.Val(game.Mode{
 			Targets:  []game.TargetSpec{{MinTargets: 1, MaxTargets: 1, Constraint: "creature"}},

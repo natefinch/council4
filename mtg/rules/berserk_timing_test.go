@@ -12,7 +12,8 @@ import (
 
 func beforeCombatDamageInstant() *game.CardDef {
 	return &game.CardDef{CardFace: game.CardFace{
-		Types: []types.Card{types.Instant},
+		ManaCost: zeroManaCost(),
+		Types:    []types.Card{types.Instant},
 		StaticAbilities: []game.StaticAbility{{
 			CastRestriction: opt.Val(game.Condition{TurnWindow: opt.Val(game.TurnWindow{
 				Relative: game.TurnBeforeCombatDamage, IncludeLaterCombats: true,
