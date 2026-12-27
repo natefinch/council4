@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
+	"github.com/natefinch/council4/mtg/cards/authored"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
-	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/counter"
 	"github.com/natefinch/council4/mtg/game/id"
@@ -24,30 +25,27 @@ const ritualCostText = "Put a -1/-1 counter on a creature you control"
 // Verified 2026-12-27 at https://api.scryfall.com/cards/71d3f64a-ffb9-4f66-91c0-463b5d2d381b
 // and its /rulings endpoint: {1}{U/B} Sorcery, "As an additional cost to cast this
 // spell, put a -1/-1 counter on a creature you control.\nDraw two cards."
-// The sole WotC ruling (2008-05-01) says it can't be cast without a controlled creature.
+// Sole WotC ruling (2008-05-01): "If you don’t control any creatures, you can’t cast Scarscale Ritual."
 // The official CR linked by https://magic.wizards.com/en/rules, effective 2026-11-06,
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt:
-// 115.1a, 118.3, 118.8, 122.6 and 601.2f–i make this a non-targeted battlefield
-// choice paid before the cast event; 121.1–2 puts two library cards in hand on
-// resolution. CR 118.9d, 118.11, 707.10 and 707.12 distinguish alternative
-// mana, replacement of payment actions, stack copies, and newly cast copies.
-func scarscaleRitualCostProbe() *game.CardDef {
-	return &game.CardDef{
-		ColorIdentity: color.NewIdentity(color.Blue, color.Black),
-		CardFace: game.CardFace{
-			Name:     "Scarscale Ritual",
-			ManaCost: opt.Val(cost.Mana{cost.O(1), cost.HybridMana(mana.U, mana.B)}),
-			Types:    []types.Card{types.Sorcery},
-			AdditionalCosts: []cost.Additional{{
-				Kind: cost.AdditionalPutCounterOnPermanent, Text: ritualCostText, Amount: 1,
-				CounterKind: counter.MinusOneMinusOne, MatchPermanentType: true, PermanentType: types.Creature,
-			}},
-			SpellAbility: opt.Val(game.Mode{
-				Sequence: []game.Instruction{{Primitive: game.Draw{Amount: game.Fixed(2), Player: game.ControllerReference()}}},
-			}.Ability()),
-			OracleText: "As an additional cost to cast this spell, put a -1/-1 counter on a creature you control.\nDraw two cards.",
-		},
+// 109.2, 109.5, 110.1, 115.1a, 118.1, 118.3, 118.8, 121.1–2, 122.6 and
+// 601.2b,c,f–i require a controlled battlefield creature, chosen without
+// targeting, to receive its counter during payment before the cast event; the
+// spell then draws two cards on resolution.
+func scarscaleRitualCostFixture() *game.CardDef {
+	return authored.ScarscaleRitual.New()
+}
+
+func registeredScarscaleRitual(t *testing.T) *game.CardDef {
+	t.Helper()
+	def, err := cards.NewDefaultRegistry().LookupOracleID("367ec7c5-8c76-4af6-b941-a3a8c2ff67ff")
+	if err != nil {
+		t.Fatal(err)
 	}
+	if def == nil || def.Name != "Scarscale Ritual" {
+		t.Fatalf("Oracle identity resolved to %v, want Scarscale Ritual", def)
+	}
+	return def
 }
 
 func TestScarscaleRitualCostAndDraw(t *testing.T) {
@@ -62,7 +60,7 @@ func TestScarscaleRitualCostAndDraw(t *testing.T) {
 		addCardToLibrary(g, game.Player1, vanillaCreature("Draw one", 1, 1)),
 		addCardToLibrary(g, game.Player1, vanillaCreature("Draw two", 1, 1)),
 	}
-	card := addCardToHand(g, game.Player1, scarscaleRitualCostProbe())
+	card := addCardToHand(g, game.Player1, registeredScarscaleRitual(t))
 	fuseAddMana(g, game.Player1, mana.C, mana.U)
 	cast := action.CastSpell(card, nil, 0, nil)
 	if !actionsContain(e.legalActions(g, game.Player1), cast) {
@@ -125,7 +123,7 @@ func TestScarscaleRitualCostAndDraw(t *testing.T) {
 func TestScarscaleRitualCannotCastWithoutControlledCreature(t *testing.T) {
 	e, g := NewEngine(nil), mainPhaseGame(game.Player1)
 	opposing := addCombatPermanent(g, game.Player2, vanillaCreature("Opponent creature", 2, 2))
-	card := addCardToHand(g, game.Player1, scarscaleRitualCostProbe())
+	card := addCardToHand(g, game.Player1, registeredScarscaleRitual(t))
 	fuseAddMana(g, game.Player1, mana.C, mana.B)
 	cast := action.CastSpell(card, nil, 0, nil)
 	if actionsContain(e.legalActions(g, game.Player1), cast) || e.applyAction(g, game.Player1, cast) ||
@@ -136,7 +134,7 @@ func TestScarscaleRitualCannotCastWithoutControlledCreature(t *testing.T) {
 }
 
 func putCounterSpellFixture() *game.CardDef {
-	def := scarscaleRitualCostProbe()
+	def := scarscaleRitualCostFixture()
 	def.Name, def.OracleText = "Put counter cost fixture", ""
 	return def
 }
