@@ -13,6 +13,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, LagonnaBandTrailblazer, FabledHero)
 	entries = append(entries, Firestorm)
 	entries = append(entries, Restrain, Warning)
+	entries = append(entries, DefendTheHearth, CommencementOfFestivities)
 	entries = append(entries, ChocoComet, GysahlGreens)
 	entries = append(entries, SegmentedKrotiq, MarangRiverSkeleton, AtarkaEfreet, AerieBowmasters)
 	entries = append(entries, AvenSunstriker, MisthoofKirin, MarshHulk, SandstormCharger)
