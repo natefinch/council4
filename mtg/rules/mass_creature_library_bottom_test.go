@@ -5,10 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards/authored"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
-	"github.com/natefinch/council4/mtg/game/color"
-	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
@@ -16,78 +15,49 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-// Source review: Oracle ID dcaaddee-00b1-495c-9161-40c91c900aac, printing
-// 94389b94-1514-44d1-b19b-7be104db9bba; pinned corpus SHA-256
+// Source review: Hallowed Burial Oracle ID dcaaddee-00b1-495c-9161-40c91c900aac,
+// printing 94389b94-1514-44d1-b19b-7be104db9bba; pinned corpus SHA-256
 // 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4.
-// Current Scryfall card record and rulings URI
-// https://api.scryfall.com/cards/94389b94-1514-44d1-b19b-7be104db9bba/rulings
-// checked 2026-12-27. Oracle: “Put all creatures on the bottom of their
-// owners' libraries.” The two WotC rulings (2008-08-01) clarify that all
-// creatures leave simultaneously (not destroyed; tokens cease to exist after
-// resolution), and that each card owner chooses the relative bottom order,
-// regardless of battlefield controller, without revealing it.
+// Current Scryfall card record and rulings URIs
+// https://api.scryfall.com/cards/94389b94-1514-44d1-b19b-7be104db9bba and
+// https://api.scryfall.com/cards/94389b94-1514-44d1-b19b-7be104db9bba/rulings,
+// retrieved 2026-12-27. The card record matches the pinned Oracle text: “Put
+// all creatures on the bottom of their owners' libraries.” Both WotC rulings
+// dated 2008-08-01 were returned: all creatures leave simultaneously (not
+// destroyed; tokens cease to exist after resolution), and each owner privately
+// orders their owned cards regardless of battlefield controller.
 // Official Comprehensive Rules, effective November 6, 2026:
 // https://magic.wizards.com/en/rules ->
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
-// Read 108.3 (owner), 401.4 (owner orders multiple simultaneous placements
-// without revealing the order), 608.2c and 608.2f (follow instructions and
-// process actions on multiple objects simultaneously). This unregistered
-// fixture proves the shared move route used by the retained card draft.
-const hallowedBurialGapOracleText = "Put all creatures on the bottom of their owners' libraries."
+// Read 108.3 (card owner), 401.4 (owners privately order cards placed together
+// in a specific library position), and 608.2c/f (follow spell instructions;
+// process actions on multiple objects simultaneously). The scenario verifies
+// the registered spell's {3}{W}{W} cost, simultaneous all-creature move, and
+// private owner order.
 
-func hallowedBurialGapDraft() *game.CardDef {
-	return &game.CardDef{
-		ColorIdentity: color.NewIdentity(color.White),
-		CardFace: game.CardFace{
-			Name:         "Hallowed Burial",
-			OracleText:   hallowedBurialGapOracleText,
-			ManaCost:     opt.Val(cost.Mana{cost.O(3), cost.W, cost.W}),
-			Types:        []types.Card{types.Sorcery},
-			Colors:       []color.Color{color.White},
-			SpellAbility: opt.Val(massCreatureLibraryBottomMode().Ability()),
-		},
-	}
-}
-
-// Source review: Oracle ID 3dd196b6-a85a-4e3e-bb57-ec34241f8117, printing
+// Source review: Terminus Oracle ID 3dd196b6-a85a-4e3e-bb57-ec34241f8117, printing
 // 4c53c684-37f9-4b95-88be-a42b9600c47c; pinned corpus SHA-256
 // 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4.
-// Current Scryfall card record and rulings URI
-// https://api.scryfall.com/cards/4c53c684-37f9-4b95-88be-a42b9600c47c/rulings
-// checked 2026-12-27. Oracle: “Put all creatures on the bottom of their
-// owners' libraries. Miracle {W} (You may cast this card for its miracle cost
-// when you draw it if it's the first card you drew this turn.)” The WotC
-// rulings (2017-03-14 and 2018-07-13) clarify that each owner privately orders
-// owned creatures going to the bottom; the draw still occurs whether Miracle
-// is used or not; only the first individual card drawn that turn (on any turn)
-// qualifies; and the owner may decline. The revealed card must remain in hand
-// and can be cast only as its linked trigger resolves, ignoring normal type
-// timing restrictions. Miracle is an alternative cost subject to ordinary
-// additional costs and total-cost modifiers.
+// Current Scryfall card and rulings URIs
+// https://api.scryfall.com/cards/4c53c684-37f9-4b95-88be-a42b9600c47c and
+// https://api.scryfall.com/cards/4c53c684-37f9-4b95-88be-a42b9600c47c/rulings,
+// retrieved 2026-12-27. The current Oracle text is “Put all creatures on the
+// bottom of their owners' libraries. Miracle {W} (You may cast this card for
+// its miracle cost when you draw it if it's the first card you drew this
+// turn.)” and matches the pinned corpus. The rulings endpoint returned 12 WotC
+// rulings dated 2017-03-14 and 2018-07-13;
+// these clarify private owner ordering, first individual draw of any turn,
+// optional reveal/cast during the linked trigger, type-timing exception, and
+// Miracle's alternative-cost treatment.
 // Official Comprehensive Rules, effective November 6, 2026:
 // https://magic.wizards.com/en/rules ->
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
-// Read 108.3, 118.9a-d, 121.2, 401.4, 601.2a-i, 603.11, 608.2c/f/g,
-// 701.20a-b, and 702.94a-b. Miracle's linked reveal/cast behavior and cost are
-// Engine-supported; this unregistered fixture proves that Miracle
-// resolution reaches the same owner-selected private bottom-order route.
-const terminusGapOracleText = "Put all creatures on the bottom of their owners' libraries.\n" +
-	"Miracle {W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)"
-
-func terminusGapDraft() *game.CardDef {
-	return &game.CardDef{
-		ColorIdentity: color.NewIdentity(color.White),
-		CardFace: game.CardFace{
-			Name:         "Terminus",
-			OracleText:   terminusGapOracleText,
-			ManaCost:     opt.Val(cost.Mana{cost.O(4), cost.W, cost.W}),
-			Types:        []types.Card{types.Sorcery},
-			Colors:       []color.Color{color.White},
-			MiracleCost:  opt.Val(cost.Mana{cost.W}),
-			SpellAbility: opt.Val(massCreatureLibraryBottomMode().Ability()),
-		},
-	}
-}
+// Read 108.3, 118.9a-d, 121.2, 401.4, 601.2a/b/f/h/i, 603.11,
+// 608.2c/f, and 702.94a-b. These require first draws to be individual,
+// Miracle to reveal and optionally cast from the linked trigger for {W} as an
+// alternative cost, and simultaneous library placements to be privately
+// ordered by each card owner. The scenario draws and casts the registered card
+// for its Miracle cost, then verifies resolution and private owner order.
 
 func massCreatureLibraryBottomMode() game.Mode {
 	return game.Mode{Sequence: []game.Instruction{{
@@ -147,13 +117,13 @@ func addMassMoveCreatures(g *game.Game) massMoveCreatures {
 	}
 }
 
-func runHallowedBurialGapScenario(t *testing.T) (*game.Game, id.ID, massMoveCreatures, *libraryBottomOrderProbeAgent) {
+func runHallowedBurialScenario(t *testing.T) (*game.Game, id.ID, massMoveCreatures, *libraryBottomOrderProbeAgent) {
 	t.Helper()
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	addCardToLibraryNamed(g, game.Player1, "Player One Library Card")
 	addCardToLibraryNamed(g, game.Player2, "Player Two Library Card")
 	creatures := addMassMoveCreatures(g)
-	spell := addCardToHand(g, game.Player1, hallowedBurialGapDraft())
+	spell := addCardToHand(g, game.Player1, authored.HallowedBurial.New())
 	g.Players[game.Player1].ManaPool.Add(mana.W, 5)
 	setMainPhasePriority(g, game.Player1)
 
@@ -161,18 +131,23 @@ func runHallowedBurialGapScenario(t *testing.T) (*game.Game, id.ID, massMoveCrea
 	if !engine.applyAction(g, game.Player1, action.CastSpell(spell, nil, 0, nil)) {
 		t.Fatal("Hallowed Burial could not be cast for {3}{W}{W}")
 	}
+	cast, ok := g.Stack.Peek()
+	if !ok || cast.SourceID != spell || cast.ManaSpentToCast != 5 ||
+		g.Players[game.Player1].ManaPool.Total() != 0 {
+		t.Fatalf("Hallowed Burial cast = %+v; want its full {3}{W}{W} cost paid", cast)
+	}
 	agent := &libraryBottomOrderProbeAgent{}
 	agents := [game.NumPlayers]PlayerAgent{game.Player1: agent, game.Player2: agent}
 	engine.resolveTopOfStackWithChoices(g, agents, &TurnLog{})
 	return g, spell, creatures, agent
 }
 
-func runTerminusMiracleGapScenario(t *testing.T) (*game.Game, id.ID, massMoveCreatures, *libraryBottomOrderProbeAgent) {
+func runTerminusMiracleScenario(t *testing.T) (*game.Game, id.ID, massMoveCreatures, *libraryBottomOrderProbeAgent) {
 	t.Helper()
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	addCardToLibraryNamed(g, game.Player2, "Player Two Library Card")
 	creatures := addMassMoveCreatures(g)
-	spell := addCardToLibrary(g, game.Player1, terminusGapDraft())
+	spell := addCardToLibrary(g, game.Player1, authored.Terminus.New())
 	g.Players[game.Player1].ManaPool.Add(mana.W, 1)
 
 	engine := NewEngine(nil)
@@ -233,15 +208,19 @@ func assertMassCreatureBottomResult(t *testing.T, g *game.Game, spell id.ID, cre
 }
 
 func TestHallowedBurialLibraryBottomOwnerOrder(t *testing.T) {
-	g, spell, creatures, agent := runHallowedBurialGapScenario(t)
-	assertMassCreatureBottomResult(t, g, spell, creatures)
-	assertMassCreatureBottomOrder(t, g, creatures, agent.orderChoices)
+	t.Run("Hallowed_Burial", func(t *testing.T) {
+		g, spell, creatures, agent := runHallowedBurialScenario(t)
+		assertMassCreatureBottomResult(t, g, spell, creatures)
+		assertMassCreatureBottomOrder(t, g, creatures, agent.orderChoices)
+	})
 }
 
 func TestTerminusLibraryBottomOwnerOrder(t *testing.T) {
-	g, spell, creatures, agent := runTerminusMiracleGapScenario(t)
-	assertMassCreatureBottomResult(t, g, spell, creatures)
-	assertMassCreatureBottomOrder(t, g, creatures, agent.orderChoices)
+	t.Run("Terminus", func(t *testing.T) {
+		g, spell, creatures, agent := runTerminusMiracleScenario(t)
+		assertMassCreatureBottomResult(t, g, spell, creatures)
+		assertMassCreatureBottomOrder(t, g, creatures, agent.orderChoices)
+	})
 }
 
 func assertMassCreatureBottomOrder(t *testing.T, g *game.Game, creatures massMoveCreatures, choices []game.ChoiceRequest) {
