@@ -393,8 +393,8 @@ func handManaAbilitySource(g *game.Game, playerID game.PlayerID, sourceID id.ID,
 }
 
 // abilityHasExileThisCardFromHandCost reports whether costs is exactly the
-// "Exile this card from your hand" self-exile cost that gates the hand mana
-// ability family. Any other cost shape fails closed.
+// "Exile this card from your hand" additional cost. It is shared by mana
+// abilities and stack-using hand activations.
 func abilityHasExileThisCardFromHandCost(costs []cost.Additional) bool {
 	return len(costs) == 1 &&
 		costs[0].Kind == cost.AdditionalExileSource &&
@@ -660,16 +660,13 @@ func handActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, body *ga
 		game.BodyHasKeyword(body, game.Ninjutsu) {
 		return activationCost{}
 	}
-	// A hand activated ability is supported in one of two families: the
-	// discard-self family (Channel, Transmute), whose sole additional cost
-	// discards its own card from the hand, and the self-entry family (Talon Gates
-	// of Madara, Urban Retreat), whose resolving content puts its own source card
-	// onto the battlefield from the hand. The self-entry family may carry
-	// arbitrary additional costs, which are validated through the general
-	// ability-cost planner below. Every other hand-ability shape fails closed.
+	// Hand activations may discard or exile their own card as the sole
+	// additional cost, or put it onto the battlefield as they resolve.
+	// The general ability-cost planner below validates the complete cost.
 	selfEntry := bodyPutsSourceCardOntoBattlefield(body)
-	discardSelf := !selfEntry && len(body.AdditionalCosts) == 1 && abilityHasDiscardThisCardCost(body.AdditionalCosts)
-	if (!discardSelf && !selfEntry) || body.ActivateOnlyOnce {
+	discardSelf := len(body.AdditionalCosts) == 1 && abilityHasDiscardThisCardCost(body.AdditionalCosts)
+	exileSelf := abilityHasExileThisCardFromHandCost(body.AdditionalCosts)
+	if (!selfEntry && !discardSelf && !exileSelf) || body.ActivateOnlyOnce {
 		return activationCost{}
 	}
 	if !activatedAbilityTimingAllows(g, playerID, body.Timing) ||

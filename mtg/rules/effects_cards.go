@@ -23,7 +23,18 @@ func resolveCardReference(g *game.Game, obj *game.StackObject, ref game.CardRefe
 		sourceZone, ok := cardZone(g, obj.SourceCardID)
 		if ok && obj.SourceZone != zone.None {
 			card, cardOK := g.GetCardInstance(obj.SourceCardID)
-			if !cardOK || sourceZone != obj.SourceZone || card.ZoneVersion != obj.SourceZoneVersion {
+			if !cardOK {
+				return 0, zone.None, false
+			}
+			if sourceZone == obj.SourceZone && card.ZoneVersion == obj.SourceZoneVersion {
+				return obj.SourceCardID, sourceZone, true
+			}
+			// CR 400.7j: find the incarnation exiled by this activation's
+			// cost, not a later exile of the same physical card. Preserve
+			// the original hand identity on the stack and on ability copies.
+			if obj.Kind != game.StackActivatedAbility || obj.SourceZone != zone.Hand ||
+				sourceZone != zone.Exile || card.ZoneVersion != obj.SourceZoneVersion+1 ||
+				!slices.Contains(obj.ExiledAsCostIDs, obj.SourceCardID) {
 				return 0, zone.None, false
 			}
 		}
