@@ -1192,6 +1192,12 @@ type RuleEffect struct {
 	// on them can't be blocked."). An empty Selection imposes no extra filter.
 	AffectedSelection Selection
 
+	// ExemptBlockerID excludes one battlefield object when ApplyRule creates an
+	// unconditional group RuleEffectCantBlock with AffectedPlayerRef. Use the
+	// choice's ObjectID, not its CardInstanceID: if the card leaves and returns,
+	// the new object is not exempt (CR 400.7). Zero means no exception.
+	ExemptBlockerID id.ID `json:",omitempty"`
+
 	// BlockedSelection scopes a RuleEffectCantBlock restriction to a protected
 	// group of attackers the affected blockers can't block ("Creatures with power
 	// less than this creature's power can't block creatures you control."). A
@@ -1245,18 +1251,14 @@ type RuleEffect struct {
 	AdditionalBlockCount int
 
 	// AffectedPlayerRef binds a group-scoped rule effect's affected permanents to
-	// a specific player chosen at resolution rather than to the AffectedController
-	// relation, expressing "each creature <a chosen target player> controls"
-	// (The Brothers' War chapter II). createRuleEffectTemplates resolves it to
-	// AffectedSpecificPlayer; a template whose reference does not resolve is
-	// dropped. It is PlayerReferenceNone for every other effect.
+	// a specific player identified at resolution rather than to the
+	// AffectedController relation. createRuleEffectTemplates resolves it to
+	// AffectedSpecificPlayer; a template whose reference does not resolve is dropped.
 	AffectedPlayerRef PlayerReference
 
-	// AffectedSpecificPlayer is the resolved player whose creatures a
-	// RuleEffectMustAttack effect affects. When set, ruleEffectMatchesPermanent
-	// matches only permanents that player controls and ignores AffectedController.
-	// It is the resolved form of AffectedPlayerRef and is unset for every other
-	// effect.
+	// AffectedSpecificPlayer is the resolved form of AffectedPlayerRef. When
+	// set, ruleEffectMatchesPermanent checks for this current controller
+	// instead of using AffectedController.
 	AffectedSpecificPlayer opt.V[PlayerID]
 
 	// RequiredAttackTargetRef binds a RuleEffectMustAttack effect's directed

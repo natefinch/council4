@@ -1410,6 +1410,16 @@ func (p ApplyRule) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 		if effect.Kind != RuleEffectMustBlock && (effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0) {
 			return errors.New("only a block requirement names an attacker to block")
 		}
+		if effect.ExemptBlockerID != 0 {
+			if effect.Kind != RuleEffectCantBlock || effect.BlockedSource || !effect.BlockedSelection.Empty() ||
+				p.Object.Exists || effect.AffectedObjectID != 0 || effect.AffectedSource || effect.AffectedAttached ||
+				effect.AffectedPlayerRef.Kind() == PlayerReferenceNone {
+				return errors.New("a blocker exemption requires an unconditional group can't-block effect with an affected player reference")
+			}
+			if err := validatePlayerReference(effect.AffectedPlayerRef, targets, checkTargets); err != nil {
+				return err
+			}
+		}
 		switch effect.Kind {
 		case RuleEffectPlayFromGraveyardPerPermanentType:
 			return errors.New("permanent-type graveyard permission requires an effective battlefield static ability")

@@ -1880,6 +1880,9 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 	if effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0 {
 		v.add(faceName, appendPath(path, "RequiredBlockAttackerRef"), CardDefIssueInvalidRuleEffect, "a directed block requirement must be created by an ApplyRule instruction")
 	}
+	if effect.ExemptBlockerID != 0 {
+		v.add(faceName, appendPath(path, "ExemptBlockerID"), CardDefIssueInvalidRuleEffect, "a blocker exemption names an object chosen at resolution, not in a static declaration")
+	}
 	if err := effect.BlockerRestriction.validate(); err != nil {
 		v.add(faceName, appendPath(path, "BlockerRestriction"), CardDefIssueInvalidRuleEffect, err.Error())
 	}
