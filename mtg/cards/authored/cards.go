@@ -72,14 +72,14 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, Delirium)
 	entries = append(entries, JwarIsleAvenger, GoblinFreerunner, BoulderSalvo, FallOfTheTitans, ComparativeAnalysis,
 		IllusoryAngel, SkyshroudCondor,
-		ContainmentMembrane, GripOfTheRoil,
+		ContainmentMembrane, GripOfTheRoil, StupefyingTouch,
 		Sandskin, GhostlyPossession, GaseousForm)
 	entries = append(entries, MercilessHarlequin, DistractTheGuards, BrotherhoodAmbushers, AchillesDavenport, RestartSequence)
 	entries = append(entries, EagleVision)
 	entries = append(entries, ControlledInstincts, EncaseInIce, EntanglingVines, GlimmerdustNap,
 		GiftOfParadise, ShelteredAerie, NewHorizons, MindHarness)
 	entries = append(entries, StopCold, FloodTheEngine)
-	entries = append(entries, Roots, TrappedInTheTower)
+	entries = append(entries, Roots, TrappedInTheTower, DetainmentSpell)
 	entries = append(entries, HewedStoneRetainers)
 	entries = append(entries, SearingTouch, SeethingAnger, MindPeel, ElvishFury)
 	entries = append(entries, Panic, Aleatory, ChaoticStrike, GorillaWarCry)
