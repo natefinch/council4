@@ -123,11 +123,11 @@ func projectActivationCosts(s ManaState, playerID game.PlayerID, witness additio
 		}
 	}
 	for _, addition := range witness.plan.counterAdds {
-		amount, ok := s.CounterPlacement(playerID, addition.source.ObjectID, addition.kind, addition.amount)
+		amount, ok := s.CounterPlacement(playerID, addition.recipient.ObjectID, addition.kind, addition.amount)
 		if !ok {
 			return game.ResourceProjection{}, false
 		}
-		edit(addition.source.ObjectID, func(r *game.PermanentResources) { r.Counters[addition.kind] += amount })
+		edit(addition.recipient.ObjectID, func(r *game.PermanentResources) { r.Counters[addition.kind] += max(amount, 0) })
 	}
 	for _, permanent := range append(slices.Clone(witness.plan.sacrifices), witness.plan.exilePermanents...) {
 		p.LastKnown[permanent.ObjectID] = s.ProjectResources(p).(ManaState).ManaSourceSnapshot(permanent.ObjectID)
@@ -201,7 +201,7 @@ func translateAdditionalPlan(s State, p additionalCostPlan) additionalCostPlan {
 	}
 	p.counterAdds = slices.Clone(p.counterAdds)
 	for i := range p.counterAdds {
-		p.counterAdds[i].source = resolve(p.counterAdds[i].source)
+		p.counterAdds[i].recipient = resolve(p.counterAdds[i].recipient)
 	}
 	return p
 }

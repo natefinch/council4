@@ -435,7 +435,12 @@ func (s *rulesPaymentState) RemoveCounters(playerID game.PlayerID, p *game.Perma
 
 func (s *rulesPaymentState) AddCounters(playerID game.PlayerID, p *game.Permanent, kind counter.Kind, amount int) bool {
 	s.assertWritable()
-	return addCountersToPermanentControlledBy(s.g, playerID, p, kind, amount)
+	if p == nil || amount <= 0 {
+		return false
+	}
+	// A replacement modifying the placement does not invalidate payment (CR 118.11).
+	addCountersToPermanentControlledByAmount(s.g, playerID, p, kind, amount)
+	return true
 }
 
 func (s *rulesPaymentState) ExertPermanent(playerID game.PlayerID, p *game.Permanent) bool {

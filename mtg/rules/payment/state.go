@@ -263,7 +263,8 @@ type stateMutations interface {
 	// permanent, publishing the removal.
 	RemoveCounters(playerID game.PlayerID, p *game.Permanent, kind counter.Kind, amount int) bool
 
-	// AddCounters adds amount counters of kind to a permanent.
+	// AddCounters pays a counter placement cost. A replacement can change the
+	// amount, including reducing it to zero without making payment fail.
 	AddCounters(playerID game.PlayerID, p *game.Permanent, kind counter.Kind, amount int) bool
 
 	// ExertPermanent has playerID exert a permanent: it won't untap during that

@@ -404,7 +404,7 @@ func appendComponentPreferences(prefs *Preferences, additional cost.Additional, 
 		}
 	case cost.AdditionalReturnToHand, cost.AdditionalReturnUnblockedAttacker:
 		next.ReturnChoices = append(next.ReturnChoices, choice.Objects...)
-	case cost.AdditionalChoosePermanent:
+	case cost.AdditionalChoosePermanent, cost.AdditionalPutCounterOnPermanent:
 		next.choosePermanentChoices = append(next.choosePermanentChoices, choice.Objects...)
 	case cost.AdditionalDiscard:
 		next.DiscardChoices = append(next.DiscardChoices, choice.Objects...)
@@ -511,6 +511,13 @@ func selectComponent(s State, player game.PlayerID, additional cost.Additional, 
 	var weight func(id.ID) int
 	threshold := 0
 	switch additional.Kind {
+	case cost.AdditionalPutCounterOnPermanent:
+		if amount <= 0 || !additional.CounterKind.Valid() || additional.CounterKind.PlayerOnly() {
+			return false
+		}
+		// Amount counts counters, not recipients.
+		amount = 1
+		candidates = permanentIDs(CandidatePermanentsForCost(s, player, additional, source))
 	case cost.AdditionalChoosePermanent:
 		candidates = permanentIDs(CandidatePermanentsForCost(s, player, additional, source))
 	case cost.AdditionalSacrifice, cost.AdditionalTapPermanents, cost.AdditionalReturnToHand, cost.AdditionalReturnUnblockedAttacker:
