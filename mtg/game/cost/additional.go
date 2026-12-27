@@ -219,7 +219,9 @@ type Additional struct {
 	// another creature").
 	ExcludeSource bool
 	// RequireSource binds a card-zone cost to the activating source card
-	// ("discard this card"), rather than any card in that zone.
+	// ("discard this card"). For AdditionalReturnToHand it instead requires
+	// the activating battlefield object ("return this permanent"), not a
+	// permanent found by following the source card into a new incarnation.
 	RequireSource bool
 
 	// TotalPowerAtLeast, when positive, changes an AdditionalTapPermanents cost
