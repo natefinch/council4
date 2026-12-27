@@ -114,7 +114,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, LordOfThePit, LiegeOfThePit)
 	entries = append(entries, FangedFlames, TouchOfTheVoid, RebelSalvo, KonstrariImproviserSoulTether,
 		StingerquillVoxmancerViciousVerse, WoodworkProdigySoulTether,
-		MilitantInquisitor, ManifestDread, DevilsPlay, OxiddaFinisher)
+		MilitantInquisitor, ManifestDread, FierceInvocation, DevilsPlay, Wildcall, OxiddaFinisher)
 	entries = append(entries, BurrentonBombardier, BreakTies, FowlStrike, SwellOfCourage, HuntingTriad,
 		MosquitoGuard, Earthbrawn, WrensRunHydra, RusticClachan, BannerhideKrushok)
 	entries = append(entries, KatakiWarsWage, EnergyFlux)
