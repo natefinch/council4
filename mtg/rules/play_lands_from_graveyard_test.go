@@ -57,3 +57,20 @@ func TestApplyPlayLandFromGraveyardWithStatic(t *testing.T) {
 		t.Fatal("land remained in the graveyard after being played")
 	}
 }
+
+func TestProhibitedLandEntryRestoresGraveyardCard(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	playLandsFromGraveyardPermanent(g, game.Player1)
+	grafdiggersCagePermanent(g, game.Player2)
+	landID := addCardToGraveyard(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
+		Name: "Creature land", Types: []types.Card{types.Land, types.Creature}}})
+	setMainPhasePriority(g, game.Player1)
+
+	play := action.PlayLandFaceFromZone(landID, zone.Graveyard, game.FaceFront)
+	if NewEngine(nil).applyAction(g, game.Player1, play) {
+		t.Fatal("prohibited entry counted as a completed land play")
+	}
+	if !g.Players[game.Player1].Graveyard.Contains(landID) || g.Turn.LandsPlayedThisTurn != 0 {
+		t.Fatal("prohibited entry must preserve the card and land allowance")
+	}
+}
