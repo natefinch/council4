@@ -197,7 +197,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, AboutFace, InsideOut, Transmutation, TwistedImage)
 	entries = append(entries, PossessedAven, PossessedCentaur, PossessedNomad, PossessedBarbarian)
 	entries = append(entries, DusyutEarthcarver, KinTreeNurturer, SandskitterOutrider, FortressKinGuard)
-	entries = append(entries, FlailingManticore, FanFavorite, FlailingOgre)
+	entries = append(entries, FlailingManticore, FlailingSoldier, FanFavorite, FlailingOgre)
 	entries = append(entries, BarbedSliver, SpectralSliver, ArmorSliver)
 	entries = append(entries, CollectorOuphe, StonySilence, NullRod)
 	entries = append(entries, TorporOrb)

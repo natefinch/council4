@@ -43,6 +43,43 @@ func TestFlailingManticoreAnyPlayerPumpAndShrink(t *testing.T) {
 	})
 }
 
+// Source review: pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
+// Flailing Soldier Oracle ID 2c1dd6f4-2db5-449d-9ed8-579d98cfcfb8, assigned
+// Mercadian Masques printing fb44b0f6-0608-40d6-9eaa-48e5a834701f, {R},
+// Creature — Human Soldier 2/2. Oracle text matches the pin:
+// "{1}: This creature gets +1/+1 until end of turn. Any player may activate
+// this ability.
+// {1}: This creature gets -1/-1 until end of turn. Any player may activate
+// this ability."
+// Scryfall card and rulings sources:
+// https://api.scryfall.com/cards/fb44b0f6-0608-40d6-9eaa-48e5a834701f
+// https://api.scryfall.com/cards/fb44b0f6-0608-40d6-9eaa-48e5a834701f/rulings
+// Retrieved 2026-12-26; rulings response was empty (retained at
+// .cardwork/flailing-soldier-rulings.json).
+// Read the official Wizards Comprehensive Rules effective November 6, 2026:
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+// Verified local copy .cardwork/MagicCompRules-20261106.txt, SHA-256
+// 524f5195a1e5f54bb13c735edf399ac717a4458e2713f398d1a3e6877186b829.
+// Read 117.1b, 602.1a-b, 602.2-2b, 113.8, 611.2a, 613.4c and 514.2:
+// any player with priority may activate; the activator pays {1} and controls
+// the stack ability, whose resolving +1/+1 or -1/-1 effect applies in layer 7c
+// until cleanup.
+func TestFlailingSoldierAnyPlayerPumpAndShrink(t *testing.T) {
+	t.Run("Flailing Soldier", func(t *testing.T) {
+		runAnyPlayerPumpCreatureScenarios(t, anyPlayerPumpScenario{
+			oracleID: "2c1dd6f4-2db5-449d-9ed8-579d98cfcfb8",
+			name:     "Flailing Soldier",
+			generic:  0,
+			color:    mana.R,
+			scenarios: []anyPlayerPumpActivation{
+				{name: "any player pays {1} to pump", ability: 0, activator: game.Player2, delta: 1},
+				{name: "any player pays {1} to shrink", ability: 1, activator: game.Player3, delta: -1},
+			},
+		})
+	})
+}
+
 // Source review: pinned-corpus SHA-256
 // 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
 // Fan Favorite Oracle ID 9991c9f2-cb6e-4cfe-a3b7-650212454195, printing
