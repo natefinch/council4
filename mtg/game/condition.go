@@ -359,7 +359,8 @@ type Condition struct {
 	// TurnWindow checks the current position in the turn.
 	TurnWindow opt.V[TurnWindow]
 	// ControllerAttackedThisStep requires that the context controller was
-	// attacked in the current declare attackers step, not in an earlier combat.
+	// attacked directly by a declared attacker in the current declare attackers
+	// step (CR 508.4, 508.6).
 	ControllerAttackedThisStep bool
 
 	// ControllerTurnOfGameAtMost is satisfied when it is currently the context
