@@ -101,6 +101,12 @@ cost.Additional{
 }
 ```
 
+For an activated cost such as "Return this enchantment to its owner's hand",
+use `cost.Additional{Kind: cost.AdditionalReturnToHand, RequireSource: true}`.
+This selects the ability's exact source permanent, not any matching object.
+Do not add a type filter for "this enchantment": the phrase still identifies
+the source if its type changes (CR 700.7).
+
 `Source` identifies the zone that supplies cards for costs that choose cards
 outside the battlefield. `zone.None` leaves the default to the rules module.
 The current default for `AdditionalExile` is the graveyard, while

@@ -20,6 +20,8 @@ type objectCostChoice struct {
 	// excludeSource drops the cost's own source permanent, backing "another"
 	// object costs.
 	excludeSource bool
+	// requireSource limits self-return to the source battlefield object.
+	requireSource bool
 	// requireUntapped restricts eligibility to untapped permanents, for tap
 	// costs that tap the chosen permanents.
 	requireUntapped bool
@@ -37,13 +39,14 @@ func objectCostChoiceForCost(additional cost.Additional) (objectCostChoice, bool
 	return objectCostChoice{
 		selection:       sel,
 		excludeSource:   additional.ExcludeSource,
+		requireSource:   additional.Kind == cost.AdditionalReturnToHand && additional.RequireSource,
 		requireUntapped: additional.Kind == cost.AdditionalTapPermanents || additional.RequireUntapped,
 	}, true
 }
 
 // permanentSatisfiesObjectCost reports whether one permanent is an eligible
 // object for the cost: the player controls it (continuous-effect aware), it is
-// not phased out, it honors any untapped/"another" restriction, and it matches
+// not phased out, it honors any untapped or source restriction, and it matches
 // the canonical selection. It is the single per-permanent gate shared by
 // candidate enumeration, preference validation, and deterministic fallback.
 func permanentSatisfiesObjectCost(s State, playerID game.PlayerID, p *game.Permanent, choice objectCostChoice, source *game.Permanent) bool {
@@ -51,6 +54,9 @@ func permanentSatisfiesObjectCost(s State, playerID game.PlayerID, p *game.Perma
 		return false
 	}
 	if choice.requireUntapped && p.Tapped {
+		return false
+	}
+	if choice.requireSource && (source == nil || p.ObjectID != source.ObjectID) {
 		return false
 	}
 	if choice.excludeSource && source != nil && p.ObjectID == source.ObjectID {
