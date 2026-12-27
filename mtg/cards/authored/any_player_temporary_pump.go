@@ -28,6 +28,13 @@ var (
 		Verification: "mtg/rules/any_player_temporary_pump_test.go: " +
 			"TestFlailingManticoreAnyPlayerPumpAndShrink",
 	}
+	FlailingSoldier = cardset.Entry{
+		OracleID: "2c1dd6f4-2db5-449d-9ed8-579d98cfcfb8",
+		Name:     "Flailing Soldier",
+		New:      newFlailingSoldier,
+		Verification: "mtg/rules/any_player_temporary_pump_test.go: " +
+			"TestFlailingSoldierAnyPlayerPumpAndShrink/Flailing_Soldier",
+	}
 	FanFavorite = cardset.Entry{
 		OracleID: fanFavoriteOracleID,
 		Name:     "Fan Favorite",
@@ -50,6 +57,17 @@ func newFlailingManticore() *game.CardDef {
 		[]types.Sub{types.Manticore}, 3, 3,
 		"Flying, first strike\n"+flailingPumpText+"\n"+flailingShrinkText,
 		[]game.StaticAbility{game.FlyingStaticBody, game.FirstStrikeStaticBody},
+		anyPlayerTemporaryPumpAbility(flailingPumpText, 1, 1),
+		anyPlayerTemporaryPumpAbility(flailingShrinkText, 1, -1),
+	)
+}
+
+func newFlailingSoldier() *game.CardDef {
+	return newAnyPlayerTemporaryPumpCreature(
+		"Flailing Soldier", cost.Mana{cost.R}, color.Red,
+		[]types.Sub{types.Human, types.Soldier}, 2, 2,
+		flailingPumpText+"\n"+flailingShrinkText,
+		nil,
 		anyPlayerTemporaryPumpAbility(flailingPumpText, 1, 1),
 		anyPlayerTemporaryPumpAbility(flailingShrinkText, 1, -1),
 	)
