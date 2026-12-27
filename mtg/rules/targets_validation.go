@@ -435,7 +435,8 @@ func targetsMatchSpecSlice(g *game.Game, controller game.PlayerID, source *game.
 		}
 		seen[target] = true
 	}
-	return targetsSatisfySameGraveyard(g, spec, targets)
+	return targetsSatisfySameGraveyard(g, spec, targets) &&
+		(!spec.ShareCreatureSubtype || targetsShareCreatureSubtype(g, targets, false))
 }
 
 func spellHasAnyLegalTargets(g *game.Game, card *game.CardDef, obj *game.StackObject) bool {
@@ -619,15 +620,17 @@ func rescreenTargetsAtResolution(
 	targetIndex := 0
 	for specIndex := range specs {
 		spec := normalizeTargetSpec(&specs[specIndex])
+		count := counts[specIndex]
+		sharesSubtype := !spec.ShareCreatureSubtype || targetsShareCreatureSubtype(g, targets[targetIndex:targetIndex+count], true)
 		var graveyardPlayer opt.V[game.PlayerID]
 		if spec.GraveyardOfPreviousTargetPlayer {
 			// A player target can become illegal without changing which
 			// graveyard the other targets must be in.
 			graveyardPlayer = previousTargetPlayer(targets[:targetIndex], counts[:specIndex])
 		}
-		for range counts[specIndex] {
+		for range count {
 			target := rechecked[targetIndex]
-			if targetLegalForSpecAtResolution(g, controller, source, sourceObjectID, triggerEvent, &spec, target) &&
+			if sharesSubtype && targetLegalForSpecAtResolution(g, controller, source, sourceObjectID, triggerEvent, &spec, target) &&
 				(!spec.GraveyardOfPreviousTargetPlayer || targetInPlayerGraveyard(g, target, graveyardPlayer)) &&
 				targetSatisfiesXBounds(g, &spec, target, xValue) {
 				anyLegal = true

@@ -28,6 +28,33 @@ func TestValidateCardDefReportsInvalidTargetSpec(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefSharedCreatureSubtypeRequiresFixedGraveyardPair(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		change func(*TargetSpec)
+	}{
+		{"GraveyardPair", nil},
+		{"ExiledPair", func(s *TargetSpec) { s.TargetZone = zone.Exile }},
+		{"MixedTargets", func(s *TargetSpec) { s.Allow |= TargetAllowPermanent }},
+		{"VariableCount", func(s *TargetSpec) { s.MinTargets = 1 }},
+		{"TriggerCount", func(s *TargetSpec) { s.MaxTargetsFromTriggerEventX = true }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			spec := TargetSpec{MinTargets: 2, MaxTargets: 2, Allow: TargetAllowCard, TargetZone: zone.Graveyard, ShareCreatureSubtype: true}
+			if test.change != nil {
+				test.change(&spec)
+			}
+			def := &CardDef{CardFace: CardFace{
+				Name: "Shared creature subtype fixture", Types: []types.Card{types.Sorcery},
+				SpellAbility: opt.Val(Mode{Targets: []TargetSpec{spec}}.Ability()),
+			}}
+			if issues := ValidateCardDef(def); hasCardDefIssue(issues, CardDefIssueInvalidTargetSpec) != (test.change != nil) {
+				t.Fatalf("unexpected target-spec validation: %+v", issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefActivePlayerControlRequiresPermanentTarget(t *testing.T) {
 	for _, test := range []struct {
 		name        string

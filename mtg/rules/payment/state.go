@@ -280,8 +280,8 @@ type stateMutations interface {
 	// SetPlayerEnergyCounters sets a player's energy counter total.
 	SetPlayerEnergyCounters(playerID game.PlayerID, amount int) bool
 
-	// EmitZoneChange emits a zone-change game event.
-	EmitZoneChange(event game.Event)
+	// ExileForDelve moves a graveyard card to exile as part of paying delve.
+	ExileForDelve(playerID game.PlayerID, cardID id.ID) bool
 
 	// EmitCardReveal records that a card was revealed from a zone while paying a cost.
 	EmitCardReveal(playerID game.PlayerID, sourceCardID, cardID id.ID, from zone.Type)

@@ -67,6 +67,7 @@ func (g *Game) Clone() *Game {
 		CardStickers:                       cloneSliceMap(g.CardStickers),
 		ExileCounterExiledBy:               cloneComparableMap(g.ExileCounterExiledBy),
 		LastKnownInformation:               cloneMapFunc(g.LastKnownInformation, cloneObjectSnapshot),
+		GraveyardLastKnownSubtypes:          cloneSliceMap(g.GraveyardLastKnownSubtypes),
 		LinkedObjects:                      cloneLinkedObjects(g.LinkedObjects),
 		UntilSourceLeavesExiles:            cloneSliceFunc(g.UntilSourceLeavesExiles, cloneUntilSourceLeavesExile),
 		Turn:                               cloneTurnState(g.Turn),
@@ -140,6 +141,7 @@ func (g *Game) restoreOpaquePaymentWorld(before *Game) {
 	g.CardCounters = before.CardCounters
 	g.ExileCounterExiledBy = before.ExileCounterExiledBy
 	g.LastKnownInformation = before.LastKnownInformation
+	g.GraveyardLastKnownSubtypes = before.GraveyardLastKnownSubtypes
 	g.LinkedObjects = before.LinkedObjects
 	g.UntilSourceLeavesExiles = before.UntilSourceLeavesExiles
 	g.Turn = before.Turn

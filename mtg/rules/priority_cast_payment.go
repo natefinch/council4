@@ -17,11 +17,12 @@ import (
 // The procedure owns the source transition. Only an invalid proposal or an
 // opaque payment cancels it (CR 601.2, 734.1–2); normal choices retain a witness.
 type costedSpellSource struct {
-	player   game.PlayerID
-	card     id.ID
-	zone     zone.Type
-	place    castSourcePlace
-	counters castCounterTransition
+	player            game.PlayerID
+	card              id.ID
+	zone              zone.Type
+	place             castSourcePlace
+	counters          castCounterTransition
+	graveyardSubtypes graveyardSubtypeSnapshot
 }
 
 func (s *costedSpellSource) move(g *game.Game) bool {
@@ -30,6 +31,7 @@ func (s *costedSpellSource) move(g *game.Game) bool {
 		return false
 	}
 	s.counters = prepareCastCounterTransition(g, card, s.zone)
+	s.graveyardSubtypes = snapshotGraveyardSubtypes(g, s.card, s.zone)
 	s.place, ok = takeCastSourceCard(castSourcePlayer(g, g.Players[s.player], s.card, s.zone), s.card, s.zone)
 	if ok {
 		s.counters.apply(g)

@@ -446,6 +446,9 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 	}
 	endRandom(false)
 	closeManaWindow()
+	if descriptor.spellSource != nil {
+		descriptor.spellSource.graveyardSubtypes.remember(g)
+	}
 	if descriptor.commit != nil {
 		descriptor.commit(g, paid, agents, log, paymentStart)
 	}

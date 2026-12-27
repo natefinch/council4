@@ -7,7 +7,6 @@ import (
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
-	"github.com/natefinch/council4/mtg/game/zone"
 )
 
 // applyPaymentPlan applies a prevalidated mana payment plan, performing the
@@ -44,16 +43,9 @@ func applyPaymentPlan(s State, playerID game.PlayerID, plan paymentPlan) {
 		s.SetTapped(permanent, true)
 	}
 	for _, cardID := range plan.delveExiles {
-		if !player.Graveyard.Remove(cardID) {
+		if !s.ExileForDelve(playerID, cardID) {
 			panic("payment plan became invalid while exiling delve cards")
 		}
-		player.Exile.Add(cardID)
-		s.EmitZoneChange(game.Event{
-			Player:   playerID,
-			CardID:   cardID,
-			FromZone: zone.Graveyard,
-			ToZone:   zone.Exile,
-		})
 	}
 	for _, unit := range paymentUnits {
 		amount := plan.poolSpend[unit]
