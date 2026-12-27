@@ -1053,6 +1053,9 @@ type simultaneousCardMove struct {
 }
 
 type simultaneousCardMoveOptions struct {
+	// source supplies the resolving object's provenance when the owner is not
+	// necessarily the controller of the effect causing the moves.
+	source                     *game.StackObject
 	bottom                     bool
 	libraryArrangement         libraryArrivalArrangement
 	unloggedReplacementChoices bool
@@ -1111,6 +1114,11 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 			event := game.Event{
 				Kind: game.EventZoneChanged, Controller: owner, Player: owner, CardID: card.ID,
 				FromZone: move.fromZone, ToZone: toZone, SimultaneousID: simultaneousID, Amount: move.eventAmount,
+			}
+			if options.source != nil {
+				event.SourceID = stackObjectSourceID(options.source)
+				event.StackObjectID = stackObjectID(options.source)
+				event.Controller = stackObjectController(options.source)
 			}
 			replacement := prepareCardMoveReplacement(g, event, options.unloggedReplacementChoices)
 			prepared[index] = opt.Val(preparedMove{move: move, owner: owner, event: event, replacement: replacement})

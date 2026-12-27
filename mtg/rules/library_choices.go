@@ -853,10 +853,16 @@ func manifestDreadChoiceRequest(g *game.Game, playerID game.PlayerID, cards []id
 // computed from the spec independently of who decides so fail-to-find stays
 // correct.
 func (e *Engine) chooseSearchMatches(g *game.Game, agents [game.NumPlayers]PlayerAgent, log *TurnLog, decider game.PlayerID, candidates []id.ID, amount, minChoices int) []id.ID {
+	return selectSearchMatches(g, decider, candidates, amount, minChoices, func(request game.ChoiceRequest) []int {
+		return e.chooseChoice(g, agents, request, log)
+	})
+}
+
+func selectSearchMatches(g *game.Game, decider game.PlayerID, candidates []id.ID, amount, minChoices int, choose func(game.ChoiceRequest) []int) []id.ID {
 	if len(candidates) == 0 || amount <= 0 {
 		return nil
 	}
-	selected := e.chooseChoice(g, agents, searchChoiceRequest(g, decider, candidates, amount, minChoices), log)
+	selected := choose(searchChoiceRequest(g, decider, candidates, amount, minChoices))
 	found := make([]id.ID, 0, len(selected))
 	for _, index := range selected {
 		if index >= 0 && index < len(candidates) {

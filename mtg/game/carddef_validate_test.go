@@ -683,7 +683,18 @@ func TestValidateCardDefReportsTypedSearchProblems(t *testing.T) {
 		{name: "missing zones"},
 		{
 			name: "unsupported destination",
-			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Exile},
+			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Command},
+		},
+		{
+			name: "split destination to exile",
+			spec: SearchSpec{
+				SourceZone: zone.Library, Destination: zone.Hand,
+				SplitDestination: opt.Val(SearchDestination{Zone: zone.Exile}),
+			},
+		},
+		{
+			name: "face-up exile with reveal rider",
+			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Exile, Reveal: true},
 		},
 		{
 			name: "empty supertype",

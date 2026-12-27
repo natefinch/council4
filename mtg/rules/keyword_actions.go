@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"slices"
+
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/compare"
 	"github.com/natefinch/council4/mtg/game/cost"
@@ -213,6 +215,9 @@ func searchSpecSupported(spec game.SearchSpec) bool {
 			len(spec.SlotFilters) == 0 &&
 			spec.DestinationPosition == game.SearchPositionUnspecified
 	}
+	if spec.Destination == zone.Exile {
+		return spec.SupportsFaceUpExile()
+	}
 	if spec.ConditionalShuffle {
 		// The choose-your-zones, publish-searched multi-zone search (Finale of
 		// Devastation) puts one found card into the hand or onto the battlefield
@@ -326,6 +331,20 @@ func (e *Engine) searchLibrary(g *game.Game, obj *game.StackObject, agents [game
 			candidates = append(candidates, cardID)
 		}
 	}
+	if spec.Destination == zone.Exile {
+		minChoices := 0
+		if spec.FailToFindPolicy != game.SearchMayFailToFind && spec.IsUnrestricted() {
+			minChoices = amount // CR 701.23d; the request clamps this to available cards.
+		}
+		found := selectSearchMatches(g, control.searcher, candidates, amount, minChoices, func(request game.ChoiceRequest) []int {
+			// Redacted indices could still link public exile arrivals to their
+			// prior positions in the hidden library. Keep answers in seat replay.
+			request.Private = true
+			return e.chooseUnloggedChoice(g, agents, request, log)
+		})
+		defer player.Library.Shuffle(e.rng)
+		return e.placeFaceUpSearchExile(g, obj, agents, log, playerID, found, control), nil
+	}
 	if spec.AnyNumber {
 		// "any number of" is unbounded: the player may take none up to every
 		// matching card. The primitive carries no meaningful count, so the choice
@@ -334,8 +353,7 @@ func (e *Engine) searchLibrary(g *game.Game, obj *game.StackObject, agents [game
 		amount = len(candidates)
 	}
 	// The searching player chooses which matching cards to take. Qualified
-	// searches may legally fail to find even when matches exist (CR 701.19e);
-	// unrestricted exact-card searches must find one when the library is nonempty.
+	// searches may legally fail to find even when matches exist (CR 701.23b).
 	// A correlated search ("that share a land type") chooses cards through a
 	// staged dependent choice that only offers cards still able to share a subtype
 	// with those already chosen, so an illegal combination can never be assembled.
@@ -399,6 +417,41 @@ func (e *Engine) searchLibrary(g *game.Game, obj *game.StackObject, agents [game
 		}
 	}
 	return placedAny, foundPermanent
+}
+
+// placeFaceUpSearchExile moves the fixed set together. Publish in stable card
+// ID order, not the cards' former library positions or the private pick order.
+func (e *Engine) placeFaceUpSearchExile(g *game.Game, obj *game.StackObject, agents [game.NumPlayers]PlayerAgent, log *TurnLog, playerID game.PlayerID, found []id.ID, control searchControl) bool {
+	slices.Sort(found)
+	moves := make([]simultaneousCardMove, 0, len(found))
+	sources := make(map[id.ID]searchExileSource)
+	for _, cardID := range found {
+		card, ok := g.GetCardInstance(cardID)
+		if !ok {
+			continue
+		}
+		moves = append(moves, simultaneousCardMove{
+			card:     game.ZoneCardSnapshot{CardID: cardID, ZoneVersion: card.ZoneVersion},
+			fromZone: zone.Library, eventAmount: 1,
+		})
+		if control.exileFinds {
+			sources[cardID] = e.chooseSearchExileSource(g, agents, log, control, playerID, cardID, true)
+		}
+	}
+	if len(moves) == 0 {
+		return false
+	}
+	return moveCardsBetweenZonesSimultaneously(g, moves, zone.Exile, g.IDGen.Next(), simultaneousCardMoveOptions{
+		source: obj, unloggedReplacementChoices: true,
+		graveyardOrder: func(owner game.PlayerID, arrivals []id.ID) []int {
+			return e.chooseUnloggedChoice(g, agents, hiddenLibraryGraveyardOrderRequest(g, owner, arrivals), log)
+		},
+		onArrival: func(event game.Event) {
+			if source, controlled := sources[event.CardID]; controlled && event.ToZone == zone.Exile {
+				grantSearchExilePlayPermission(g, source, event.CardID)
+			}
+		},
+	})
 }
 
 // searchLibraryAndGraveyard resolves a "search your library and/or graveyard for
