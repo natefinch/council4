@@ -210,6 +210,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, StrangeInversion)
 	entries = append(entries, GhituFire, Rout, MysticalTether)
 	entries = append(entries, BouncingBeebles, ScrapdiverSerpent, NeurokSpy)
+	entries = append(entries, MechanShieldmate, ShipwreckSentry)
 	entries = append(entries, BogRats, RampartCrawler, Juggernaut)
 	entries = append(entries, PhoenixOfAsh, UnderworldRageHound, LoathsomeChimera, OxOfAgonas)
 	entries = append(entries, IronclawBuzzardiers, IronclawOrcs, BrassclawOrcs)
