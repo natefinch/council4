@@ -140,7 +140,8 @@ func (e *Engine) resolutionSpell(g *game.Game, source *game.Player, card *game.C
 			events = prepareTargetEvents(g, object)
 			return true
 		},
-		lock: func(*game.Game) payment.Request { return payment.ForSpell(request) },
+		divide: def,
+		lock:   func(*game.Game) payment.Request { return payment.ForSpell(request) },
 		commit: func(g *game.Game, paid payment.ApplyResult, _ [game.NumPlayers]PlayerAgent, _ *TurnLog, _ int) {
 			result := paid.Spell
 			totalSpend := paid.TotalSpellPoolSpend()

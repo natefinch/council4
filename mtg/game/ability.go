@@ -2219,6 +2219,12 @@ type TargetSpec struct {
 	// MaxTargets is the maximum number of targets.
 	MaxTargets int
 
+	// DamageDivision is a fixed amount of damage or damage prevention to
+	// divide among this spell target spec's chosen targets during casting
+	// (CR 601.2d). Each chosen target gets at least one. Zero means there is
+	// no division to announce. MaxTargets must not exceed DamageDivision.
+	DamageDivision int
+
 	// MaxTargetsFromTriggerEventX replaces MaxTargets with the triggering
 	// event's X value when the triggered ability is put on the stack.
 	MaxTargetsFromTriggerEventX bool

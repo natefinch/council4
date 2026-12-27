@@ -164,7 +164,12 @@ func (v *cardDefValidator) validateFace(faceName, path string, face *CardFace) {
 	if face.SpellAbility.Exists {
 		spellPath := appendPath(path, "SpellAbility")
 		content := &face.SpellAbility.Val
-		v.validateAbilityBody(faceName, spellPath, content, nil)
+		if contentUsesTriggeredX(content) {
+			v.add(faceName, spellPath, CardDefIssueInvalidAbilityBody, "X-limited modes and targets are supported only on triggered abilities")
+		}
+		_, splice := face.SpliceCost()
+		v.validateAbilityContentWithLinked(faceName, spellPath, *content, nil, nil, nil,
+			!splice && (face.HasType(types.Instant) || face.HasType(types.Sorcery)))
 		checkGates := func(path string, specs []TargetSpec) {
 			for i, spec := range specs {
 				if int(spec.AlternativeCost) > len(face.AlternativeCosts) {
@@ -806,7 +811,7 @@ func validateEnterBattlefieldResolutionPaymentDynamic(name string, dynamic *Dyna
 }
 
 func (v *cardDefValidator) validateAbilityContent(faceName, path string, content AbilityContent, fallbackTargets []TargetSpec) {
-	v.validateAbilityContentWithLinked(faceName, path, content, fallbackTargets, nil, nil)
+	v.validateAbilityContentWithLinked(faceName, path, content, fallbackTargets, nil, nil, false)
 }
 
 func (v *cardDefValidator) validateAbilityContentWithLinked(
@@ -815,6 +820,7 @@ func (v *cardDefValidator) validateAbilityContentWithLinked(
 	fallbackTargets []TargetSpec,
 	inheritedLinked map[LinkedKey]int,
 	capturedTargets []TargetSpec,
+	spellDivision bool,
 ) {
 	if len(content.Modes) == 0 {
 		v.add(faceName, path, CardDefIssueInvalidAbilityBody, "ability content has no modes")
@@ -871,7 +877,7 @@ func (v *cardDefValidator) validateAbilityContentWithLinked(
 	}
 	for i := range content.SharedTargets {
 		targetPath := appendPath(path, fmt.Sprintf("SharedTargets[%d]", i))
-		v.validateTargetSpec(faceName, targetPath, &content.SharedTargets[i])
+		v.validateTargetSpecWithDivision(faceName, targetPath, &content.SharedTargets[i], spellDivision)
 		v.validateTargetPlayerGraveyard(faceName, targetPath, &content.SharedTargets[i], content.SharedTargets[:i])
 	}
 	for i := range content.Modes {
@@ -887,7 +893,7 @@ func (v *cardDefValidator) validateAbilityContentWithLinked(
 		}
 		for j := range mode.Targets {
 			targetPath := appendPath(modePath, fmt.Sprintf("Targets[%d]", j))
-			v.validateTargetSpec(faceName, targetPath, &mode.Targets[j])
+			v.validateTargetSpecWithDivision(faceName, targetPath, &mode.Targets[j], spellDivision)
 			prior := mode.Targets[:j]
 			if j == 0 {
 				prior = content.SharedTargets
@@ -1291,6 +1297,7 @@ func (v *cardDefValidator) validateInstructionSequence(
 				nil,
 				publishedLinked,
 				targets,
+				false,
 			)
 		}
 		if extraTurn, ok := seq[i].Primitive.(TakeExtraTurn); ok {
@@ -1302,6 +1309,7 @@ func (v *cardDefValidator) validateInstructionSequence(
 					nil,
 					publishedLinked,
 					targets,
+					false,
 				)
 			}
 		}
@@ -1313,6 +1321,7 @@ func (v *cardDefValidator) validateInstructionSequence(
 				nil,
 				publishedLinked,
 				targets,
+				false,
 			)
 		}
 		if emblem, ok := seq[i].Primitive.(CreateEmblem); ok {
@@ -1368,12 +1377,29 @@ func (v *cardDefValidator) validateKickerKeywordCost(faceName, path string, kick
 const knownTargetAllows = TargetAllowPermanent | TargetAllowPlayer | TargetAllowStackObject | TargetAllowCard
 
 func (v *cardDefValidator) validateTargetSpec(faceName, path string, target *TargetSpec) {
+	v.validateTargetSpecWithDivision(faceName, path, target, false)
+}
+
+func (v *cardDefValidator) validateTargetSpecWithDivision(faceName, path string, target *TargetSpec, spellDivision bool) {
 	if target.MinTargets < 0 || target.MaxTargets < 0 {
 		v.add(faceName, path, CardDefIssueInvalidTargetSpec, "target counts must be non-negative")
 		return
 	}
 	if target.MaxTargets < target.MinTargets {
 		v.add(faceName, path, CardDefIssueInvalidTargetSpec, "max targets is less than min targets")
+	}
+	if target.DamageDivision != 0 {
+		kinds := target.MatchableKinds()
+		if !spellDivision {
+			v.add(faceName, appendPath(path, "DamageDivision"), CardDefIssueInvalidTargetSpec,
+				"damage division is supported only on instant or sorcery spell targets, not on spliced text")
+		}
+		if target.MaxTargets < 1 || target.MaxTargets > target.DamageDivision ||
+			target.CountEqualsX || target.CountEqualsKickerPlusOne || target.MaxTargetsFromTriggerEventX ||
+			kinds == 0 || kinds&^(TargetAllowPermanent|TargetAllowPlayer) != 0 || target.Chooser != TargetChooserController {
+			v.add(faceName, appendPath(path, "DamageDivision"), CardDefIssueInvalidTargetSpec,
+				"damage division requires a positive fixed total and caster-chosen permanent or player targets capped by that total")
+		}
 	}
 	if target.MaxTargetsFromX && (target.MinTargets != 0 || target.MaxTargets < 1 ||
 		target.CountEqualsX || target.CountEqualsKickerPlusOne || target.MaxTargetsFromTriggerEventX) {

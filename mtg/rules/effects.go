@@ -1,10 +1,11 @@
 package rules
 
 import (
-	"github.com/natefinch/council4/mtg/game/zone"
+	"slices"
 
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/id"
+	"github.com/natefinch/council4/mtg/game/zone"
 	"github.com/natefinch/council4/opt"
 )
 
@@ -28,12 +29,19 @@ func (e *Engine) resolveSpellEffectsWithChoices(g *game.Game, obj *game.StackObj
 	if !ok {
 		return
 	}
+	// The division belongs to the spell's declared body. Bonus and spliced
+	// bodies do not share its spec-index namespace.
+	allocations := obj.DamageAllocations
+	obj.DamageAllocations = nil
+	defer func() { obj.DamageAllocations = allocations }()
 	if obj.GiftPromised {
 		if gift, ok := spellGift(spellDef); ok {
 			e.resolveAbilityContentWithChoices(g, obj, gift.Delivery, agents, log)
 		}
 	}
+	obj.DamageAllocations = allocations
 	e.resolveAbilityContentWithChoices(g, obj, *ability, agents, log)
+	obj.DamageAllocations = nil
 	if obj.KickerPaid {
 		if kicker, ok := spellKicker(spellDef); ok {
 			e.resolveAbilityContentWithChoices(g, obj, kicker.BonusContent, agents, log)
@@ -96,14 +104,31 @@ func (e *Engine) resolveAbilityContentReceipt(g *game.Game, obj *game.StackObjec
 	var receipt game.InstructionResolutionResult
 	var available bool
 	allTargets := obj.Targets
+	allCounts := obj.TargetCounts
+	allAllocations := obj.DamageAllocations
+	if len(obj.ChosenModes) > 1 && sumTargetCounts(allCounts) != len(allTargets) {
+		panic("modal stack object target counts do not match runtime targets")
+	}
 	defer func() {
 		obj.Targets = allTargets
+		obj.TargetCounts = allCounts
+		obj.DamageAllocations = allAllocations
 	}()
 	for chosenIndex, modeIndex := range obj.ChosenModes {
 		if modeIndex < 0 || modeIndex >= len(content.Modes) {
 			continue
 		}
-		obj.Targets = targetsForChosenMode(content, obj, allTargets, chosenIndex)
+		if len(obj.ChosenModes) > 1 {
+			shared, start, end := targetSpecRangeForChosenMode(content, obj.ChosenModes, allCounts, chosenIndex)
+			obj.TargetCounts = slices.Concat(allCounts[:shared], allCounts[start:end])
+			if allAllocations != nil {
+				obj.DamageAllocations = slices.Concat(allAllocations[:shared], allAllocations[start:end])
+			}
+			sharedEnd := sumTargetCounts(allCounts[:shared])
+			modeStart := sumTargetCounts(allCounts[:start])
+			modeEnd := sumTargetCounts(allCounts[:end])
+			obj.Targets = slices.Concat(allTargets[:sharedEnd], allTargets[modeStart:modeEnd])
+		}
 		if !content.Modes[modeIndex].Program.IsZero() {
 			e.resolveProgram(g, obj, content.Modes[modeIndex], content.SharedTargets, agents, log)
 			continue
@@ -117,39 +142,29 @@ func (e *Engine) resolveAbilityContentReceipt(g *game.Game, obj *game.StackObjec
 	return receipt, available
 }
 
-func targetsForChosenMode(content game.AbilityContent, obj *game.StackObject, allTargets []game.Target, chosenIndex int) []game.Target {
-	if len(obj.ChosenModes) == 1 {
-		return allTargets
-	}
+func targetSpecRangeForChosenMode(content game.AbilityContent, modes, counts []int, chosenIndex int) (shared, start, end int) {
 	expectedCounts := len(content.SharedTargets)
-	for _, modeIndex := range obj.ChosenModes {
+	for _, modeIndex := range modes {
 		if modeIndex < 0 || modeIndex >= len(content.Modes) {
 			continue
 		}
 		expectedCounts += len(content.Modes[modeIndex].Targets)
 	}
-	if expectedCounts != len(obj.TargetCounts) {
+	if expectedCounts != len(counts) {
 		panic("modal stack object target counts do not match chosen mode targets")
 	}
 
-	sharedTargetCount := sumTargetCounts(obj.TargetCounts[:len(content.SharedTargets)])
-	countOffset := len(content.SharedTargets)
-	targetOffset := sharedTargetCount
-	if sumTargetCounts(obj.TargetCounts) != len(allTargets) {
-		panic("modal stack object target counts do not match runtime targets")
-	}
-	for i, modeIndex := range obj.ChosenModes {
+	shared = len(content.SharedTargets)
+	countOffset := shared
+	for i, modeIndex := range modes {
 		if modeIndex < 0 || modeIndex >= len(content.Modes) {
 			continue
 		}
 		nextCountOffset := countOffset + len(content.Modes[modeIndex].Targets)
-		modeTargetCount := sumTargetCounts(obj.TargetCounts[countOffset:nextCountOffset])
 		if i == chosenIndex {
-			targets := append([]game.Target(nil), allTargets[:sharedTargetCount]...)
-			return append(targets, allTargets[targetOffset:targetOffset+modeTargetCount]...)
+			return shared, countOffset, nextCountOffset
 		}
 		countOffset = nextCountOffset
-		targetOffset += modeTargetCount
 	}
 	panic("chosen mode target segment not found")
 }
