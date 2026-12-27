@@ -17,6 +17,9 @@ const etbClashCounterOracleText = etbClashCounterText +
 	" (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)"
 
 var (
+	adderStaffBoggartClashCounterProgram = game.ProgramReference{
+		ID: "c95e75fb-2bf2-431c-b7ca-d84236bffe5c/trigger/0", Version: "1",
+	}
 	nathsEliteClashCounterProgram = game.ProgramReference{
 		ID: "2445fb97-a9c9-4078-8a8e-64b8c3951c4a/trigger/0", Version: "1",
 	}
@@ -30,6 +33,16 @@ var (
 		ID: "c48ce36d-46c3-4432-8711-1b10f12efc90/trigger/0", Version: "1",
 	}
 
+	AdderStaffBoggart = cardset.Entry{
+		OracleID: "c95e75fb-2bf2-431c-b7ca-d84236bffe5c",
+		Name:     "Adder-Staff Boggart",
+		New:      newAdderStaffBoggart,
+		Programs: []cardprogram.Program{{
+			Reference: adderStaffBoggartClashCounterProgram,
+			Resolve:   resolveETBClashCounter,
+		}},
+		Verification: "mtg/rules/etb_clash_counter_test.go: TestETBClashCounterCreatures/Adder-Staff_Boggart",
+	}
 	NathsElite = cardset.Entry{
 		OracleID: "2445fb97-a9c9-4078-8a8e-64b8c3951c4a",
 		Name:     "Nath's Elite",
@@ -71,6 +84,14 @@ var (
 		Verification: "mtg/rules/etb_clash_counter_test.go: TestETBClashCounterCreatures/Bog_Hoodlums",
 	}
 )
+
+func newAdderStaffBoggart() *game.CardDef {
+	return newETBClashCounterCreature(
+		"Adder-Staff Boggart", color.Red, cost.Mana{cost.O(1), cost.R},
+		[]types.Sub{types.Goblin, types.Warrior}, 2, 1,
+		etbClashCounterOracleText, adderStaffBoggartClashCounterProgram,
+	)
+}
 
 func newNathsElite() *game.CardDef {
 	const lureText = "All creatures able to block this creature do so."

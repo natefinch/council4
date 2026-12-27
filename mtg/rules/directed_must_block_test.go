@@ -100,6 +100,56 @@ func resolveDirectedMustBlockCombat(
 
 // Source review: pinned Oracle corpus SHA-256
 // 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+// Rampant Elephant Oracle aaaaf370-6486-4e17-9a93-92e05ebcf29f, printing
+// 752642d2-3dad-4f58-b154-beb5982141dc: {3}{W}, Creature — Elephant, 2/2,
+// "{G}: Target creature blocks this creature this turn if able."
+// Scryfall rulings URI
+// https://api.scryfall.com/cards/752642d2-3dad-4f58-b154-beb5982141dc/rulings
+// returned an empty list on 2026-12-26. Official Wizards Comprehensive Rules,
+// effective 2026-11-06, https://magic.wizards.com/en/rules (TXT:
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt),
+// read 115.1c, 601.2c/f-h, 602.1-2, 608.2b, 509.1a-c, 611.2a, and 514.2.
+// The ability targets a creature and pays {G} on activation; on resolution it
+// creates a directed blocker requirement for this source through this turn.
+// At declaration the target must block this attacker if able, while restrictions
+// remain binding; "this turn" effects expire during cleanup.
+func TestRampantElephantMustBlockActivation(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	source := castDirectedMustBlockCard(
+		t, g, engine, "Rampant Elephant", mana.C, mana.C, mana.C, mana.W,
+	)
+	blocker := addCombatPermanent(g, game.Player2, vanillaCreature("Elephant target", 2, 2))
+	life := g.Players[game.Player2].Life
+
+	activateDirectedMustBlockAbility(t, g, engine, source, blocker, 0, mana.G)
+
+	g.Turn.ActivePlayer, g.Turn.PriorityPlayer = game.Player1, game.Player1
+	g.Turn.Phase, g.Turn.Step = game.PhaseCombat, game.StepDeclareAttackers
+	g.Combat = &game.CombatState{}
+	policies := simPassPolicies()
+	// The defender tries to declare no blockers; the Engine must enforce the
+	// resolved requirement and continue with the target creature blocking.
+	policies[game.Player2] = &bandBlockingAgent{}
+	after, ok := engine.Simulator().ResolveCombatWithAttackers(
+		g, game.Player1, attackPlayer2(source), policies,
+	)
+	if !ok {
+		t.Fatal("combat with Rampant Elephant was rejected")
+	}
+	if after.Execution.InvalidActions == 0 {
+		t.Fatal("the defender's no-block declaration was accepted despite the requirement")
+	}
+	if _, declared := blockEvents(after.Events, game.EventBlockerDeclared)[[2]id.ID{blocker.ObjectID, source.ObjectID}]; !declared {
+		t.Fatalf("the targeted creature did not block Rampant Elephant; events = %+v", after.Events)
+	}
+	if after.Players[game.Player2].Life != life {
+		t.Fatalf("defender life = %d, want %d after the forced block", after.Players[game.Player2].Life, life)
+	}
+}
+
+// Source review: pinned Oracle corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
 // Trumpeting Armodon Oracle 7fc3c2a5-2754-4237-8a37-cb3166c20c3c, printing
 // 38f94fd1-6f85-41ad-9674-f05cc893324f: {3}{G} 3/3 Elephant; "{1}{G}: Target
 // creature blocks this creature this turn if able." Scryfall rulings URI

@@ -11,6 +11,28 @@ import (
 )
 
 func TestETBClashCounterCreatures(t *testing.T) {
+	t.Run("Adder-Staff Boggart", func(t *testing.T) {
+		// Source review: pinned Oracle corpus 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
+		// Adder-Staff Boggart (Oracle c95e75fb-2bf2-431c-b7ca-d84236bffe5c,
+		// printing d116839f-6a3a-4a2e-a3ab-ea177c012746): "When this creature
+		// enters, clash with an opponent. If you win, put a +1/+1 counter on
+		// this creature." Reminder: "(Each clashing player reveals the top card
+		// of their library, then puts that card on their choice of the top or
+		// bottom. A player wins if their card had a greater mana value.)"
+		// Scryfall rulings https://api.scryfall.com/cards/d116839f-6a3a-4a2e-a3ab-ea177c012746/rulings
+		// queried 2026-12-26, no rulings. Official Comprehensive Rules effective
+		// 2026-11-06, MagicCompRules 20261106.txt:
+		// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt;
+		// read 601.2a/f/h, 603.2, 603.6a, 122.1a, 701.30a-d. Casting puts the
+		// creature on the stack and pays its cost; entering triggers the ability;
+		// clash reveals simultaneously, choices follow APNAP order, and only a
+		// strictly higher mana value wins; a +1/+1 counter raises P/T by one.
+		_, permanent := castAndResolveETBClashCounter(
+			t, "Adder-Staff Boggart", "c95e75fb-2bf2-431c-b7ca-d84236bffe5c", mana.R, 1,
+		)
+		requireCounterAfterWonClash(t, permanent)
+	})
+
 	t.Run("Nath's Elite", func(t *testing.T) {
 		// Source review: pinned Oracle corpus 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
 		// Nath's Elite (Oracle 2445fb97-a9c9-4078-8a8e-64b8c3951c4a, printing

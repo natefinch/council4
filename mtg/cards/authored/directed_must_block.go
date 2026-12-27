@@ -11,11 +11,13 @@ import (
 )
 
 const (
+	rampantElephantOracleID   = "aaaaf370-6486-4e17-9a93-92e05ebcf29f"
 	trumpetingArmodonOracleID = "7fc3c2a5-2754-4237-8a37-cb3166c20c3c"
 	tangleAnglerOracleID      = "887a9f2f-17b4-4a20-a464-9665cde6f293"
 	matsuTribeDecoyOracleID   = "90d8020c-a3e4-4dee-9abf-25d80406b8ab"
 	burningTreeBloodscaleID   = "a9be4be0-71fe-41d9-8f30-351385753fc9"
 
+	rampantElephantText        = "{G}: Target creature blocks this creature this turn if able."
 	trumpetingArmodonText      = "{1}{G}: Target creature blocks this creature this turn if able."
 	tangleAnglerText           = "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{G}: Target creature blocks this creature this turn if able."
 	matsuTribeDecoyAbilityText = "{2}{G}: Target creature blocks this creature this turn if able."
@@ -27,6 +29,13 @@ const (
 )
 
 var (
+	RampantElephant = cardset.Entry{
+		OracleID: rampantElephantOracleID,
+		Name:     "Rampant Elephant",
+		New:      newRampantElephant,
+		Verification: "mtg/rules/directed_must_block_test.go: " +
+			"TestRampantElephantMustBlockActivation",
+	}
 	TrumpetingArmodon = cardset.Entry{
 		OracleID: trumpetingArmodonOracleID,
 		Name:     "Trumpeting Armodon",
@@ -56,6 +65,25 @@ var (
 			"TestBurningTreeBloodscaleBothActivations",
 	}
 )
+
+func newRampantElephant() *game.CardDef {
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Green, color.White),
+		CardFace: game.CardFace{
+			Name:       "Rampant Elephant",
+			ManaCost:   opt.Val(cost.Mana{cost.O(3), cost.W}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Elephant},
+			Colors:     []color.Color{color.White},
+			Power:      opt.Val(game.PT{Value: 2}),
+			Toughness:  opt.Val(game.PT{Value: 2}),
+			OracleText: rampantElephantText,
+			ActivatedAbilities: []game.ActivatedAbility{
+				mustBlockThisSourceAbility(rampantElephantText, cost.Mana{cost.G}),
+			},
+		},
+	}
+}
 
 func newTrumpetingArmodon() *game.CardDef {
 	return &game.CardDef{

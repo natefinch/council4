@@ -20,6 +20,9 @@ const (
 
 	halamDjinnOracleID = "fb85d8d1-6938-48bf-9a6d-d4616b05b4f6"
 	halamDjinnText     = "This creature gets -2/-2 as long as red is the most common color among all permanents or is tied for most common."
+
+	sulamDjinnOracleID  = "01e311d2-8fe6-4e64-9575-3ef266985f0b"
+	sulamDjinnDominance = "This creature gets -2/-2 as long as green is the most common color among all permanents or is tied for most common."
 )
 
 var RuhamDjinn = cardset.Entry{
@@ -108,6 +111,35 @@ func newHalamDjinn() *game.CardDef {
 			StaticAbilities: []game.StaticAbility{
 				game.HasteStaticBody,
 				djinnColorDominanceAbility(halamDjinnText, color.Red),
+			},
+		},
+	}
+}
+
+var SulamDjinn = cardset.Entry{
+	OracleID: sulamDjinnOracleID,
+	Name:     "Sulam Djinn",
+	Verification: "mtg/rules/sulam_djinn_test.go: " +
+		"TestSulamDjinnMostCommonPermanentColor; printing 7aeab16f-e104-47e7-81c7-b6e0123120d7; " +
+		"CR 2026-11-06 105.1-3, 110.1, 604.1-2, 611.3a-b, 613.1e, 613.4c, 702.26b",
+	New: newSulamDjinn,
+}
+
+func newSulamDjinn() *game.CardDef {
+	return &game.CardDef{
+		ColorIdentity: color.NewIdentity(color.Green),
+		CardFace: game.CardFace{
+			Name:       "Sulam Djinn",
+			OracleText: "Trample\n" + sulamDjinnDominance,
+			ManaCost:   opt.Val(cost.Mana{cost.O(5), cost.G}),
+			Types:      []types.Card{types.Creature},
+			Subtypes:   []types.Sub{types.Djinn},
+			Colors:     []color.Color{color.Green},
+			Power:      opt.Val(game.PT{Value: 6}),
+			Toughness:  opt.Val(game.PT{Value: 6}),
+			StaticAbilities: []game.StaticAbility{
+				game.TrampleStaticBody,
+				djinnColorDominanceAbility(sulamDjinnDominance, color.Green),
 			},
 		},
 	}

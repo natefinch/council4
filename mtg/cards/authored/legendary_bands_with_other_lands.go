@@ -42,6 +42,14 @@ var UnholyCitadel = cardset.Entry{
 		"printing 9de534ff-fb48-4692-bd0f-dd237ca28502; CR 2026-11-06 305.1-2, 604.1-2, 611.3, 613.1f, 508.1e, 702.22a-c,h,k, 510.1c-d",
 }
 
+var SeafarersQuay = cardset.Entry{
+	OracleID: "f71f01bc-caae-426b-a25a-bfbfeb9feb67",
+	Name:     "Seafarer's Quay",
+	New:      newSeafarersQuay,
+	Verification: "mtg/rules/legendary_bands_with_other_lands_test.go: TestSeafarersQuayGrantsBandsWithOther/Seafarer's_Quay; " +
+		"printing 66641d88-b3f0-4bcd-8d2d-29aa2de69e30; CR 2026-11-06 305.1-2, 604.1-2, 611.3, 613.1f, 508.1e, 702.22a-c,h,k, 510.1c-d",
+}
+
 func newCathedralOfSerra() *game.CardDef {
 	return newLegendaryBandsWithOtherLand("Cathedral of Serra", color.White)
 }
@@ -56,6 +64,10 @@ func newAdventurersGuildhouse() *game.CardDef {
 
 func newUnholyCitadel() *game.CardDef {
 	return newLegendaryBandsWithOtherLand("Unholy Citadel", color.Black)
+}
+
+func newSeafarersQuay() *game.CardDef {
+	return newLegendaryBandsWithOtherLand("Seafarer's Quay", color.Blue)
 }
 
 func newLegendaryBandsWithOtherLand(name string, grantColor color.Color) *game.CardDef {
@@ -90,5 +102,6 @@ func grantText(c color.Color) string {
 		color.Red:   "Red legendary creatures you control have \"bands with other legendary creatures.\" (",
 		color.Green: "Green legendary creatures you control have \"bands with other legendary creatures.\" (",
 		color.Black: "Black legendary creatures you control have \"bands with other legendary creatures.\" (",
+		color.Blue:  "Blue legendary creatures you control have \"bands with other legendary creatures.\" (",
 	}[c]
 }
