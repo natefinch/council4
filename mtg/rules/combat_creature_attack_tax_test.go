@@ -237,7 +237,7 @@ func TestAttackTaxTotalStaysLockedWhileOpaqueSourceLeaves(t *testing.T) {
 		g.Players[game.Player1].ManaPool.Total() != 0 || countTokenPermanentsNamed(g, "Mana companion") != 1 {
 		t.Fatal("opaque activation changed the locked attack total or spent unchosen sources")
 	}
-	if current, ok := ce.attackTaxCost(g, declare.Attackers); !ok || current.String() != "{1}" {
+	if current, ok := ce.attackTaxCost(g, declare.Attackers); !ok || current.generic != 1 {
 		t.Fatal("fixture did not reduce the live tax after locking it at {2}")
 	}
 }
@@ -365,7 +365,7 @@ func TestPerCreatureAttackTaxAppliesPredicate(t *testing.T) {
 				AttackTaxIncludesPlaneswalkers: tc.includePlaneswalkers,
 			}
 			declaration := game.AttackDeclaration{Target: tc.target}
-			if got := ruleEffectPerCreatureAttackTaxApplies(effect, declaration); got != tc.want {
+			if got := ruleEffectPerCreatureAttackTaxApplies(nil, effect, declaration); got != tc.want {
 				t.Fatalf("applies = %v, want %v", got, tc.want)
 			}
 		})

@@ -1470,6 +1470,31 @@ func TestValidateCardDefAttackTaxRuleEffect(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefSacrificeAttackTaxRuleEffect(t *testing.T) {
+	valid := RuleEffect{
+		Kind:                   RuleEffectAttackTaxPerCreature,
+		AffectedPlayer:         PlayerAny,
+		AffectedSelection:      Selection{ColorsAny: []color.Color{color.Green}},
+		AttackTaxSacrificeType: types.Land,
+	}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&valid)); len(issues) != 0 {
+		t.Fatalf("valid sacrifice tax rejected: %+v", issues)
+	}
+	for name, invalidate := range map[string]func(*RuleEffect){
+		"multiple costs":    func(e *RuleEffect) { e.AttackTaxGeneric = 1 },
+		"nonpermanent cost": func(e *RuleEffect) { e.AttackTaxSacrificeType = types.Instant },
+		"other kind":        func(e *RuleEffect) { e.Kind, e.AffectedPlayer, e.AttackTaxGeneric = RuleEffectAttackTax, PlayerYou, 1 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			effect := valid
+			invalidate(&effect)
+			if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+				t.Fatalf("malformed tax accepted: %+v", issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefManaProductionMultiplierRuleEffect(t *testing.T) {
 	valid := RuleEffect{
 		Kind:                     RuleEffectManaProductionMultiplier,

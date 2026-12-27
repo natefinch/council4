@@ -105,6 +105,10 @@ type stateQueries interface {
 	// accounting for continuous-effect control changes.
 	EffectiveController(p *game.Permanent) game.PlayerID
 
+	// PermanentCantBeSacrificed checks live prohibitions on choosing p for a
+	// sacrifice cost.
+	PermanentCantBeSacrificed(p *game.Permanent) bool
+
 	// PermanentCardDef returns the card definition for a permanent.
 	PermanentCardDef(p *game.Permanent) (*game.CardDef, bool)
 

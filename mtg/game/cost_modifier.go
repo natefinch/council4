@@ -484,14 +484,13 @@ const (
 	// opponent (CR 614 / the entering-trigger interaction). The effect is global;
 	// it carries no filters.
 	RuleEffectSuppressOpponentEnteringTriggers
-	// RuleEffectAttackTaxPerCreature taxes each creature attacking the effect's
-	// controller a per-attacker generic cost. When
-	// AttackTaxIncludesPlaneswalkers is set the protection also covers attacks on
-	// any planeswalker that controller controls ("Creatures can't attack you or
-	// planeswalkers you control ...", Baird, Archon of Absolution, Sphere of
-	// Safety); otherwise it covers only direct attacks on the controller
-	// ("Creatures can't attack you ...", Collective Restraint). Exactly one
-	// per-attacker amount source is set:
+	// RuleEffectAttackTaxPerCreature charges each declared attacker matching
+	// AffectedSelection (empty means any attacker). With AffectedPlayer
+	// PlayerAny it applies regardless of what the creature attacks. With
+	// PlayerYou it covers direct attacks on the effect's controller, plus
+	// attacks on their planeswalkers if AttackTaxIncludesPlaneswalkers is set
+	// (Baird, Archon of Absolution, Sphere of Safety). Exactly one per-attacker
+	// cost is set:
 	//   - AttackTaxGeneric, a fixed generic value ("... pays {1} for each of those
 	//     creatures.", Baird, Archon of Absolution);
 	//   - CardSelection, the number of permanents the controller controls matching
@@ -499,10 +498,11 @@ const (
 	//     Safety);
 	//   - AttackTaxScaledAmount, a board-derived aggregate ("... where X is the
 	//     number of basic land types among lands you control.", Collective
-	//     Restraint, domain).
-	// Unlike the fixed-generic RuleEffectAttackTax (Propaganda), the amount is
-	// evaluated from the battlefield as attackers are declared. AffectedPlayer
-	// scopes the protected defending player to the controller.
+	//     Restraint, domain);
+	//   - AttackTaxSacrificeType, one permanent of the given type the attacker's
+	//     controller chooses and sacrifices ("... sacrifices a land of their
+	//     choice for each green creature ...", Flooded Woodlands).
+	// The total cost is determined from the battlefield as attackers are declared.
 	RuleEffectAttackTaxPerCreature
 	// RuleEffectManaProductionMultiplier multiplies the mana produced whenever the
 	// effect's controller taps a permanent for mana, scaling each such production
@@ -1307,6 +1307,12 @@ type RuleEffect struct {
 	// amount is the fixed AttackTaxGeneric or the CardSelection permanent count,
 	// and is unused for every other kind.
 	AttackTaxScaledAmount AggregateKind
+
+	// AttackTaxSacrificeType makes a RuleEffectAttackTaxPerCreature cost one
+	// permanent of this type, chosen from those controlled by the attacking
+	// player, per matching attacker. It replaces, not supplements, a generic
+	// amount on the same effect. An empty type means no sacrifice cost.
+	AttackTaxSacrificeType types.Card `json:",omitempty"`
 
 	// ManaProductionMultiplier scales the mana produced when a
 	// RuleEffectManaProductionMultiplier effect's controller taps a permanent for

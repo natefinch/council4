@@ -8,6 +8,7 @@ import (
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
+	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/rules/payment"
 )
 
@@ -656,8 +657,8 @@ func (ce combatEngine) applyAttackersWithChoices(g *game.Game, playerID game.Pla
 	if !ok {
 		return false
 	}
-	ce.chooseAttackExertions(g, playerID, declare.Attackers, simultaneousID, agents, log)
-	ce.payEnlistCosts(g, playerID, declare.Attackers, agents, log)
+	ce.chooseAttackExertions(g, playerID, g.Combat.Attackers, simultaneousID, agents, log)
+	ce.payEnlistCosts(g, playerID, g.Combat.Attackers, agents, log)
 	return true
 }
 
@@ -675,17 +676,41 @@ func (ce combatEngine) applyAttackersWithPayment(g *game.Game, playerID game.Pla
 	if !ce.attackersLegal(g, playerID, declare) {
 		return 0, false
 	}
-	eligibleByID := permanentMapByObjectID(eligibleAttackers(g, playerID))
-	if tax, ok := ce.attackTaxCost(g, declare.Attackers); ok {
-		if !ce.payAttackTax(g, playerID, declare.Attackers, tax, agents, log) {
+	// For a sacrifice tax, tap before locking and paying the tax: a chosen
+	// attacker can itself be a payment object. Keep the existing mana-only
+	// route's timing when no sacrifice tax is in play.
+	earlyTaps := sacrificeAttackTaxTaps(g, declare.Attackers)
+	before := g.Events
+	for _, attacker := range earlyTaps {
+		setPermanentTapped(g, attacker, true)
+	}
+	afterTaps := len(g.Events)
+	if tax, ok := attackTaxCostFromState(g, declare.Attackers); ok {
+		if !ce.payAttackTax(g, playerID, declare.Attackers, tax.request(playerID, declare.Attackers), earlyTaps != nil, agents, log) {
+			reverseAttackTaxTaps(g, earlyTaps, before, afterTaps)
 			return 0, false
 		}
 	}
 
-	g.Combat.Attackers = append([]game.AttackDeclaration(nil), declare.Attackers...)
+	var attackers []game.AttackDeclaration
+	eligibleByID := make(map[id.ID]*game.Permanent, len(declare.Attackers))
 	g.Combat.Bands = game.CloneAttackingBands(declare.Bands)
+	for _, declaration := range declare.Attackers {
+		// CR 508.1k: a chosen creature can itself be sacrificed to pay a
+		// cost to attack. Only battlefield objects still under the active
+		// player's control become attackers.
+		attacker, ok := permanentByObjectID(g, declaration.Attacker)
+		if !ok || !activeBattlefieldPermanent(attacker) || effectiveController(g, attacker) != playerID ||
+			!permanentHasType(g, attacker, types.Creature) {
+			removeFromAttackingBands(g.Combat, declaration.Attacker)
+			continue
+		}
+		attackers = append(attackers, declaration)
+		eligibleByID[declaration.Attacker] = attacker
+	}
+	g.Combat.Attackers = attackers
 	g.Combat.AttackDeclarationComplete = true
-	if len(declare.Attackers) > 0 {
+	if len(attackers) > 0 {
 		// CR 508.8: record that creatures attacked so the declare blockers and
 		// combat damage steps run even if those attackers later leave combat.
 		g.Combat.AttackersDeclared = true
@@ -693,7 +718,7 @@ func (ce combatEngine) applyAttackersWithPayment(g *game.Game, playerID game.Pla
 	if g.Combat.PlayersAttacked == nil {
 		g.Combat.PlayersAttacked = make(map[game.PlayerID]bool)
 	}
-	for _, declaration := range declare.Attackers {
+	for _, declaration := range attackers {
 		g.Combat.PlayersAttacked[declaration.Target.Player] = true
 		if declaration.Target.IsPlayerAttack() {
 			g.Combat.DeclaredPlayerAttacks[playerID][declaration.Target.Player] = true
@@ -701,12 +726,12 @@ func (ce combatEngine) applyAttackersWithPayment(g *game.Game, playerID game.Pla
 		recordAttackCombatants(g, declaration)
 	}
 	simultaneousID := id.ID(0)
-	if len(declare.Attackers) > 1 || attackDeclarationMayExert(g, declare.Attackers, eligibleByID) {
+	if len(attackers) > 1 || attackDeclarationMayExert(g, attackers, eligibleByID) {
 		simultaneousID = g.IDGen.Next()
 	}
-	for _, declaration := range declare.Attackers {
+	for _, declaration := range attackers {
 		attacker := eligibleByID[declaration.Attacker]
-		if !hasKeyword(g, attacker, game.Vigilance) {
+		if earlyTaps == nil && !hasKeyword(g, attacker, game.Vigilance) {
 			setPermanentTapped(g, attacker, true)
 		}
 
@@ -1000,20 +1025,20 @@ func (ce combatEngine) resolveDamagePassWithAgents(g *game.Game, pass combatDama
 // canPayAttackTax reports whether playerID can currently pay the attack tax
 // for the given attack declarations.
 func (ce combatEngine) canPayAttackTax(g *game.Game, playerID game.PlayerID, declarations []game.AttackDeclaration) bool {
-	manaCost, ok := ce.attackTaxCost(g, declarations)
+	g = attackTaxPreview(g, declarations)
+	tax, ok := attackTaxCostFromState(g, declarations)
 	if !ok {
 		return true
 	}
-	return paymentOrch.canPayGenericCost(g, payment.GenericRequest{PlayerID: playerID, Cost: manaCost, Exclude: ce.attackingPermanentExclusions(declarations)})
+	return paymentOrch.canPayGenericCost(g, tax.request(playerID, declarations))
 }
 
 // payAttackTax pays the attack tax for the given attack declarations.
-func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declarations []game.AttackDeclaration, manaCost *cost.Mana, agents [game.NumPlayers]PlayerAgent, log *TurnLog) bool {
-	request := payment.GenericRequest{PlayerID: playerID, Cost: manaCost, Exclude: ce.attackingPermanentExclusions(declarations)}
+func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declarations []game.AttackDeclaration, request payment.GenericRequest, afterDeclarationTaps bool, agents [game.NumPlayers]PlayerAgent, log *TurnLog) bool {
 	present := func(g *game.Game) bool {
 		for _, declaration := range declarations {
 			attacker, ok := permanentByObjectID(g, declaration.Attacker)
-			if !ok || attacker.Tapped || attacker.PhasedOut || effectiveController(g, attacker) != playerID {
+			if !ok || attacker.Tapped && !afterDeclarationTaps || attacker.PhasedOut || effectiveController(g, attacker) != playerID {
 				return false
 			}
 		}
@@ -1022,26 +1047,114 @@ func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declar
 	return ce.e.costedAction(g, playerID, costedAction{cost: genericRequestCost(request, present)}, agents, log) == actionApplied
 }
 
-// attackTaxCost computes the total attack-tax cost for the given declarations.
-// It returns (nil, false) when no tax applies.
-func (combatEngine) attackTaxCost(g *game.Game, declarations []game.AttackDeclaration) (*cost.Mana, bool) {
-	total := 0
-	effects := activeRuleEffects(g)
+// Nil means the mana-only route; a non-nil empty slice means all chosen
+// creatures already skipped tapping under vigilance.
+func sacrificeAttackTaxTaps(g *game.Game, declarations []game.AttackDeclaration) []*game.Permanent {
+	if len(declarations) == 0 || !slices.ContainsFunc(activeRuleEffects(g), func(effect game.RuleEffect) bool {
+		return effect.Kind == game.RuleEffectAttackTaxPerCreature && effect.AttackTaxSacrificeType != ""
+	}) {
+		return nil
+	}
+	taps := make([]*game.Permanent, 0, len(declarations))
 	for _, declaration := range declarations {
-		for i := range effects {
-			if ruleEffectAttackTaxApplies(&effects[i], declaration) {
-				total += effects[i].AttackTaxGeneric
-			}
-			if ruleEffectPerCreatureAttackTaxApplies(&effects[i], declaration) {
-				total += perCreatureAttackTaxAmount(g, &effects[i])
-			}
+		if attacker, ok := permanentByObjectID(g, declaration.Attacker); ok && !attacker.Tapped && !hasKeyword(g, attacker, game.Vigilance) {
+			taps = append(taps, attacker)
 		}
 	}
-	if total <= 0 {
-		return nil, false
+	return taps
+}
+
+// attackTaxPreview makes affordability pure while letting the planner see
+// the state after the turn-based taps of CR 508.1f.
+func attackTaxPreview(g *game.Game, declarations []game.AttackDeclaration) *game.Game {
+	taps := sacrificeAttackTaxTaps(g, declarations)
+	if len(taps) == 0 {
+		return g
 	}
-	manaCost := cost.Mana{cost.O(total)}
-	return &manaCost, true
+	projection := game.ResourceProjection{Permanents: make(map[id.ID]game.PermanentResources, len(taps))}
+	for _, attacker := range taps {
+		projection.Permanents[attacker.ObjectID] = game.PermanentResources{Tapped: true, Counters: attacker.Counters.All()}
+	}
+	return g.ResourceView(projection)
+}
+
+// On a failed declaration, costedAction has already handled any mana
+// activations. Undo only the turn-based taps (CR 734.1), leaving any retained
+// legal mana actions and their events alone.
+func reverseAttackTaxTaps(g *game.Game, taps []*game.Permanent, before []game.Event, afterTaps int) {
+	if len(taps) == 0 {
+		return
+	}
+	for _, attacker := range taps {
+		if current, ok := permanentByObjectID(g, attacker.ObjectID); ok {
+			current.Tapped = false
+		}
+	}
+	start := len(before)
+	g.Events = slices.Delete(g.Events, start, afterTaps)
+	if len(g.Events) == 0 && before == nil {
+		g.Events = nil
+	}
+	g.TriggerEventCursor -= max(0, min(g.TriggerEventCursor, afterTaps)-start)
+	g.CommanderEventCursor -= max(0, min(g.CommanderEventCursor, afterTaps)-start)
+}
+
+type attackTax struct {
+	generic    int
+	sacrifices []cost.Additional
+}
+
+func (t attackTax) request(player game.PlayerID, declarations []game.AttackDeclaration) payment.GenericRequest {
+	request := payment.GenericRequest{
+		PlayerID: player, Exclude: attackingPermanentExclusions(declarations), AdditionalCosts: t.sacrifices,
+	}
+	if t.generic > 0 {
+		request.Cost = &cost.Mana{cost.O(t.generic)}
+	}
+	return request
+}
+
+// attackTaxCost computes the total attack-tax cost for the given declarations.
+// The payment planner receives all costs in one request (CR 508.1h–j).
+func (combatEngine) attackTaxCost(g *game.Game, declarations []game.AttackDeclaration) (attackTax, bool) {
+	return attackTaxCostFromState(attackTaxPreview(g, declarations), declarations)
+}
+
+func attackTaxCostFromState(g *game.Game, declarations []game.AttackDeclaration) (attackTax, bool) {
+	var tax attackTax
+	if len(declarations) == 0 {
+		return tax, false
+	}
+	g.BeginStaticSourceFrame()
+	defer g.EndStaticSourceFrame()
+	effects := activeRuleEffects(g)
+	for i := range effects {
+		effect := &effects[i]
+		if effect.Kind != game.RuleEffectAttackTaxPerCreature && effect.Kind != game.RuleEffectAttackTax {
+			continue
+		}
+		matching := 0
+		for _, declaration := range declarations {
+			if ruleEffectAttackTaxApplies(effect, declaration) {
+				tax.generic += effect.AttackTaxGeneric
+			}
+			if ruleEffectPerCreatureAttackTaxApplies(g, effect, declaration) {
+				matching++
+			}
+		}
+		if matching == 0 {
+			continue
+		}
+		if cardType := effect.AttackTaxSacrificeType; cardType != "" {
+			tax.sacrifices = append(tax.sacrifices, cost.Additional{
+				Kind: cost.AdditionalSacrifice, Amount: matching,
+				MatchPermanentType: true, PermanentType: cardType,
+			})
+		} else {
+			tax.generic += matching * perCreatureAttackTaxAmount(g, effect)
+		}
+	}
+	return tax, tax.generic > 0 || len(tax.sacrifices) != 0
 }
 
 func ruleEffectAttackTaxApplies(effect *game.RuleEffect, declaration game.AttackDeclaration) bool {
@@ -1053,24 +1166,24 @@ func ruleEffectAttackTaxApplies(effect *game.RuleEffect, declaration game.Attack
 }
 
 // ruleEffectPerCreatureAttackTaxApplies reports whether a per-creature attack
-// tax (Baird, Archon of Absolution, Sphere of Safety, Collective Restraint)
-// charges the given attacker. The tax protects the effect controller; when
-// AttackTaxIncludesPlaneswalkers is set it also covers any planeswalker that
-// controller controls, so it taxes both direct attacks on that player and
-// attacks on their planeswalkers, but never attacks on a battle nor an attacker
-// whose target already left combat. Without that flag it taxes only direct
-// attacks on the controller.
-func ruleEffectPerCreatureAttackTaxApplies(effect *game.RuleEffect, declaration game.AttackDeclaration) bool {
-	if effect == nil || effect.Kind != game.RuleEffectAttackTaxPerCreature {
+// tax charges the given attacker, by defender scope and live characteristics.
+func ruleEffectPerCreatureAttackTaxApplies(g *game.Game, effect *game.RuleEffect, declaration game.AttackDeclaration) bool {
+	if effect == nil || effect.Kind != game.RuleEffectAttackTaxPerCreature || declaration.Target.NoTarget {
 		return false
 	}
 	if !playerRelationMatches(effect.Controller, declaration.Target.Player, effect.AffectedPlayer) {
 		return false
 	}
-	if effect.AttackTaxIncludesPlaneswalkers {
-		return !declaration.Target.NoTarget && declaration.Target.BattleID == 0
+	if effect.AffectedPlayer != game.PlayerAny &&
+		!declaration.Target.IsPlayerAttack() &&
+		(!effect.AttackTaxIncludesPlaneswalkers || declaration.Target.BattleID != 0) {
+		return false
 	}
-	return declaration.Target.IsPlayerAttack()
+	if effect.AffectedSelection.Empty() {
+		return true
+	}
+	attacker, ok := permanentByObjectID(g, declaration.Attacker)
+	return ok && ruleEffectAffectedSelectionMatches(g, effect, attacker)
 }
 
 // perCreatureAttackTaxAmount evaluates the per-attacker generic mana a
@@ -1096,7 +1209,7 @@ func perCreatureAttackTaxAmount(g *game.Game, effect *game.RuleEffect) int {
 
 // attackingPermanentExclusions returns a set of permanent object IDs that are
 // excluded from mana-payment plans because they are declared attackers.
-func (combatEngine) attackingPermanentExclusions(declarations []game.AttackDeclaration) map[id.ID]bool {
+func attackingPermanentExclusions(declarations []game.AttackDeclaration) map[id.ID]bool {
 	excluded := make(map[id.ID]bool, len(declarations))
 	for _, declaration := range declarations {
 		excluded[declaration.Attacker] = true
