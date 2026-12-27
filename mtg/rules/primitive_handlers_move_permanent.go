@@ -2,7 +2,6 @@ package rules
 
 import (
 	"github.com/natefinch/council4/mtg/game"
-	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/zone"
 )
 
@@ -33,7 +32,7 @@ func handleMovePermanent(r *effectResolver, prim game.MovePermanent) effectResol
 
 	if prim.ControlledChoice {
 		chosen := r.chooseControlledMovePermanents(prim)
-		for _, result := range r.movePermanentBatch(prim, chosen) {
+		for _, result := range r.movePermanentBatch(prim, chosen, false) {
 			until.add(r.game, result)
 			if result.moved {
 				res.succeeded = true
@@ -61,7 +60,7 @@ func handleMovePermanent(r *effectResolver, prim game.MovePermanent) effectResol
 		for _, permanent := range targets.permanents {
 			refs[permanent] = permanentLinkedObjectRef(permanent)
 		}
-		for _, result := range r.movePermanentBatch(prim, targets.permanents) {
+		for _, result := range r.movePermanentBatch(prim, targets.permanents, false) {
 			until.add(r.game, result)
 			if !result.moved {
 				continue
@@ -87,7 +86,7 @@ func handleMovePermanent(r *effectResolver, prim game.MovePermanent) effectResol
 		permanent := targets.permanents[0]
 		linkedObjectRef := permanentLinkedObjectRef(permanent)
 		reached := false
-		for _, result := range r.movePermanentBatch(prim, targets.permanents) {
+		for _, result := range r.movePermanentBatch(prim, targets.permanents, len(permanent.MergedCards) > 0) {
 			until.add(r.game, result)
 			if result.moved {
 				res.succeeded = true
@@ -126,48 +125,18 @@ func handleMovePermanent(r *effectResolver, prim game.MovePermanent) effectResol
 	return res
 }
 
-func (r *effectResolver) movePermanentBatch(prim game.MovePermanent, permanents []*game.Permanent) []permanentZoneMoveResult {
-	if prim.LibraryBottom {
-		// Don't expose a provisional new top to another chooser, including
-		// when an empty library is filled by this batch and plays with its
-		// top card revealed.
+func (r *effectResolver) movePermanentBatch(prim game.MovePermanent, permanents []*game.Permanent, mergedObject bool) []permanentZoneMoveResult {
+	arrangeLibrary := prim.Destination == zone.Library && (prim.LibraryBottom || mergedObject)
+	if arrangeLibrary {
+		// Suppress provisional top visibility until the owner's private
+		// permutation (and any bottom placement) has been applied.
 		defer r.game.OpenLibraryTopWindow()()
 	}
 	results := movePermanentsToZoneSimultaneouslyWithResults(r.game, permanents, prim.Destination)
-	if prim.LibraryBottom {
-		r.placeMovedOnLibraryBottom(results)
+	if arrangeLibrary {
+		arrangePermanentLibraryArrivals(r.game, results, prim.LibraryBottom, r.ownerOrdersLibraryArrivals(prim.LibraryBottom))
 	}
 	return results
-}
-
-// The batch places arrivals on top. Bottom them in its stable commit order
-// before asking owners to arrange their actual arrivals (CR 401.4). Use the
-// post-move card incarnations so redirected cards and tokens are not offered,
-// and each physical component of a merged permanent can be ordered. The
-// private permutation never changes the order of the zone-change events.
-func (r *effectResolver) placeMovedOnLibraryBottom(results []permanentZoneMoveResult) {
-	var byOwner [game.NumPlayers][]id.ID
-	for _, result := range results {
-		for _, arrival := range result.arrivals {
-			card, ok := r.game.GetCardInstance(arrival.CardID)
-			if !ok || card.ZoneVersion != arrival.ZoneVersion {
-				continue
-			}
-			library := &r.game.Players[card.Owner].Library
-			if library.Remove(card.ID) {
-				library.AddToBottom(card.ID)
-				byOwner[card.Owner] = append(byOwner[card.Owner], card.ID)
-			}
-		}
-	}
-	arrange := r.ownerOrdersLibraryArrivals(true)
-	for _, owner := range triggerAPNAPPlayers(r.game) {
-		if arrivals := byOwner[owner]; len(arrivals) > 1 {
-			rearrangeLibraryArrivals(&r.game.Players[owner].Library, arrivals, func(placed []id.ID) []id.ID {
-				return arrange(owner, placed)
-			})
-		}
-	}
 }
 
 // chooseControlledMovePermanents has the resolving controller choose prim.Amount
