@@ -241,6 +241,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TakeInventory, FranticInventory)
 	entries = append(entries, FlareOfMalice, SoulShatter)
 	entries = append(entries, DonatellosTechnique, FootNinjas, SplintersTechnique, RaphaelTheNightwatcher, JennikasTechnique, KaraisTechnique)
+	entries = append(entries, LeonardoCuttingEdge)
 	entries = append(entries, NewGenerationsTechnique)
 	entries = append(entries, Festival, TradeCaravan, DwarvenArmory, StoneCatapult)
 	entries = append(entries, AngelicFavor, TearsOfRage, Teleport, WakeTheDead)
