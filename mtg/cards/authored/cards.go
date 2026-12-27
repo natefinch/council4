@@ -50,7 +50,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, EchoOfEons, Timetwister, GamePlan, TimeReversal)
 	entries = append(entries, Deglamer, UnravelTheAether)
 	entries = append(entries, RestlessDreams, TurbulentDreams, NostalgicDreams)
-	entries = append(entries, WarpWorld, PanglacialWurm, KnightLuminary, BygoneColossus, GerminatingWurm, RedTigerMechan, SinisterCryologist)
+	entries = append(entries, WarpWorld, PanglacialWurm, KnightLuminary, BygoneColossus, GerminatingWurm, RedTigerMechan, SinisterCryologist, SusurianVoidborn)
 	entries = append(entries, PetrifiedWoodKin)
 	entries = append(entries, GhostVacuum, NecromanticSelection, ToothCollector, MarchesaDealerOfDeath)
 	entries = append(entries, MyrCustodian, ShrewdHatchling, ExaltedSunborn, MyrMatrix)
