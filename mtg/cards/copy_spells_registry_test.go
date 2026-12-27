@@ -12,7 +12,7 @@ import (
 func TestCopySpellsProductionIdentityAndVerification(t *testing.T) {
 	t.Parallel()
 	registry := cards.NewDefaultRegistry()
-	for _, entry := range []cardset.Entry{authored.Twincast, authored.Reverberate, authored.DualcasterMage, authored.CacklingCounterpart, authored.FatedInfatuation} {
+	for _, entry := range []cardset.Entry{authored.Doublecast, authored.Twincast, authored.Reverberate, authored.DualcasterMage, authored.CacklingCounterpart, authored.FatedInfatuation} {
 		t.Run(entry.Name, func(t *testing.T) {
 			t.Parallel()
 			def, err := registry.LookupOracleID(entry.OracleID)
