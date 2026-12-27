@@ -31,11 +31,19 @@ type damagePreventionConsequence struct {
 	lifeGainPrepared bool
 }
 
+type damagePreventionCounterPlacement struct {
+	shield     int // index before shield compaction
+	permanent  *game.Permanent
+	controller game.PlayerID
+	amount     int
+}
+
 type damageBatch struct {
-	game         *game.Game
-	members      []pendingDamage
-	usedCounters map[id.ID]bool
-	after        []damagePreventionConsequence
+	game              *game.Game
+	members           []pendingDamage
+	usedCounters      map[id.ID]bool
+	after             []damagePreventionConsequence
+	counterPlacements []damagePreventionCounterPlacement
 	// spentOneShots are used up when the batch's modifications end, not between
 	// assignments to different recipients.
 	spentOneShots []int
@@ -351,11 +359,25 @@ func (batch *damageBatch) applyShield(modifier damageModifier) {
 		shield.Prevented += amount
 		// A rider's condition on the prevented source is checked as the damage
 		// is prevented; its effect waits until the damage event ends (CR 615.5).
-		if amount > 0 && len(shield.PreventedRiders) > 0 && (len(shield.RiderSourceColors) == 0 ||
+		if amount > 0 && shield.OneShot && len(shield.PreventedRiders) > 0 && (len(shield.RiderSourceColors) == 0 ||
 			preventionSourceCharacteristicsMatch(damageSourceColors(batch.game, event), nil, shield.RiderSourceColors, nil)) {
 			shield.RiderAmount += amount
 			shield.RiderSourceObjectID = event.sourceObjectID
 			shield.RiderPlayer = event.controller
+		}
+	}
+	if total > 0 && slices.Contains(shield.PreventedRiders, game.PreventedDamageRiderRecipientGetsPlusOneCounters) {
+		// Other replacements may redirect more damage to the same recipient
+		// later in this batch. Use one counter placement per shield and event.
+		position := slices.IndexFunc(batch.counterPlacements, func(placement damagePreventionCounterPlacement) bool {
+			return placement.shield == modifier.shield
+		})
+		if position < 0 {
+			batch.counterPlacements = append(batch.counterPlacements, damagePreventionCounterPlacement{
+				shield: modifier.shield, permanent: recipient.permanent, controller: shield.Controller, amount: total,
+			})
+		} else {
+			batch.counterPlacements[position].amount += total
 		}
 	}
 	// A one-shot shield is used up by the damage event it prevents, after all
@@ -801,6 +823,13 @@ func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID
 		}
 	}
 	applyDamageLifeFloors(g, results, lifeGained)
+	// The finite shield's counters are a result of this damage event. Apply
+	// counter replacements before committing any of the event's results.
+	for i := range batch.counterPlacements {
+		placement := &batch.counterPlacements[i]
+		placement.amount = replacementPermanentCounterPlacementAmount(g, placement.controller, placement.permanent,
+			counter.PlusOnePlusOne, placement.amount)
+	}
 	// Commit every result before observing their consequences or publishing
 	// facts. Damage triggers were captured before its results (CR 120.4b-c).
 	type damageFact struct {
@@ -874,6 +903,12 @@ func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID
 	for _, gain := range gains {
 		if gain.amount > 0 {
 			facts = append(facts, damageFact{event: commitLifeGain(g, gain.controller, gain.amount, simultaneousID)})
+		}
+	}
+	for _, placement := range batch.counterPlacements {
+		if placement.amount > 0 {
+			facts = append(facts, damageFact{event: placePermanentCounters(g, placement.permanent, placement.controller,
+				counter.PlusOnePlusOne, placement.amount, simultaneousID)})
 		}
 	}
 	for _, fact := range facts {

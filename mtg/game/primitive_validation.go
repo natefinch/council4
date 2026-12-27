@@ -4034,6 +4034,13 @@ func (p PreventDamage) validatePreventedRiders() error {
 		}
 		return nil
 	}
+	if slices.Contains(p.PreventedRiders, PreventedDamageRiderRecipientGetsPlusOneCounters) {
+		if p.All || p.OneShot || p.BySource || p.Object.Kind() == ObjectReferenceNone ||
+			p.RidersReflexive || len(p.RiderSourceColors) != 0 || len(p.PreventedRiders) != 1 {
+			return errors.New("prevented-damage counter rider requires a finite shield on Object with no other riders, rider filters, or reflexive trigger")
+		}
+		return nil
+	}
 	if !p.OneShot || p.BySource {
 		return errors.New("prevented-damage riders require OneShot and must not set BySource")
 	}
