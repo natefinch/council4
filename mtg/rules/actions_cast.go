@@ -67,9 +67,12 @@ func (e *Engine) applyPlayLandFaceFromZoneWithChoices(g *game.Game, playerID gam
 		return false
 	}
 
-	if _, ok := createCardPermanentFaceWithChoices(e, g, card, playerID, sourceZone, face, agents, log); !ok {
-		place.cancelMove()
-		return false
+	if _, entered := createCardPermanentFaceWithChoices(e, g, card, playerID, sourceZone, face, agents, log); !entered {
+		// A replacement that moved the card still completed the land play (CR 305.2a, 614.6).
+		if _, moved := cardZone(g, cardID); !moved {
+			place.cancelMove()
+			return false
+		}
 	}
 	g.Turn.LandsPlayedThisTurn++
 	recordPermanentTypePlay(g, playerID, permission)

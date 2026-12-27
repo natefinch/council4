@@ -11,6 +11,7 @@ import (
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
+	"github.com/natefinch/council4/mtg/game/zone"
 	"github.com/natefinch/council4/opt"
 )
 
@@ -188,6 +189,30 @@ func testHeartOfYavimayaPaysForestAndUsesBothAbilities(t *testing.T) {
 	if !heartForMana.Tapped || !heartForPump.Tapped {
 		t.Fatal("each Heart ability must pay its own tap cost")
 	}
+}
+
+func TestKjeldoranOutpostWithoutPlainsUsesLandPlay(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	def := sacrificeEntryLandCard(t, "8b370db5-dfb9-4ea0-9017-bae3e767b041", "Kjeldoran Outpost")
+	cardID := addCardToHand(g, game.Player1, def)
+	setMainPhasePriority(g, game.Player1)
+
+	if !NewEngine(nil).applyAction(g, game.Player1, action.PlayLand(cardID)) {
+		t.Fatal("playing Kjeldoran Outpost without a Plains was rejected")
+	}
+	player := g.Players[game.Player1]
+	if player.Hand.Contains(cardID) || !player.Graveyard.Contains(cardID) || permanentByCardID(g, cardID) != nil {
+		t.Fatal("Outpost must go directly from hand to graveyard")
+	}
+	if got := g.Turn.LandsPlayedThisTurn; got != 1 {
+		t.Fatalf("lands played = %d, want 1", got)
+	}
+	assertEvent(t, g.Events, game.EventZoneChanged, func(event game.Event) bool {
+		return event.CardID == cardID && event.FromZone == zone.Hand && event.ToZone == zone.Graveyard
+	})
+	isOutpost := func(event game.Event) bool { return event.CardID == cardID }
+	assertEvent(t, g.Events, game.EventLandPlayed, isOutpost)
+	assertNoEvent(t, g.Events, game.EventPermanentEnteredBattlefield, isOutpost)
 }
 
 func TestKjeldoranOutpostPaysPlainsAndCreatesSoldier(t *testing.T) {
