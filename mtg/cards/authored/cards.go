@@ -94,6 +94,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, EsgarothGarrison)
 	entries = append(entries, NefCropEntangler, HoodedBrawler, KhenraScrapper)
 	entries = append(entries, Anoint)
+	entries = append(entries, Embolden, Remedy)
 	entries = append(entries, TruceDrawOrLife, TemporaryTruceDrawOrLife)
 	entries = append(entries, LabRats, MysticSpeculation, SproutSwarm)
 	entries = append(entries, ShatteringPulse, WhispersOfTheMuse, DisturbedBurial)
