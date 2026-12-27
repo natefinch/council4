@@ -324,6 +324,12 @@ func cloneStack(s Stack) Stack {
 // token definition), so re-choosing the copy's targets never disturbs the
 // original.
 func NewStackObjectCopy(o *StackObject, newID id.ID) *StackObject {
+	if slots := o.copyTargetSlots; slots != nil {
+		original := *o
+		original.Targets, original.TargetCounts, original.DamageAllocations = slots.targets, slots.counts, slots.allocations
+		original.copyTargetSlots = nil
+		o = &original
+	}
 	clone := cloneStackObject(o)
 	clone.ID = newID
 	clone.Copy = true
@@ -347,6 +353,13 @@ func cloneStackObject(o *StackObject) *StackObject {
 	clone.TriggerEvent = cloneEvent(o.TriggerEvent)
 	clone.Targets = cloneSlice(o.Targets)
 	clone.TargetCounts = cloneSlice(o.TargetCounts)
+	clone.DamageAllocations = cloneSliceFunc(o.DamageAllocations, cloneSlice[int])
+	if slots := o.copyTargetSlots; slots != nil {
+		clone.copyTargetSlots = &stackTargetSlots{
+			targets: cloneSlice(slots.targets), counts: cloneSlice(slots.counts),
+			allocations: cloneSliceFunc(slots.allocations, cloneSlice[int]),
+		}
+	}
 	clone.SplicedContent = cloneSliceFunc(o.SplicedContent, cloneAbilityContent)
 	clone.SplicedTargets = cloneSliceFunc(o.SplicedTargets, cloneSlice[Target])
 	clone.SplicedTargetCounts = cloneSliceFunc(o.SplicedTargetCounts, cloneSlice[int])

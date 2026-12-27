@@ -443,10 +443,10 @@ type Damage struct {
 	// and a player ExcessRecipient. The zero value leaves damage undivided.
 	ExcessRecipient DamageRecipient
 
-	// Divided reports that the controller divides Amount as a fixed total among
-	// the targets chosen for the recipient's target spec, allocating at least
-	// one to each at resolution (CR 601.2d). It is valid only with an
-	// any-target recipient that addresses a multi-target spec.
+	// Divided deals the announced shares of Amount to the still-legal targets
+	// of the spec addressed by Recipient (CR 601.2d, 608.2b). Set that spec's
+	// DamageDivision to Amount. Legacy definitions without an announcement
+	// declaration still ask for the split during resolution.
 	Divided bool
 
 	// EachTarget reports that the full Amount is dealt independently to every
@@ -2962,10 +2962,14 @@ type CreateReplacement struct {
 // shield is created. Redirected damage keeps its original source and combat
 // status. Redirect excludes PreventHalfRoundedDown, PreventedRiders and BySource.
 type PreventDamage struct {
-	Amount                     Quantity
-	Object                     ObjectReference
-	Player                     PlayerReference
-	AnyTarget                  DamageRecipient
+	Amount    Quantity
+	Object    ObjectReference
+	Player    PlayerReference
+	AnyTarget DamageRecipient
+
+	// Divided uses the announced DamageDivision for the target spec named by
+	// AnyTarget (a spec index, not a flat target index). Leave Amount unset.
+	Divided                    bool
 	SourceColors               []color.Color
 	SourceTypes                []types.Card
 	SourceColorFromEntryChoice bool

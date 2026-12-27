@@ -246,6 +246,9 @@ type StackObjectView struct {
 	// controller of that player. Public Name/Types remain face-down values.
 	FaceDownCard opt.V[CardView]
 	Targets      []game.Target
+	// TargetDamageShares is the public announced division, indexed like
+	// Targets. A zero entry is a target with no division; nil is no division.
+	TargetDamageShares []int
 	// ManaValue, Types, and Colors describe a spell on the stack so an agent can
 	// decide whether it is worth countering. A face-down spell shows only its
 	// public face-down values (a colorless creature with mana value 0, plus
@@ -638,6 +641,14 @@ func (o PlayerObservation) stackObjectView(obj *game.StackObject) StackObjectVie
 		Name:       o.stackObjectName(obj),
 		FaceDown:   obj.FaceDown,
 		Targets:    append([]game.Target(nil), obj.Targets...),
+	}
+	if !obj.FaceDown && obj.DamageAllocations != nil {
+		view.TargetDamageShares = make([]int, len(view.Targets))
+		offset := 0
+		for i, n := range obj.TargetCounts {
+			copy(view.TargetDamageShares[offset:offset+n], announcedDamageAllocation(obj, i))
+			offset += n
+		}
 	}
 	if obj.Kind != game.StackSpell {
 		o.fillAbilityStackObjectView(&view, obj)

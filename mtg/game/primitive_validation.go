@@ -805,13 +805,17 @@ func (p Damage) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 		if !ok {
 			return errors.New("divided or each-target damage requires an any-target recipient")
 		}
+		specIndex := object.TargetIndex()
+		if err := validateTargetSpecReference(specIndex, targets, checkTargets); err != nil {
+			return err
+		}
 		if checkTargets {
-			specIndex := object.TargetIndex()
-			if specIndex < 0 || specIndex >= len(targets) {
-				return errors.New("divided or each-target damage references an out-of-range target spec")
-			}
-			if targets[specIndex].MaxTargets < 1 {
+			spec := targets[specIndex]
+			if spec.MaxTargets < 1 {
 				return errors.New("divided or each-target damage requires a target spec that admits at least one target")
+			}
+			if p.Divided && spec.DamageDivision != 0 && (p.Amount.IsDynamic() || p.Amount.Value() != spec.DamageDivision) {
+				return errors.New("divided damage amount must match its announced division")
 			}
 		}
 	}
@@ -825,12 +829,12 @@ func (p Damage) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 			return err
 		}
 	}
-	if object, ok := p.Recipient.AnyTargetObjectReference(); ok {
+	if object, ok := p.Recipient.AnyTargetObjectReference(); ok && !p.Divided && !p.EachTarget {
 		if err := validateObjectReference(object, targets, checkTargets); err != nil {
 			return err
 		}
 	}
-	if player, ok := p.Recipient.AnyTargetPlayerReference(); ok {
+	if player, ok := p.Recipient.AnyTargetPlayerReference(); ok && !p.Divided && !p.EachTarget {
 		if err := validatePlayerReference(player, targets, checkTargets); err != nil {
 			return err
 		}
@@ -3922,6 +3926,9 @@ func (p PreventDamage) validatePrimitive(targets []TargetSpec, checkTargets bool
 	hasObject := p.Object.Kind() != ObjectReferenceNone
 	hasPlayer := p.Player.Kind() != PlayerReferenceNone
 	_, hasAnyTarget := p.AnyTarget.AnyTargetObjectReference()
+	if p.Divided && !hasAnyTarget {
+		return errors.New("divided prevention requires an any-target spec reference")
+	}
 	if p.AndControlledCreatures && (!hasPlayer || p.BySource) {
 		return errors.New("prevent damage AndControlledCreatures requires Player and must not set BySource")
 	}
@@ -3936,6 +3943,19 @@ func (p PreventDamage) validatePrimitive(targets []TargetSpec, checkTargets bool
 			return errors.New("any-target prevent damage must not set Object, Player, or BySource")
 		}
 		object, _ := p.AnyTarget.AnyTargetObjectReference()
+		if p.Divided {
+			if p.All || p.Amount.IsDynamic() || p.Amount.Value() != 0 {
+				return errors.New("divided prevention takes its amount only from the announced division")
+			}
+			index := object.TargetIndex()
+			if err := validateTargetSpecReference(index, targets, checkTargets); err != nil {
+				return err
+			}
+			if checkTargets && targets[index].DamageDivision <= 0 {
+				return errors.New("divided prevention requires an announced damage division")
+			}
+			return nil
+		}
 		if err := validateObjectReference(object, targets, checkTargets); err != nil {
 			return err
 		}

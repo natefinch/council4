@@ -658,6 +658,7 @@ func (e *Engine) resolveInstantOrSorcerySpell(
 	agents [game.NumPlayers]PlayerAgent,
 	log *TurnLog,
 ) string {
+	defer obj.PreserveDividedCopyTargets()()
 	if !spellHasAnyLegalTargetsWithSplices(g, spellDef, obj) {
 		return counteredSpellResolution(g, obj, card)
 	}

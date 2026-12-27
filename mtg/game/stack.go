@@ -145,6 +145,15 @@ type StackObject struct {
 	// TargetSpec, preserving mode-local target indexing during resolution.
 	TargetCounts []int
 
+	// DamageAllocations records CR 601.2d decisions by target spec and by
+	// position within that spec. Nil entries have no declared division.
+	// Rechecking legality and changing targets preserve the original positions.
+	DamageAllocations [][]int
+
+	// copyTargetSlots is the full announcement while a divided spell resolves.
+	// Its current resolving mode may see only part of that announcement.
+	copyTargetSlots *stackTargetSlots
+
 	// ChosenModes are the indices of chosen modes for modal spells/abilities.
 	ChosenModes []int
 
@@ -530,6 +539,24 @@ type StackObject struct {
 	// room's ability leaves the stack (resolved, countered, or removed), including
 	// under copies and room-ability doublers.
 	DungeonRoom opt.V[DungeonRoomMark]
+}
+
+type stackTargetSlots struct {
+	targets     []Target
+	counts      []int
+	allocations [][]int
+}
+
+// PreserveDividedCopyTargets lets a copy made during resolution inherit the
+// full announcement, rather than the current mode or screened targets.
+// Resolution replaces these slices, but never mutates their contents.
+func (o *StackObject) PreserveDividedCopyTargets() func() {
+	if o.DamageAllocations == nil {
+		return func() {}
+	}
+	original := o.copyTargetSlots
+	o.copyTargetSlots = &stackTargetSlots{o.Targets, o.TargetCounts, o.DamageAllocations}
+	return func() { o.copyTargetSlots = original }
 }
 
 // Stack represents the game stack — the zone where spells and abilities
