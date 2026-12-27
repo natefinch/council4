@@ -55,6 +55,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, WarpWorld, PanglacialWurm, KnightLuminary, BygoneColossus, GerminatingWurm, RedTigerMechan, SinisterCryologist, SusurianVoidborn)
 	entries = append(entries, PetrifiedWoodKin)
 	entries = append(entries, GhostVacuum, NecromanticSelection, ToothCollector, MarchesaDealerOfDeath)
+	entries = append(entries, BalustradeWurm, ResurrectedCultist)
 	entries = append(entries, MyrCustodian, ShrewdHatchling, ExaltedSunborn, MyrMatrix)
 	entries = append(entries, SkitteringHorror, SkitteringMonstrosity, SkitteringSkirge)
 	entries = append(entries, RishadanCutpurse, RishadanFootpad, RishadanBrigand)
