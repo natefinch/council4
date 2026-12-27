@@ -1207,6 +1207,40 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 	return moved
 }
 
+// arrangePermanentLibraryArrivals reorders the components of a completed move
+// without changing the order of its events (CR 401.4, 713.8a, 731.3a). The batch
+// places cards on top; when requested, move them to the bottom in commit order
+// before asking owners to arrange them. Only actual card arrivals participate,
+// not tokens or cards redirected elsewhere.
+func arrangePermanentLibraryArrivals(g *game.Game, results []permanentZoneMoveResult, bottom bool, arrange libraryArrivalArrangement) {
+	var byOwner [game.NumPlayers][]id.ID
+	for _, result := range results {
+		for _, arrival := range result.arrivals {
+			card, ok := g.GetCardInstance(arrival.CardID)
+			if !ok || card.ZoneVersion != arrival.ZoneVersion {
+				continue
+			}
+			library := &g.Players[card.Owner].Library
+			if bottom {
+				if !library.Remove(card.ID) {
+					continue
+				}
+				library.AddToBottom(card.ID)
+			} else if !library.Contains(card.ID) {
+				continue
+			}
+			byOwner[card.Owner] = append(byOwner[card.Owner], card.ID)
+		}
+	}
+	for _, owner := range triggerAPNAPPlayers(g) {
+		if arrivals := byOwner[owner]; len(arrivals) > 1 {
+			rearrangeLibraryArrivals(&g.Players[owner].Library, arrivals, func(placed []id.ID) []id.ID {
+				return arrange(owner, placed)
+			})
+		}
+	}
+}
+
 // libraryArrivalArrangement returns a permutation of the cards that arrived
 // together in owner's library, given top card first.
 type libraryArrivalArrangement func(owner game.PlayerID, placed []id.ID) []id.ID

@@ -27,7 +27,9 @@ import "github.com/natefinch/council4/mtg/game/zone"
 // spell on the stack when the reference resolves to a stack object rather than a
 // permanent, which backs "return target spell to its owner's hand".
 type MovePermanent struct {
-	// Object references a single permanent to move.
+	// Object references a single permanent to move. When moving a merged
+	// permanent to a library, its card components go to the specified end
+	// and the owner privately orders the cards that arrive together.
 	Object ObjectReference
 	// Group references permanents to move. Without ControlledChoice every
 	// permanent in the group moves simultaneously; with it, the group is the
