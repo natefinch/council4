@@ -3034,11 +3034,15 @@ func (p GrantCastPermission) validatePrimitive([]TargetSpec, bool) error {
 	if err := validateCardReference(p.Card); err != nil {
 		return err
 	}
-	if p.FromZone != zone.Graveyard {
-		return errors.New("cast permission requires graveyard as its source zone")
+	if p.FromZone != zone.Graveyard && p.FromZone != zone.Exile {
+		return errors.New("cast permission requires graveyard or exile as its source zone")
 	}
-	if p.Duration != DurationUntilEndOfTurn && p.Duration != DurationUntilEndOfYourNextTurn {
-		return errors.New("cast permission requires a supported bounded duration")
+	if p.FromZone == zone.Exile && p.Duration != DurationPermanent {
+		return errors.New("exile cast permission must last as long as the card remains exiled")
+	}
+	if p.FromZone == zone.Graveyard &&
+		p.Duration != DurationUntilEndOfTurn && p.Duration != DurationUntilEndOfYourNextTurn {
+		return errors.New("graveyard cast permission requires a supported bounded duration")
 	}
 	return nil
 }
