@@ -37,8 +37,9 @@ type MovePermanent struct {
 	// validation, so a caller cannot silently move a permanent nowhere.
 	Destination zone.Type
 	// LibraryBottom places each moved card on the bottom of its owner's library
-	// rather than the top. It applies only when Destination is zone.Library and
-	// is ignored for tokens, which cease to exist.
+	// rather than the top. The owner privately orders multiple cards that arrive
+	// together. It applies only when Destination is zone.Library and tokens,
+	// which cease to exist, are not part of the order.
 	LibraryBottom bool
 	// ControlledChoice has the resolving controller choose Amount permanents
 	// from among those matched by Group ("Return a creature you control to its
