@@ -55,6 +55,10 @@ The rules engine validates action legality. Agents should normally return one of
 
 Cast-spell actions identify the card to cast, the source zone (`SourceZone`, defaulting to hand), selected printed face (`Face`, defaulting to `game.FaceFront`), chosen targets, chosen modes, X value, and whether Kicker is paid (`KickerPaid`, usually via `action.CastKickedSpell`). Use `action.CastSpellFace` / `action.CastSpellFaceFromZone` when an action intentionally chooses a modal DFC face. `CastFaceDown` is separate because Morph/Disguise uses hidden characteristics and a fixed `{3}` alternative cost. The rules engine currently generates supported casts for simple targeted or untargeted spells, choose-one modal spells, X spells, Kicker spell variants, modal DFC faces, face-down Morph/Disguise casts, and command-zone commander casts.
 
+`TurnFaceUpWithX` announces X for a variable morph cost. `TurnFaceUp` uses
+X=0 and still permits other applicable turn-face-up costs, such as a
+manifested creature's mana cost.
+
 Activate-ability actions identify the source object, ability index, chosen
 targets, chosen modes, and X value. `action.ActivateAbility` builds the common
 non-modal form; `action.ActivateAbilityWithModes` locks modal choices into the

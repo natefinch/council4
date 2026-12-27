@@ -153,7 +153,7 @@ func TestCyberConversionTurnFaceUpPermissionsAndEffectEnding(t *testing.T) {
 		applyCyberConversion(g, permanent)
 		g.Players[game.Player1].ManaPool.Add(mana.R, 3)
 		g.Turn.PriorityPlayer = game.Player1
-		if engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID) {
+		if engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID, 0) {
 			t.Fatal("ordinary card gained a turn-face-up permission")
 		}
 	})
@@ -268,7 +268,7 @@ func TestCyberConversionTokensDoubleFacedAndMergedPermanents(t *testing.T) {
 		applyCyberConversion(g, morph)
 		g.Players[game.Player1].ManaPool.Add(mana.G, 1)
 		g.Turn.PriorityPlayer = game.Player1
-		if !ordinary.FaceDown || engine.canTurnFaceUp(g, game.Player1, ordinary.ObjectID) {
+		if !ordinary.FaceDown || engine.canTurnFaceUp(g, game.Player1, ordinary.ObjectID, 0) {
 			t.Fatal("ordinary face-down token gained a turn-up permission")
 		}
 		if !engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(morph.ObjectID)) ||

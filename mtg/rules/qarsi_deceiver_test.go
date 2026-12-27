@@ -133,7 +133,7 @@ func TestQarsiDeceiverManaPaysMorphCosts(t *testing.T) {
 		ainok := addFaceDownPermanent(g, game.Player1, ainokSurvivalistFixture(), game.FaceDownMorph)
 		g.Players[game.Player1].ManaPool.Add(mana.G, 1)
 		agents := megamorphAgents(&megamorphMayPolicy{})
-		if !engine.canTurnFaceUp(g, game.Player1, ainok.ObjectID) {
+		if !engine.canTurnFaceUp(g, game.Player1, ainok.ObjectID, 0) {
 			t.Fatal("megamorph {1}{G} payable with Qarsi mana and {G} is not offered")
 		}
 		if !engine.applyActionWithChoices(g, game.Player1, actionBuild.turnFaceUp(ainok.ObjectID), agents, &TurnLog{}) {
@@ -213,7 +213,7 @@ func TestQarsiDeceiverManaPaysManifestedManaCost(t *testing.T) {
 			g, engine, qarsi := qarsiMainPhaseGame(t)
 			permanent := addFaceDownPermanent(g, game.Player1, manifestCreature(cost.Mana{cost.O(1), cost.G}), tc.kind)
 			g.Players[game.Player1].ManaPool.Add(mana.G, 1)
-			if got := engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID); got != tc.want {
+			if got := engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID, 0); got != tc.want {
 				t.Fatalf("canTurnFaceUp = %t, want %t", got, tc.want)
 			}
 			if got := containsAction(engine.legalTurnFaceUpActions(g, game.Player1), actionBuild.turnFaceUp(permanent.ObjectID)); got != tc.want {
@@ -236,7 +236,7 @@ func TestQarsiDeceiverManaCannotPayOtherCosts(t *testing.T) {
 	t.Run("disguise cost", func(t *testing.T) {
 		g, engine, qarsi := qarsiMainPhaseGame(t)
 		veiled := addFaceDownPermanent(g, game.Player1, disguiseCreature(cost.Mana{cost.O(1)}), game.FaceDownDisguise)
-		if engine.canTurnFaceUp(g, game.Player1, veiled.ObjectID) {
+		if engine.canTurnFaceUp(g, game.Player1, veiled.ObjectID, 0) {
 			t.Fatal("disguise {1} is payable with Qarsi mana")
 		}
 		if containsAction(engine.legalTurnFaceUpActions(g, game.Player1), actionBuild.turnFaceUp(veiled.ObjectID)) {

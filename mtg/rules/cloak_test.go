@@ -104,7 +104,7 @@ func TestCloakCreatureTurnsFaceUpForManaCostWithoutShield(t *testing.T) {
 		g.Players[game.Player1].ManaPool.Add(mana.G, 1)
 		g.Turn.PriorityPlayer = game.Player1
 
-		if engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID) {
+		if engine.canTurnFaceUp(g, game.Player1, permanent.ObjectID, 0) {
 			t.Fatal("cloak noncreature was allowed to turn face up")
 		}
 		if engine.applyAction(g, game.Player1, actionBuild.turnFaceUp(permanent.ObjectID)) {

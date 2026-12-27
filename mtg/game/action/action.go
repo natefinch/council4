@@ -154,6 +154,8 @@ type CastFaceDownAction struct {
 // TurnFaceUpAction is the payload for turning a face-down permanent face up.
 type TurnFaceUpAction struct {
 	PermanentID id.ID
+	// XValue is the announced X for a variable morph cost (CR 702.37f).
+	XValue int
 }
 
 // DeclareAttackersAction is the payload for declaring attackers.
@@ -447,11 +449,17 @@ func CastFaceDownFromZone(cardID id.ID, sourceZone zone.Type, face game.FaceInde
 	return act
 }
 
-// TurnFaceUp creates an action to turn a face-down permanent face up.
+// TurnFaceUp creates an action to turn a face-down permanent face up with X=0.
 func TurnFaceUp(permanentID id.ID) Action {
+	return TurnFaceUpWithX(permanentID, 0)
+}
+
+// TurnFaceUpWithX creates an action to turn a face-down permanent face up
+// with the given X for its morph cost.
+func TurnFaceUpWithX(permanentID id.ID, xValue int) Action {
 	return Action{
 		Kind:       ActionTurnFaceUp,
-		turnFaceUp: TurnFaceUpAction{PermanentID: permanentID},
+		turnFaceUp: TurnFaceUpAction{PermanentID: permanentID, XValue: xValue},
 	}
 }
 
@@ -724,6 +732,9 @@ func (a Action) Validate() error {
 		if a.turnFaceUp.PermanentID == 0 {
 			return errors.New("turn face-up action missing permanent ID")
 		}
+		if a.turnFaceUp.XValue < 0 {
+			return errors.New("turn face-up action has negative X")
+		}
 	case ActionEndContinuousEffect:
 		if a.endEffect.EffectID == 0 || a.endEffect.SourceID == 0 {
 			return errors.New("end continuous effect action missing effect or source ID")
@@ -849,7 +860,7 @@ func castFaceDownActionEmpty(a CastFaceDownAction) bool {
 }
 
 func turnFaceUpActionEmpty(a TurnFaceUpAction) bool {
-	return a.PermanentID == 0
+	return a == (TurnFaceUpAction{})
 }
 
 func declareAttackersActionEmpty(a DeclareAttackersAction) bool {
