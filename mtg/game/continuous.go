@@ -179,6 +179,10 @@ type ContinuousEffect struct {
 	TextFrom string
 	TextTo   string
 
+	// TextCarriedFromSpell is set by the Engine when a stack text change
+	// follows a permanent spell to the battlefield (CR 400.7a).
+	TextCarriedFromSpell bool
+
 	// SetName replaces the affected object's name at LayerText ("becomes a ...
 	// creature named Fenric", CR 613.1c). An empty value leaves the name
 	// unchanged. The legend rule and name-matching predicates read the resulting

@@ -276,8 +276,9 @@ func stackSpellCharacteristicsDef(g *game.Game, obj *game.StackObject) (*game.Ca
 		}
 	}
 	effective := withSpellTypeLine(def, stackSpellTypeLine(g, obj, def))
+	applyStackSpellTextLayer(g, obj.ID, effective)
 	effective.Colors = spellColors(def)
-	for _, effect := range orderContinuousEffects(spellColorEffects(g, obj.ID)) {
+	for _, effect := range orderContinuousEffects(spellEffectsInLayer(g, obj.ID, game.LayerColor)) {
 		effective.Colors = applyColorLayer(effective.Colors, &effect)
 	}
 	if !obj.Copy {
