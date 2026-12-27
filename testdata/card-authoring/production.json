@@ -2144,6 +2144,13 @@
    ]
   },
   {
+   "issue": 3846,
+   "reason": "Expected Deep Wood to be castable during the declare attackers step only after a creature directly attacked its controller. Actual Engine behavior also permits it after an attack on that player’s planeswalker or protected battle.",
+   "oracle_ids": [
+    "3f01f627-9fbd-470b-8001-974784ccf421"
+   ]
+  },
+  {
    "issue": 4478,
    "reason": "Expected: turn Warbreak Trumpeter face up by paying X=2 for {X}{X}{R}, then create two Goblin tokens. Actual: the turn-face-up action has no X input, the emitted event has no XValue, and triggeredAbilityXValue returns 0 even when the event carries X=2.",
    "oracle_ids": [
@@ -2655,6 +2662,13 @@
    ]
   },
   {
+   "issue": 3846,
+   "reason": "Expected Heavy Fog to be uncastable when attackers target only the controller’s planeswalker, as its WotC ruling specifies. Actual Engine behavior permits the cast because PlayersAttacked includes attacks on that planeswalker.",
+   "oracle_ids": [
+    "a2006755-8812-4aad-8567-e8df6e8923da"
+   ]
+  },
+  {
    "issue": 3473,
    "reason": "Backlog triage: needs #3473 (Engine: expose frozen characteristics of a card exiled as an activation cost)",
    "oracle_ids": [
@@ -2785,20 +2799,6 @@
    "reason": "Backlog triage: needs #2281 (Card Support: reflexive \"you may pay … When you do, deal N damage\" (damage-spell consumer))",
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
-   ]
-  },
-  {
-   "issue": 3846,
-   "reason": "Expected Deep Wood to be castable during the declare attackers step only after a creature directly attacked its controller. Actual Engine behavior also permits it after an attack on that player’s planeswalker or protected battle.",
-   "oracle_ids": [
-    "3f01f627-9fbd-470b-8001-974784ccf421"
-   ]
-  },
-  {
-   "issue": 3846,
-   "reason": "Expected Heavy Fog to be uncastable when attackers target only the controller’s planeswalker, as its WotC ruling specifies. Actual Engine behavior permits the cast because PlayersAttacked includes attacks on that planeswalker.",
-   "oracle_ids": [
-    "a2006755-8812-4aad-8567-e8df6e8923da"
    ]
   }
  ]
