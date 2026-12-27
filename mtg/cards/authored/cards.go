@@ -96,6 +96,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BuildersTalent, LeadersTalent, PaladinClass, GossipsTalent,
 		FortuneTellersTalent, RangerClass, WarlockClass, ArtistsTalent)
 	entries = append(entries, Hammerheim, CrashLanding, KinscaerHarpoonist)
+	entries = append(entries, HeartOfYavimaya, KjeldoranOutpost, LotusVale, ScorchedRuins)
 	entries = append(entries, CathedralOfSerra, MountainStronghold, AdventurersGuildhouse, UnholyCitadel, SeafarersQuay)
 	entries = append(entries, BurningPalmEfreet, WindShear, LeeringGargoyle)
 	entries = append(entries, FearOfFalling, ShortCircuit, CanopyDragon)
