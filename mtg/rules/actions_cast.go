@@ -255,7 +255,8 @@ func (e *Engine) attemptCastSpellWithChoices(g *game.Game, playerID game.PlayerI
 			targetEvents = prepareTargetEvents(g, obj)
 			return true
 		},
-		lock: func(*game.Game) payment.Request { return payment.ForSpell(request) },
+		divide: announcementDef,
+		lock:   func(*game.Game) payment.Request { return payment.ForSpell(request) },
 		beforePayment: func(g *game.Game, _ payment.Plan) {
 			if mode.sneak != payment.SneakUnavailable && g.Combat != nil {
 				attacksBeforePayment = slices.Clone(g.Combat.Attackers)
@@ -811,7 +812,8 @@ func (e *Engine) attemptPreparedCopyWithChoices(g *game.Game, playerID game.Play
 			targetEvents = prepareTargetEvents(g, obj)
 			return ok
 		},
-		lock: func(*game.Game) payment.Request { return payment.ForSpell(request) },
+		divide: spellDef,
+		lock:   func(*game.Game) payment.Request { return payment.ForSpell(request) },
 		commit: func(g *game.Game, paid payment.ApplyResult, _ [game.NumPlayers]PlayerAgent, _ *TurnLog, _ int) {
 			paymentResult := paid.Spell
 			obj.Casting = false

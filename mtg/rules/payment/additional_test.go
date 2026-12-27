@@ -284,6 +284,10 @@ func (fakePaymentState) EffectiveController(p *game.Permanent) game.PlayerID {
 	return p.Controller
 }
 
+func (fakePaymentState) PermanentCantBeSacrificed(*game.Permanent) bool {
+	return false
+}
+
 func (fakePaymentState) PermanentCardDef(*game.Permanent) (*game.CardDef, bool) { return nil, false }
 func (fakePaymentState) IsCommanderPermanent(*game.Permanent) bool              { return false }
 
@@ -362,7 +366,7 @@ func (fakePaymentState) RemoveCounters(game.PlayerID, *game.Permanent, counter.K
 }
 func (fakePaymentState) LoseLife(game.PlayerID, int)                           {}
 func (fakePaymentState) SetPlayerEnergyCounters(game.PlayerID, int) bool       { return true }
-func (fakePaymentState) EmitZoneChange(game.Event)                             {}
+func (fakePaymentState) ExileForDelve(game.PlayerID, id.ID) bool               { return false }
 func (fakePaymentState) EmitCardReveal(game.PlayerID, id.ID, id.ID, zone.Type) {}
 func (fakePaymentState) MovePermanentToZone(*game.Permanent, zone.Type) bool   { return true }
 func (fakePaymentState) SacrificePermanent(*game.Permanent) bool               { return true }

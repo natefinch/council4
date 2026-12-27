@@ -133,3 +133,38 @@ func TestPreventDamageRiderValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestFinitePreventionCounterRiderValidation(t *testing.T) {
+	t.Parallel()
+	finite := PreventDamage{
+		Object:          TargetPermanentReference(0),
+		Amount:          Dynamic(DynamicAmount{Kind: DynamicAmountX}),
+		PreventedRiders: []PreventedDamageRider{PreventedDamageRiderRecipientGetsPlusOneCounters},
+	}
+	if err := finite.validatePrimitive(nil, false); err != nil {
+		t.Fatalf("finite counter rider rejected: %v", err)
+	}
+	for name, alter := range map[string]func(*PreventDamage){
+		"one shot":  func(p *PreventDamage) { p.All, p.OneShot = true, true },
+		"unlimited": func(p *PreventDamage) { p.All = true },
+		"by source": func(p *PreventDamage) { p.BySource = true },
+		"reflexive": func(p *PreventDamage) { p.RidersReflexive = true },
+		"redirect": func(p *PreventDamage) {
+			p.Redirect, p.RedirectObject = DamageRedirectToObject, SourcePermanentReference()
+		},
+		"filtered":   func(p *PreventDamage) { p.RiderSourceColors = []color.Color{color.Red} },
+		"player":     func(p *PreventDamage) { p.Object, p.Player = ObjectReference{}, ControllerReference() },
+		"any target": func(p *PreventDamage) { p.Object, p.AnyTarget = ObjectReference{}, AnyTargetDamageRecipient(0) },
+		"another rider": func(p *PreventDamage) {
+			p.PreventedRiders = append(p.PreventedRiders, PreventedDamageRiderControllerGainsLife)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			invalid := finite
+			alter(&invalid)
+			if err := invalid.validatePrimitive(nil, false); err == nil {
+				t.Fatal("unsupported shield accepted")
+			}
+		})
+	}
+}

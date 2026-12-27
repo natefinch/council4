@@ -79,8 +79,13 @@ func additionalCostPlanStillValid(s State, player *game.Player, plan additionalC
 		}
 	}
 	for _, placement := range plan.counterAdds {
-		current, ok := s.PermanentByObjectID(placement.source.ObjectID)
-		if !ok || current != placement.source || s.EffectiveController(current) != player.ID {
+		current, ok := s.PermanentByObjectID(placement.recipient.ObjectID)
+		if !ok || current != placement.recipient || s.EffectiveController(current) != player.ID {
+			return false
+		}
+		// Mana abilities can change the chosen permanent's characteristics.
+		// ExcludeSource was already checked for this same object identity.
+		if placement.filter != nil && !permanentSatisfiesObjectCost(s, player.ID, current, *placement.filter, nil) {
 			return false
 		}
 	}
@@ -162,7 +167,7 @@ func applyAdditionalCostPlan(s State, plan additionalCostPlan) []game.PaidCostSu
 		panic("additional cost plan became invalid while exerting source")
 	}
 	for _, placement := range plan.counterAdds {
-		if !s.AddCounters(plan.player, placement.source, placement.kind, placement.amount) {
+		if !s.AddCounters(plan.player, placement.recipient, placement.kind, placement.amount) {
 			panic("additional cost plan became invalid while placing counters")
 		}
 	}

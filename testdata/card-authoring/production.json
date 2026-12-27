@@ -2144,20 +2144,6 @@
    ]
   },
   {
-   "issue": 3846,
-   "reason": "Expected Deep Wood to be castable during the declare attackers step only after a creature directly attacked its controller. Actual Engine behavior also permits it after an attack on that player’s planeswalker or protected battle.",
-   "oracle_ids": [
-    "3f01f627-9fbd-470b-8001-974784ccf421"
-   ]
-  },
-  {
-   "issue": 4478,
-   "reason": "Expected: turn Warbreak Trumpeter face up by paying X=2 for {X}{X}{R}, then create two Goblin tokens. Actual: the turn-face-up action has no X input, the emitted event has no XValue, and triggeredAbilityXValue returns 0 even when the event carries X=2.",
-   "oracle_ids": [
-    "40e5c7fe-4d7a-41c0-8b90-ea0b46a01c9d"
-   ]
-  },
-  {
    "issue": 2193,
    "reason": "Backlog triage: needs #2193 (Card Support: color-conditional attached counter placement (\"Ring of …\" cycle))",
    "oracle_ids": [
@@ -2659,13 +2645,6 @@
    "reason": "Backlog triage: needs #2331 (Card Support: unsupported trigger pattern blocks Fecund Greenshell (conditional look-at-top battlefield))",
    "oracle_ids": [
     "a090be5a-b0f2-4c17-8f7d-e742f9de8f6b"
-   ]
-  },
-  {
-   "issue": 3846,
-   "reason": "Expected Heavy Fog to be uncastable when attackers target only the controller’s planeswalker, as its WotC ruling specifies. Actual Engine behavior permits the cast because PlayersAttacked includes attacks on that planeswalker.",
-   "oracle_ids": [
-    "a2006755-8812-4aad-8567-e8df6e8923da"
    ]
   },
   {

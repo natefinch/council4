@@ -1708,8 +1708,17 @@ func applyContinuousEffect(g *game.Game, permanent *game.Permanent, values *perm
 			choice.CardName != "" {
 			values.name = choice.CardName
 		}
-		if effect.TextFrom != "" {
-			values.oracleText = strings.ReplaceAll(values.oracleText, effect.TextFrom, effect.TextTo)
+		values.oracleText = applyTextSubstitution(values.oracleText, effect)
+		// These are the copiable abilities, before grants in layer 6 (CR 612.3).
+		// Direct battlefield text effects have a separate rules gap (#4555).
+		if effect.TextCarriedFromSpell {
+			if sub, ok := colorWordsForTextEffect(effect); ok {
+				for i, ability := range values.abilities {
+					if body, ok := ability.(*game.StaticAbility); ok {
+						values.abilities[i] = sub.rewriteStaticAbility(body, effect)
+					}
+				}
+			}
 		}
 	case game.LayerType:
 		applyTypeLayer(g, values, effect)

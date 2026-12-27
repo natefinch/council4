@@ -68,6 +68,7 @@ const (
 	AdditionalReturnToHand
 	AdditionalExert
 	AdditionalMill
+	// AdditionalPutCounter puts counters on the cost source.
 	AdditionalPutCounter
 	AdditionalCollectEvidence
 	// AdditionalRemoveCounterAmong removes a total of Amount counters of
@@ -79,6 +80,9 @@ const (
 	// AdditionalChoosePermanent selects a matching permanent the payer
 	// controls without targeting or changing it (the battlefield half of Behold).
 	AdditionalChoosePermanent
+	// AdditionalPutCounterOnPermanent puts Amount counters of CounterKind on
+	// one matching permanent the payer controls. The choice is not a target.
+	AdditionalPutCounterOnPermanent
 )
 
 // Additional describes a typed non-mana cost printed on a spell, ability, or
@@ -160,8 +164,8 @@ type Additional struct {
 	// zone.None delegates to the rules-defined default for the cost kind.
 	Source zone.Type
 
-	// CounterKind identifies the counter removed from the source permanent by
-	// an AdditionalRemoveCounter cost. It is ignored when AnyCounterKind is set.
+	// CounterKind identifies the kind for a counter-removal or placement cost.
+	// It is ignored when AnyCounterKind is set.
 	CounterKind counter.Kind
 
 	// AnyCounterKind marks a generic counter-removal cost that removes counters
@@ -219,7 +223,9 @@ type Additional struct {
 	// another creature").
 	ExcludeSource bool
 	// RequireSource binds a card-zone cost to the activating source card
-	// ("discard this card"), rather than any card in that zone.
+	// ("discard this card"). For AdditionalReturnToHand it instead requires
+	// the activating battlefield object ("return this permanent"), not a
+	// permanent found by following the source card into a new incarnation.
 	RequireSource bool
 
 	// TotalPowerAtLeast, when positive, changes an AdditionalTapPermanents cost

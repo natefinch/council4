@@ -75,7 +75,9 @@ func TestCastRestrictionsCompose(t *testing.T) {
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	g.Turn.Phase = game.PhaseCombat
 	g.Turn.Step = game.StepDeclareAttackers
-	g.Combat = &game.CombatState{PlayersAttacked: map[game.PlayerID]bool{game.Player1: true}}
+	g.Turn.ActivePlayer = game.Player2
+	g.Combat = &game.CombatState{}
+	g.Combat.DeclaredPlayerAttacks[game.Player2][game.Player1] = true
 	if !canCastAtCurrentTiming(g, game.Player1, card) {
 		t.Fatal("composed restrictions rejected a timing satisfying both")
 	}

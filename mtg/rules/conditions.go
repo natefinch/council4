@@ -474,8 +474,11 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 		matches = matches && turnWindowMatches(g, cond.TurnWindow.Val)
 	}
 	if cond.ControllerAttackedThisStep {
+		// CR 508.4, 508.6: only an attacker declared directly at the
+		// player counts. Only the active player declares attackers.
 		matches = matches && g.Turn.Step == game.StepDeclareAttackers &&
-			g.Combat != nil && g.Combat.PlayersAttacked[ctx.controller]
+			g.Combat != nil && ctx.controller >= 0 && ctx.controller < game.NumPlayers &&
+			g.Combat.DeclaredPlayerAttacks[g.Turn.ActivePlayer][ctx.controller]
 	}
 	if cond.ControllerTurnOfGameAtMost > 0 {
 		player, ok := playerByID(g, ctx.controller)

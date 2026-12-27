@@ -66,9 +66,10 @@ func (r counterRemoval) subject(amount int) game.PaidCostSubject {
 }
 
 type counterPlacement struct {
-	source *game.Permanent
-	kind   counter.Kind
-	amount int
+	recipient *game.Permanent
+	kind      counter.Kind
+	amount    int
+	filter    *objectCostChoice // nil for source-bound costs
 }
 
 type returnToHand struct {
@@ -261,19 +262,27 @@ func buildSelectedAdditionalCostPlan(s State, playerID game.PlayerID, costs []co
 				return plan, false
 			}
 			plan.paid = append(plan.paid, AdditionalCostText(additional))
-		case cost.AdditionalPutCounter:
-			if source == nil ||
-				s.EffectiveController(source) != playerID ||
-				amount <= 0 ||
-				!additional.CounterKind.Valid() ||
-				additional.CounterKind.PlayerOnly() {
+		case cost.AdditionalPutCounter, cost.AdditionalPutCounterOnPermanent:
+			if amount <= 0 || !additional.CounterKind.Valid() || additional.CounterKind.PlayerOnly() {
 				return plan, false
 			}
-			plan.counterAdds = append(plan.counterAdds, counterPlacement{
-				source: source,
-				kind:   additional.CounterKind,
-				amount: amount,
-			})
+			placement := counterPlacement{recipient: source, kind: additional.CounterKind, amount: amount}
+			if additional.Kind == cost.AdditionalPutCounterOnPermanent {
+				filter, ok := objectCostChoiceForCost(additional)
+				if !ok {
+					return plan, false
+				}
+				chosen := choosePermanentsForCost(s, playerID, filter, 1, source, prefs)
+				if len(chosen) != 1 {
+					return plan, false
+				}
+				placement.recipient, _ = s.PermanentByObjectID(chosen[0])
+				placement.filter = &filter
+			}
+			if placement.recipient == nil || s.EffectiveController(placement.recipient) != playerID {
+				return plan, false
+			}
+			plan.counterAdds = append(plan.counterAdds, placement)
 			plan.paid = append(plan.paid, AdditionalCostText(additional))
 		case cost.AdditionalCollectEvidence:
 			if amount <= 0 {
@@ -776,6 +785,8 @@ func AdditionalCostText(additional cost.Additional) string {
 		return fmt.Sprintf("Mill %d cards", AdditionalCostAmount(additional))
 	case cost.AdditionalPutCounter:
 		return fmt.Sprintf("Put %d %s counters on source", AdditionalCostAmount(additional), additional.CounterKind)
+	case cost.AdditionalPutCounterOnPermanent:
+		return fmt.Sprintf("Put %d %s counters on a permanent you control", AdditionalCostAmount(additional), additional.CounterKind)
 	case cost.AdditionalCollectEvidence:
 		return fmt.Sprintf("Collect evidence %d", AdditionalCostAmount(additional))
 	case cost.AdditionalExile:

@@ -198,7 +198,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 	permanent.Blitzed = options.Blitzed
 	options.applySneakPaid(g, permanent)
 	applyInitialContinuousEffects(g, permanent, continuous)
-	carrySpellColorEffects(g, options.spellID, permanent.ObjectID)
+	carrySpellCharacteristicEffects(g, options.spellID, permanent.ObjectID)
 	registerPermanentReplacementEffects(g, permanent)
 	initializeReadAhead(e, g, permanent, agents, log)
 	if options.ForceTapped {
@@ -473,7 +473,7 @@ func createCardPermanentFaceDownWithChoices(e *Engine, g *game.Game, card *game.
 		SummoningSick:  true,
 	}
 	prepareEntryStickers(g, permanent)
-	carrySpellColorEffects(g, cast.Val.spellID, permanent.ObjectID)
+	carrySpellCharacteristicEffects(g, cast.Val.spellID, permanent.ObjectID)
 	destination := applyEnterBattlefieldReplacementEffects(enterBattlefieldContext{
 		engine:            e,
 		agents:            agents,
@@ -1053,6 +1053,9 @@ type simultaneousCardMove struct {
 }
 
 type simultaneousCardMoveOptions struct {
+	// source supplies the resolving object's provenance when the owner is not
+	// necessarily the controller of the effect causing the moves.
+	source                     *game.StackObject
 	bottom                     bool
 	libraryArrangement         libraryArrivalArrangement
 	unloggedReplacementChoices bool
@@ -1111,6 +1114,11 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 			event := game.Event{
 				Kind: game.EventZoneChanged, Controller: owner, Player: owner, CardID: card.ID,
 				FromZone: move.fromZone, ToZone: toZone, SimultaneousID: simultaneousID, Amount: move.eventAmount,
+			}
+			if options.source != nil {
+				event.SourceID = stackObjectSourceID(options.source)
+				event.StackObjectID = stackObjectID(options.source)
+				event.Controller = stackObjectController(options.source)
 			}
 			replacement := prepareCardMoveReplacement(g, event, options.unloggedReplacementChoices)
 			prepared[index] = opt.Val(preparedMove{move: move, owner: owner, event: event, replacement: replacement})
@@ -1199,6 +1207,40 @@ func moveCardsBetweenZonesSimultaneously(g *game.Game, moves []simultaneousCardM
 	return moved
 }
 
+// arrangePermanentLibraryArrivals reorders the components of a completed move
+// without changing the order of its events (CR 401.4, 713.8a, 731.3a). The batch
+// places cards on top; when requested, move them to the bottom in commit order
+// before asking owners to arrange them. Only actual card arrivals participate,
+// not tokens or cards redirected elsewhere.
+func arrangePermanentLibraryArrivals(g *game.Game, results []permanentZoneMoveResult, bottom bool, arrange libraryArrivalArrangement) {
+	var byOwner [game.NumPlayers][]id.ID
+	for _, result := range results {
+		for _, arrival := range result.arrivals {
+			card, ok := g.GetCardInstance(arrival.CardID)
+			if !ok || card.ZoneVersion != arrival.ZoneVersion {
+				continue
+			}
+			library := &g.Players[card.Owner].Library
+			if bottom {
+				if !library.Remove(card.ID) {
+					continue
+				}
+				library.AddToBottom(card.ID)
+			} else if !library.Contains(card.ID) {
+				continue
+			}
+			byOwner[card.Owner] = append(byOwner[card.Owner], card.ID)
+		}
+	}
+	for _, owner := range triggerAPNAPPlayers(g) {
+		if arrivals := byOwner[owner]; len(arrivals) > 1 {
+			rearrangeLibraryArrivals(&g.Players[owner].Library, arrivals, func(placed []id.ID) []id.ID {
+				return arrange(owner, placed)
+			})
+		}
+	}
+}
+
 // libraryArrivalArrangement returns a permutation of the cards that arrived
 // together in owner's library, given top card first.
 type libraryArrivalArrangement func(owner game.PlayerID, placed []id.ID) []id.ID
@@ -1273,6 +1315,7 @@ func moveCardBetweenZonesAfterReplacement(
 		return true
 	}
 	sourceFaceDown := event.FaceDown || from.IsFaceDown(cardID)
+	snapshot := snapshotGraveyardSubtypes(g, cardID, fromZone)
 	if !from.Remove(cardID) {
 		return false
 	}
@@ -1281,6 +1324,7 @@ func moveCardBetweenZonesAfterReplacement(
 		from.SetFaceDown(cardID, sourceFaceDown)
 		return false
 	}
+	snapshot.remember(g)
 	return true
 }
 
@@ -1355,7 +1399,21 @@ func placeMovedCardAfterReplacement(
 
 func removeCardFromZone(g *game.Game, playerID game.PlayerID, cardID id.ID, fromZone zone.Type) bool {
 	from, ok := destinationZone(g, playerID, fromZone)
-	return ok && from.Remove(cardID)
+	if !ok {
+		return false
+	}
+	if fromZone != zone.Graveyard {
+		return from.Remove(cardID)
+	}
+	if !from.Contains(cardID) {
+		return false
+	}
+	snapshot := snapshotGraveyardSubtypes(g, cardID, fromZone)
+	if !from.Remove(cardID) {
+		return false
+	}
+	snapshot.remember(g)
+	return true
 }
 
 func discardCardFromHand(g *game.Game, playerID game.PlayerID, cardID id.ID) bool {

@@ -29,6 +29,11 @@ func (e *Engine) announcementLegal(g *game.Game, player game.PlayerID, announcem
 	if announcement.Validate() != nil || !canAct(g, player) || player != g.Turn.PriorityPlayer {
 		return false
 	}
+	// Morph is a special action even under split second. As for spells and
+	// abilities, sampled actions do not cap exact, payable announcements.
+	if turn, ok := announcement.TurnFaceUpPayload(); ok {
+		return e.canTurnFaceUp(g, player, turn.PermanentID, turn.XValue)
+	}
 
 	splitSecond := splitSecondOnStack(g)
 	if cast, ok := announcement.CastSpellPayload(); ok {

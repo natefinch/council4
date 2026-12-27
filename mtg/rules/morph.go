@@ -63,6 +63,11 @@ func (option faceDownCostOption) label() string {
 	return fmt.Sprintf("Pay %s (%s)", option.cost, option.source)
 }
 
+func (option faceDownCostOption) choosesX() bool {
+	return (option.source == faceDownCostMorph || option.source == faceDownCostMegamorph) &&
+		costHasVariableMana(&option.cost)
+}
+
 func faceDownCostForCard(card *game.CardDef, kind game.FaceDownKind) (cost.Mana, bool) {
 	costs := faceDownCostsForCard(card, kind)
 	if len(costs) == 0 {
@@ -464,19 +469,29 @@ func (e *Engine) legalTurnFaceUpActions(g *game.Game, playerID game.PlayerID) []
 	}
 	var actions []action.Action
 	for _, permanent := range g.Battlefield {
-		if e.canTurnFaceUp(g, playerID, permanent.ObjectID) {
-			actions = append(actions, actionBuild.turnFaceUp(permanent.ObjectID))
+		if _, ok := turnableFaceDown(g, playerID, permanent.ObjectID); !ok {
+			continue
+		}
+		costs := turnFaceUpCostOptions(g, permanent)
+		maxX := 0
+		if slices.ContainsFunc(costs, faceDownCostOption.choosesX) {
+			maxX = maxSampledXValue
+		}
+		for x := 0; x <= maxX; x++ {
+			if slices.ContainsFunc(costs, func(option faceDownCostOption) bool {
+				return e.canPayTurnFaceUpCost(g, playerID, permanent.ObjectID, option, x)
+			}) {
+				actions = append(actions, actionBuild.mustBuild(action.TurnFaceUpWithX(permanent.ObjectID, x)))
+			}
 		}
 	}
 	return actions
 }
 
 // canTurnFaceUp reports whether the player may turn the face-down permanent
-// permanentID face up (CR 116.2b, 702.37e, 701.40b, 701.58b): they control it
-// with priority and one of its turn-face-up costs is payable now or with
-// payment-time mana abilities (CR 605.3a).
-func (e *Engine) canTurnFaceUp(g *game.Game, playerID game.PlayerID, permanentID id.ID) bool {
-	return len(e.feasibleTurnFaceUpCosts(g, playerID, permanentID)) > 0
+// face up for the announced X (CR 116.2b, 702.37e-f, 701.40b, 701.58b).
+func (e *Engine) canTurnFaceUp(g *game.Game, playerID game.PlayerID, permanentID id.ID, xValue int) bool {
+	return len(e.feasibleTurnFaceUpCosts(g, playerID, permanentID, xValue)) > 0
 }
 
 // turnableFaceDown reports whether permanentID is a face-down permanent the
@@ -492,14 +507,19 @@ func turnableFaceDown(g *game.Game, playerID game.PlayerID, permanentID id.ID) (
 // turnFaceUpCost is the activationCost of turning permanentID face up for
 // option. Its payment requires the permanent to remain face down under the
 // player's control after any payment-time mana abilities.
-func turnFaceUpCost(g *game.Game, playerID game.PlayerID, permanentID id.ID, option faceDownCostOption) activationCost {
+func turnFaceUpCost(g *game.Game, playerID game.PlayerID, permanentID id.ID, option faceDownCostOption, xValue int) activationCost {
 	permanent, _ := permanentByObjectID(g, permanentID)
 	manaCost := option.cost
-	return genericRequestCost(payment.GenericRequest{PlayerID: playerID, Cost: &manaCost, Source: permanent,
+	return genericRequestCost(payment.GenericRequest{PlayerID: playerID, Cost: &manaCost, Source: permanent, XValue: xValue,
 		TurnFaceUp: turnFaceUpPayment(permanent.FaceDownKind, option.source)}, func(g *game.Game) bool {
 		_, ok := turnableFaceDown(g, playerID, permanentID)
 		return ok
 	})
+}
+
+func (e *Engine) canPayTurnFaceUpCost(g *game.Game, playerID game.PlayerID, permanentID id.ID, option faceDownCostOption, xValue int) bool {
+	return (xValue == 0 || xValue > 0 && option.choosesX()) &&
+		e.costedActionAvailable(g, playerID, turnFaceUpCost(g, playerID, permanentID, option, xValue))
 }
 
 // turnFaceUpPayment identifies the turn-face-up cost paid for source on a
@@ -521,10 +541,9 @@ func turnFaceUpPayment(kind game.FaceDownKind, source faceDownCostSource) paymen
 	}
 }
 
-// feasibleTurnFaceUpCosts lists the distinct turn-face-up cost options of
-// permanentID that the player can pay now or with payment-time mana abilities.
-// Options are distinct by both mana cost and source.
-func (e *Engine) feasibleTurnFaceUpCosts(g *game.Game, playerID game.PlayerID, permanentID id.ID) []faceDownCostOption {
+// feasibleTurnFaceUpCosts lists the turn-face-up costs the player can pay
+// for the announced X, including with payment-time mana abilities (CR 605.3a).
+func (e *Engine) feasibleTurnFaceUpCosts(g *game.Game, playerID game.PlayerID, permanentID id.ID, xValue int) []faceDownCostOption {
 	if !canAct(g, playerID) || playerID != g.Turn.PriorityPlayer {
 		return nil
 	}
@@ -532,13 +551,20 @@ func (e *Engine) feasibleTurnFaceUpCosts(g *game.Game, playerID game.PlayerID, p
 	if !ok {
 		return nil
 	}
+	return slices.DeleteFunc(turnFaceUpCostOptions(g, permanent), func(option faceDownCostOption) bool {
+		return !e.canPayTurnFaceUpCost(g, playerID, permanentID, option, xValue)
+	})
+}
+
+// turnFaceUpCostOptions keeps options distinct by both mana cost and source.
+func turnFaceUpCostOptions(g *game.Game, permanent *game.Permanent) []faceDownCostOption {
 	var costs []faceDownCostOption
 	for _, face := range faceDownTurnUpFaces(g, permanent) {
 		for _, option := range faceDownCostsForCard(face, permanent.FaceDownKind) {
 			duplicate := slices.ContainsFunc(costs, func(prior faceDownCostOption) bool {
 				return prior.source == option.source && prior.cost.String() == option.cost.String()
 			})
-			if !duplicate && e.costedActionAvailable(g, playerID, turnFaceUpCost(g, playerID, permanentID, option)) {
+			if !duplicate {
 				costs = append(costs, option)
 			}
 		}
@@ -551,18 +577,18 @@ func (e *Engine) feasibleTurnFaceUpCosts(g *game.Game, playerID game.PlayerID, p
 // abilities while paying if they choose (CR 605.3a). If the paid cost is a
 // megamorph cost, a +1/+1 counter is put on the permanent as it turns face up
 // (CR 702.37b, 708.11), before any turned-face-up trigger event.
-func (e *Engine) applyTurnFaceUpWithChoices(g *game.Game, playerID game.PlayerID, permanentID id.ID, agents [game.NumPlayers]PlayerAgent, log *TurnLog) actionOutcome {
-	costs := e.feasibleTurnFaceUpCosts(g, playerID, permanentID)
+func (e *Engine) applyTurnFaceUpWithChoices(g *game.Game, playerID game.PlayerID, permanentID id.ID, xValue int, agents [game.NumPlayers]PlayerAgent, log *TurnLog) actionOutcome {
+	costs := e.feasibleTurnFaceUpCosts(g, playerID, permanentID, xValue)
 	option, ok := e.chooseFaceDownCostOptions(g, playerID, costs, agents, log)
 	if !ok {
 		return actionFailed
 	}
 	manaCost := option.cost
-	c := turnFaceUpCost(g, playerID, permanentID, option)
+	c := turnFaceUpCost(g, playerID, permanentID, option, xValue)
 	return e.costedAction(g, playerID, costedAction{cost: c, disclose: func(g *game.Game) {
 		permanent, _ := permanentByObjectID(g, permanentID)
 		event := game.Event{Kind: game.EventActionCostAnnounced, Controller: playerID, Player: playerID,
-			PermanentID: permanentID, AnnouncedManaCost: manaCost.String()}
+			PermanentID: permanentID, AnnouncedManaCost: manaCost.String(), XValue: xValue}
 		if permanent.FaceDownKind == game.FaceDownManifest || permanent.FaceDownKind == game.FaceDownCloak {
 			// A morph/disguise payment on a manifested card shows only that
 			// cost; the creature-card payment shows the underlying card.
@@ -592,6 +618,7 @@ func (e *Engine) applyTurnFaceUpWithChoices(g *game.Game, playerID game.PlayerID
 			CardID:      permanent.CardInstanceID,
 			Face:        permanent.Face,
 			PermanentID: permanent.ObjectID,
+			XValue:      xValue,
 		})
 	}}, agents, log)
 }

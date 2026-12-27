@@ -27,7 +27,9 @@ import "github.com/natefinch/council4/mtg/game/zone"
 // spell on the stack when the reference resolves to a stack object rather than a
 // permanent, which backs "return target spell to its owner's hand".
 type MovePermanent struct {
-	// Object references a single permanent to move.
+	// Object references a single permanent to move. When moving a merged
+	// permanent to a library, its card components go to the specified end
+	// and the owner privately orders the cards that arrive together.
 	Object ObjectReference
 	// Group references permanents to move. Without ControlledChoice every
 	// permanent in the group moves simultaneously; with it, the group is the
@@ -37,8 +39,9 @@ type MovePermanent struct {
 	// validation, so a caller cannot silently move a permanent nowhere.
 	Destination zone.Type
 	// LibraryBottom places each moved card on the bottom of its owner's library
-	// rather than the top. It applies only when Destination is zone.Library and
-	// is ignored for tokens, which cease to exist.
+	// rather than the top. The owner privately orders multiple cards that arrive
+	// together. It applies only when Destination is zone.Library and tokens,
+	// which cease to exist, are not part of the order.
 	LibraryBottom bool
 	// ControlledChoice has the resolving controller choose Amount permanents
 	// from among those matched by Group ("Return a creature you control to its

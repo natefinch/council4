@@ -28,6 +28,7 @@ type costedAction struct {
 	announcements func(*game.Game, [game.NumPlayers]PlayerAgent, *TurnLog) bool
 	proposal      func(*game.Game, [game.NumPlayers]PlayerAgent, *TurnLog) (payment.Request, payment.Partial, bool)
 	targets       func(*game.Game, [game.NumPlayers]PlayerAgent, *TurnLog) bool
+	divide        *game.CardDef // announced spell face, when targets come from its spell text
 	lock          func(*game.Game) payment.Request
 	beforePayment func(*game.Game, payment.Plan)
 	commit        func(*game.Game, payment.ApplyResult, [game.NumPlayers]PlayerAgent, *TurnLog, int)
@@ -131,6 +132,9 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 		}
 	}
 	if descriptor.targets != nil && !descriptor.targets(g, agents, log) {
+		return failProposal()
+	}
+	if descriptor.divide != nil && !e.announceDamageAllocations(g, descriptor.object, descriptor.divide, agents, log) {
 		return failProposal()
 	}
 	if descriptor.lock != nil {
@@ -442,6 +446,9 @@ func (e *Engine) costedAction(g *game.Game, player game.PlayerID, descriptor cos
 	}
 	endRandom(false)
 	closeManaWindow()
+	if descriptor.spellSource != nil {
+		descriptor.spellSource.graveyardSubtypes.remember(g)
+	}
 	if descriptor.commit != nil {
 		descriptor.commit(g, paid, agents, log, paymentStart)
 	}

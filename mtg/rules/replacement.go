@@ -2471,6 +2471,11 @@ func replacementEffectLabels(replacements []game.ReplacementEffect) []string {
 // shield's chosen source, CR 609.7a); when it reports false no shield is
 // created.
 func createPreventionShield(g *game.Game, obj *game.StackObject, amount int, prim game.PreventDamage, duration game.EffectDuration, bind func(*game.PreventionShield) bool) bool {
+	return createPreventionShieldWithTarget(g, obj, amount, prim, duration, bind, nil)
+}
+
+// target, if supplied, is a screened target slot from an announced division.
+func createPreventionShieldWithTarget(g *game.Game, obj *game.StackObject, amount int, prim game.PreventDamage, duration game.EffectDuration, bind func(*game.PreventionShield) bool, target *game.Target) bool {
 	if !prim.All && amount <= 0 {
 		return false
 	}
@@ -2526,6 +2531,17 @@ func createPreventionShield(g *game.Game, obj *game.StackObject, amount int, pri
 		return true
 	}
 	if prim.Global {
+		return add()
+	}
+	if target != nil {
+		switch target.Kind {
+		case game.TargetPermanent:
+			shield.PermanentID = target.PermanentID
+		case game.TargetPlayer:
+			shield.Player = target.PlayerID
+		default:
+			return false
+		}
 		return add()
 	}
 	if _, anyTarget := prim.AnyTarget.AnyTargetObjectReference(); anyTarget {

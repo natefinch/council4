@@ -134,6 +134,11 @@ type ContinuousEffect struct {
 	// does not expire as that same step ends.
 	CreatedUpkeepStep int
 
+	// ExiledSourceZoneVersion is bound at resolution for
+	// DurationUntilSourceCastFromExile. Together with SourceCardID it names
+	// the exact exile incarnation, even after the card leaves that zone.
+	ExiledSourceZoneVersion uint64
+
 	// ExpiresForRef binds ExpiresFor to a player resolved at application time,
 	// used by DurationForAsLongAsPlayerIsMonarch to bind the duration to the
 	// triggering player who became the monarch ("... for as long as they're the
@@ -173,6 +178,10 @@ type ContinuousEffect struct {
 
 	TextFrom string
 	TextTo   string
+
+	// TextCarriedFromSpell is set by the Engine when a stack text change
+	// follows a permanent spell to the battlefield (CR 400.7a).
+	TextCarriedFromSpell bool
 
 	// SetName replaces the affected object's name at LayerText ("becomes a ...
 	// creature named Fenric", CR 613.1c). An empty value leaves the name

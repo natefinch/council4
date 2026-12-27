@@ -17,12 +17,13 @@ func TestDeclareAttackersCastRestriction(t *testing.T) {
 			CastRestriction: opt.Val(game.Condition{ControllerAttackedThisStep: true}),
 		}},
 	}}
-	g.Turn.Step = game.StepDeclareAttackers
-	g.Combat = &game.CombatState{PlayersAttacked: map[game.PlayerID]bool{}}
+	g.Turn.ActivePlayer = game.Player1
+	attackPosition.set(g)
+	g.Combat = &game.CombatState{}
 	if canCastAtCurrentTiming(g, game.Player2, card) {
 		t.Fatal("spell was cast before its controller was attacked")
 	}
-	g.Combat.PlayersAttacked[game.Player2] = true
+	g.Combat.DeclaredPlayerAttacks[game.Player1][game.Player2] = true
 	if !canCastAtCurrentTiming(g, game.Player2, card) {
 		t.Fatal("spell was not cast after its controller was attacked")
 	}
@@ -31,8 +32,8 @@ func TestDeclareAttackersCastRestriction(t *testing.T) {
 		t.Fatal("spell was cast outside the declare attackers step")
 	}
 	clone := g.Clone()
-	g.Combat.PlayersAttacked[game.Player2] = false
-	if !clone.Combat.PlayersAttacked[game.Player2] {
+	g.Combat.DeclaredPlayerAttacks[game.Player1][game.Player2] = false
+	if !clone.Combat.DeclaredPlayerAttacks[game.Player1][game.Player2] {
 		t.Fatal("combat attack history was not cloned independently")
 	}
 }
@@ -51,11 +52,12 @@ func TestRegisteredAttackedThisStepCastRestrictions(t *testing.T) {
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 			g.Turn.ActivePlayer = game.Player2
 			attackPosition.set(g)
-			g.Combat = &game.CombatState{PlayersAttacked: map[game.PlayerID]bool{game.Player3: true}}
+			g.Combat = &game.CombatState{}
+			g.Combat.DeclaredPlayerAttacks[game.Player2][game.Player3] = true
 			if canCastAtCurrentTiming(g, game.Player1, def) {
 				t.Fatal("attacking another player satisfied this caster's restriction")
 			}
-			g.Combat.PlayersAttacked[game.Player1] = true
+			g.Combat.DeclaredPlayerAttacks[game.Player2][game.Player1] = true
 			if !canCastAtCurrentTiming(g, game.Player1, def) {
 				t.Fatal("the attacked caster was rejected during declare attackers")
 			}

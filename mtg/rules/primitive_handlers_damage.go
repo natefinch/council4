@@ -169,7 +169,16 @@ func (r *effectResolver) damageDivided(res effectResolved, source effectDamageSo
 	if len(targets) == 0 {
 		return res
 	}
-	allocations := r.allocateDividedDamage(res.amount, targets)
+	allocations := announcedDamageAllocation(r.obj, specIndex)
+	if allocations == nil {
+		// Frozen definitions without a declaration still use the legacy
+		// resolution-time operation. Authored spells can opt into CR 601.2d
+		// with TargetSpec.DamageDivision.
+		allocations = r.allocateDividedDamage(res.amount, targets)
+	}
+	if len(allocations) != len(targets) {
+		return res
+	}
 	res.succeeded = r.damageChosenTargets(source, targets, func(i int) int { return allocations[i] })
 	res.amount = typedDamageResultAmount(prim.ResultAmountKind, res.amount, 0)
 	return res
@@ -282,10 +291,10 @@ func dividedTargetLabel(g *game.Game, target game.Target) string {
 // count of an index is its allocation.
 func (r *effectResolver) allocateDividedDamage(total int, targets []dividedDamageTarget) []int {
 	n := len(targets)
-	allocations := make([]int, n)
 	if total < n {
 		// Not enough total to give each target one; this should be prevented at
 		// announcement, but stay defensive and give one each up to the total.
+		allocations := make([]int, n)
 		for i := range total {
 			allocations[i] = 1
 		}
@@ -295,22 +304,7 @@ func (r *effectResolver) allocateDividedDamage(total int, targets []dividedDamag
 	for i, entry := range targets {
 		options[i] = game.ChoiceOption{Index: i, Label: entry.label}
 	}
-	request := game.ChoiceRequest{
-		Kind:             game.ChoiceDamageAllocation,
-		Player:           stackObjectController(r.obj),
-		Prompt:           "Divide damage among the chosen targets.",
-		Options:          options,
-		MinChoices:       total,
-		MaxChoices:       total,
-		DefaultSelection: defaultDividedAllocation(total, n),
-	}
-	selected := r.engine.chooseChoice(r.game, r.agents, request, r.log)
-	for _, index := range selected {
-		if index >= 0 && index < n {
-			allocations[index]++
-		}
-	}
-	return allocations
+	return r.engine.chooseDamageAllocation(r.game, stackObjectController(r.obj), total, options, r.agents, r.log)
 }
 
 // defaultDividedAllocation gives one to each of the first n-1 targets and the
@@ -464,6 +458,28 @@ func handleFight(r *effectResolver, prim game.Fight) effectResolved {
 
 func handlePreventDamage(r *effectResolver, prim game.PreventDamage) effectResolved {
 	res := effectResolved{accepted: true}
+	if prim.Divided {
+		ref, ok := prim.AnyTarget.AnyTargetObjectReference()
+		if !ok {
+			return res
+		}
+		specIndex := ref.TargetIndex()
+		shares := announcedDamageAllocation(r.obj, specIndex)
+		if len(shares) == 0 {
+			return res
+		}
+		targets := r.dividedTargets(specIndex)
+		if len(shares) != len(targets) {
+			return res
+		}
+		for i, entry := range targets {
+			if entry.legal && createPreventionShieldWithTarget(r.game, r.obj, shares[i], prim, game.DurationUntilEndOfTurn, nil, &entry.target) {
+				res.succeeded = true
+				res.amount += shares[i]
+			}
+		}
+		return res
+	}
 	if !prim.All {
 		res.amount = r.quantity(prim.Amount)
 	}

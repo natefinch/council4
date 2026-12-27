@@ -805,13 +805,17 @@ func (p Damage) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 		if !ok {
 			return errors.New("divided or each-target damage requires an any-target recipient")
 		}
+		specIndex := object.TargetIndex()
+		if err := validateTargetSpecReference(specIndex, targets, checkTargets); err != nil {
+			return err
+		}
 		if checkTargets {
-			specIndex := object.TargetIndex()
-			if specIndex < 0 || specIndex >= len(targets) {
-				return errors.New("divided or each-target damage references an out-of-range target spec")
-			}
-			if targets[specIndex].MaxTargets < 1 {
+			spec := targets[specIndex]
+			if spec.MaxTargets < 1 {
 				return errors.New("divided or each-target damage requires a target spec that admits at least one target")
+			}
+			if p.Divided && spec.DamageDivision != 0 && (p.Amount.IsDynamic() || p.Amount.Value() != spec.DamageDivision) {
+				return errors.New("divided damage amount must match its announced division")
 			}
 		}
 	}
@@ -825,12 +829,12 @@ func (p Damage) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 			return err
 		}
 	}
-	if object, ok := p.Recipient.AnyTargetObjectReference(); ok {
+	if object, ok := p.Recipient.AnyTargetObjectReference(); ok && !p.Divided && !p.EachTarget {
 		if err := validateObjectReference(object, targets, checkTargets); err != nil {
 			return err
 		}
 	}
-	if player, ok := p.Recipient.AnyTargetPlayerReference(); ok {
+	if player, ok := p.Recipient.AnyTargetPlayerReference(); ok && !p.Divided && !p.EachTarget {
 		if err := validatePlayerReference(player, targets, checkTargets); err != nil {
 			return err
 		}
@@ -1406,6 +1410,16 @@ func (p ApplyRule) validatePrimitive(targets []TargetSpec, checkTargets bool) er
 		if effect.Kind != RuleEffectMustBlock && (effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0) {
 			return errors.New("only a block requirement names an attacker to block")
 		}
+		if effect.ExemptBlockerID != 0 {
+			if effect.Kind != RuleEffectCantBlock || effect.BlockedSource || !effect.BlockedSelection.Empty() ||
+				p.Object.Exists || effect.AffectedObjectID != 0 || effect.AffectedSource || effect.AffectedAttached ||
+				effect.AffectedPlayerRef.Kind() == PlayerReferenceNone {
+				return errors.New("a blocker exemption requires an unconditional group can't-block effect with an affected player reference")
+			}
+			if err := validatePlayerReference(effect.AffectedPlayerRef, targets, checkTargets); err != nil {
+				return err
+			}
+		}
 		switch effect.Kind {
 		case RuleEffectPlayFromGraveyardPerPermanentType:
 			return errors.New("permanent-type graveyard permission requires an effective battlefield static ability")
@@ -1609,7 +1623,14 @@ func (p Search) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 	if p.Spec.SourceZone == zone.None || p.Spec.Destination == zone.None {
 		return errors.New("search requires source and destination zones")
 	}
-	if p.Spec.SourceZone != zone.Library || !validSearchDestination(SearchDestination{
+	if p.Spec.SourceZone != zone.Library {
+		return errors.New("search has unsupported source or destination")
+	}
+	if p.Spec.Destination == zone.Exile {
+		if !p.Spec.SupportsFaceUpExile() {
+			return errors.New("face-up exile search requires a bounded single-destination library search without reveal")
+		}
+	} else if !validSearchDestination(SearchDestination{
 		Zone:         p.Spec.Destination,
 		Position:     p.Spec.DestinationPosition,
 		EntersTapped: p.Spec.EntersTapped,
@@ -1650,7 +1671,11 @@ func (p Search) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 			return errors.New("singular unrestricted library search cannot allow fail-to-find")
 		}
 	case SearchMustFindIfAvailable:
-		if p.Amount.IsDynamic() || p.Amount.Value() != 1 || !p.Spec.IsUnrestricted() {
+		if p.Spec.Destination == zone.Exile {
+			if p.Amount.IsDynamic() || p.Amount.Value() < 1 || !p.Spec.IsUnrestricted() {
+				return errors.New("required face-up exile search must find a positive quantity of unrestricted cards")
+			}
+		} else if p.Amount.IsDynamic() || p.Amount.Value() != 1 || !p.Spec.IsUnrestricted() {
 			return errors.New("required library search must find exactly one unrestricted card")
 		}
 	default:
@@ -3009,11 +3034,15 @@ func (p GrantCastPermission) validatePrimitive([]TargetSpec, bool) error {
 	if err := validateCardReference(p.Card); err != nil {
 		return err
 	}
-	if p.FromZone != zone.Graveyard {
-		return errors.New("cast permission requires graveyard as its source zone")
+	if p.FromZone != zone.Graveyard && p.FromZone != zone.Exile {
+		return errors.New("cast permission requires graveyard or exile as its source zone")
 	}
-	if p.Duration != DurationUntilEndOfTurn && p.Duration != DurationUntilEndOfYourNextTurn {
-		return errors.New("cast permission requires a supported bounded duration")
+	if p.FromZone == zone.Exile && p.Duration != DurationPermanent {
+		return errors.New("exile cast permission must last as long as the card remains exiled")
+	}
+	if p.FromZone == zone.Graveyard &&
+		p.Duration != DurationUntilEndOfTurn && p.Duration != DurationUntilEndOfYourNextTurn {
+		return errors.New("graveyard cast permission requires a supported bounded duration")
 	}
 	return nil
 }
@@ -3911,6 +3940,9 @@ func (p PreventDamage) validatePrimitive(targets []TargetSpec, checkTargets bool
 	hasObject := p.Object.Kind() != ObjectReferenceNone
 	hasPlayer := p.Player.Kind() != PlayerReferenceNone
 	_, hasAnyTarget := p.AnyTarget.AnyTargetObjectReference()
+	if p.Divided && !hasAnyTarget {
+		return errors.New("divided prevention requires an any-target spec reference")
+	}
 	if p.AndControlledCreatures && (!hasPlayer || p.BySource) {
 		return errors.New("prevent damage AndControlledCreatures requires Player and must not set BySource")
 	}
@@ -3925,6 +3957,19 @@ func (p PreventDamage) validatePrimitive(targets []TargetSpec, checkTargets bool
 			return errors.New("any-target prevent damage must not set Object, Player, or BySource")
 		}
 		object, _ := p.AnyTarget.AnyTargetObjectReference()
+		if p.Divided {
+			if p.All || p.Amount.IsDynamic() || p.Amount.Value() != 0 {
+				return errors.New("divided prevention takes its amount only from the announced division")
+			}
+			index := object.TargetIndex()
+			if err := validateTargetSpecReference(index, targets, checkTargets); err != nil {
+				return err
+			}
+			if checkTargets && targets[index].DamageDivision <= 0 {
+				return errors.New("divided prevention requires an announced damage division")
+			}
+			return nil
+		}
 		if err := validateObjectReference(object, targets, checkTargets); err != nil {
 			return err
 		}
@@ -3986,6 +4031,13 @@ func (p PreventDamage) validatePreventedRiders() error {
 	if len(p.PreventedRiders) == 0 {
 		if len(p.RiderSourceColors) > 0 || p.RidersReflexive {
 			return errors.New("prevent damage RiderSourceColors and RidersReflexive require PreventedRiders")
+		}
+		return nil
+	}
+	if slices.Contains(p.PreventedRiders, PreventedDamageRiderRecipientGetsPlusOneCounters) {
+		if p.All || p.OneShot || p.BySource || p.Object.Kind() == ObjectReferenceNone ||
+			p.RidersReflexive || len(p.RiderSourceColors) != 0 || len(p.PreventedRiders) != 1 {
+			return errors.New("prevented-damage counter rider requires a finite shield on Object with no other riders, rider filters, or reflexive trigger")
 		}
 		return nil
 	}

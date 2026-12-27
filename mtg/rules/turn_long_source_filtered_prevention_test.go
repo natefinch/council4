@@ -202,4 +202,113 @@ func TestTurnLongSourceFilteredPrevention(t *testing.T) {
 			t.Fatalf("opponent creature damage after Obscuring Haze = %d, want 0", dealt)
 		}
 	})
+
+	t.Run("Deep Wood", func(t *testing.T) {
+		// Source review: Deep Wood, Oracle ID 3f01f627-9fbd-470b-8001-974784ccf421,
+		// printing cfa04db1-bf4a-4824-9dc9-f5c510ba62bc. The pinned Oracle corpus
+		// (SHA-256 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4)
+		// and printing's rulings URL
+		// https://api.scryfall.com/cards/cfa04db1-bf4a-4824-9dc9-f5c510ba62bc/rulings
+		// were checked 2026-12-27; the response was empty. Oracle text:
+		// "Cast this spell only during the declare attackers step and only if you've
+		// been attacked this step. Prevent all damage that would be dealt to you
+		// this turn by attacking creatures." The current official Wizards
+		// Comprehensive Rules, effective November 6, 2026, are linked from
+		// https://magic.wizards.com/en/rules and verified at
+		// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+		// Read 117.1a, 304.1, 506.4, 508.1k, 508.2, 508.4, 508.6, 601.2f-h,
+		// 120.1, 120.2a-b, 120.4b, 514.2, 609.7b, 611.2a, 615.1-4, and 615.6:
+		// only a creature declared attacking the caster in this declare attackers
+		// step satisfies the cast restriction; a creature put onto the battlefield
+		// attacking has not "attacked." Once resolved, the spell prevents all
+		// damage to its controller from creatures that are currently attacking,
+		// including noncombat damage, until cleanup ends the effect.
+		testAttackedThisStepDamagePrevention(
+			t, "3f01f627-9fbd-470b-8001-974784ccf421", "Deep Wood",
+		)
+	})
+
+	t.Run("Heavy Fog", func(t *testing.T) {
+		// Source review: Heavy Fog, Oracle ID a2006755-8812-4aad-8567-e8df6e8923da,
+		// printing 3932b9a6-1e55-4651-a740-920c4177c435. The pinned Oracle corpus
+		// (SHA-256 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4)
+		// and printing's rulings URL
+		// https://api.scryfall.com/cards/3932b9a6-1e55-4651-a740-920c4177c435/rulings
+		// were checked 2026-12-27. Oracle text:
+		// "Cast this spell only during the declare attackers step and only if you've
+		// been attacked this step. Prevent all damage that would be dealt to you
+		// this turn by attacking creatures." Its three WotC rulings, all dated
+		// 2009-10-01, say: "If all the attacking creatures attack your planeswalkers,
+		// you can’t cast Heavy Fog. To cast it, a creature needs to have attacked
+		// _you_."; "Heavy Fog prevents only damage that would be dealt to you by
+		// attacking creatures. It won’t prevent damage attacking creatures would
+		// deal to creatures or planeswalkers you control."; and "Heavy Fog prevents
+		// all damage attacking creatures would deal to you this turn, not just
+		// combat damage. Noncombat damage from those creatures is prevented only
+		// if they’re still attacking at the time that damage would be dealt or, if
+		// the creature has left the battlefield by then, if it was an attacking
+		// creature at the time it left." The current official Wizards Comprehensive
+		// Rules, effective November 6, 2026, are linked from
+		// https://magic.wizards.com/en/rules and verified at
+		// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+		// Read 117.1a, 304.1, 506.4, 508.1k, 508.2, 508.4, 508.6, 601.2f-h,
+		// 120.1, 120.2a-b, 120.4b, 514.2, 608.2h, 609.7b, 611.2a, 615.1-4,
+		// and 615.6: a direct declared attack on the caster is required; the
+		// resolved prevention checks the source and player recipient as damage
+		// happens, prevents noncombat damage while its source is attacking, and
+		// uses last-known attacker information if the source has left the battlefield.
+		testAttackedThisStepDamagePrevention(
+			t, "a2006755-8812-4aad-8567-e8df6e8923da", "Heavy Fog",
+		)
+	})
+}
+
+func testAttackedThisStepDamagePrevention(t *testing.T, oracleID, name string) {
+	t.Helper()
+
+	registry := cards.NewDefaultRegistry()
+	def, err := registry.LookupOracleID(oracleID)
+	if err != nil || def == nil || def.Name != name {
+		t.Fatalf("checked %s identity = %v, %v", name, def, err)
+	}
+
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	attacker := addCombatCreaturePermanent(g, game.Player1)
+	g.Turn.ActivePlayer = game.Player1
+	attackPosition.set(g)
+	g.Turn.PriorityPlayer = game.Player1
+	g.Combat = &game.CombatState{}
+	engine := NewEngineWithPrograms(nil, registry.Programs())
+	if !engine.applyAction(g, game.Player1, action.DeclareAttackers([]game.AttackDeclaration{{
+		Attacker: attacker.ObjectID,
+		Target:   game.AttackTarget{Player: game.Player2},
+	}})) {
+		t.Fatalf("%s scenario could not declare the direct attack", name)
+	}
+	if !g.Combat.DeclaredPlayerAttacks[game.Player1][game.Player2] {
+		t.Fatalf("%s scenario did not record a direct declared attack on its caster", name)
+	}
+
+	cardID := addCardToHand(g, game.Player2, def)
+	g.Players[game.Player2].ManaPool.Add(mana.C, 1)
+	g.Players[game.Player2].ManaPool.Add(mana.G, 1)
+	g.Turn.PriorityPlayer = game.Player2
+	cast := action.CastSpell(cardID, nil, 0, nil)
+	if !containsAction(engine.legalActions(g, game.Player2), cast) {
+		t.Fatalf("%s was not offered after its controller was directly attacked", name)
+	}
+	if !engine.applyAction(g, game.Player2, cast) {
+		t.Fatalf("%s could not be cast for {1}{G} during declare attackers", name)
+	}
+	if got := g.Players[game.Player2].ManaPool.Total(); got != 0 {
+		t.Fatalf("mana remaining after %s = %d, want 0", name, got)
+	}
+	engine.resolveTopOfStack(g, &TurnLog{})
+
+	if dealt := dealPlayerDamage(
+		g, attacker.CardInstanceID, attacker.ObjectID,
+		game.Player1, game.Player2, 3, false,
+	); dealt != 0 {
+		t.Fatalf("%s did not prevent noncombat damage to its caster from the attacking creature: dealt %d", name, dealt)
+	}
 }

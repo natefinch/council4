@@ -2273,7 +2273,7 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 	}
 	for i := range templates {
 		runtimeEffect := templates[i]
-		if onStack && (runtimeEffect.Layer != game.LayerColor || runtimeEffect.Group.Valid() ||
+		if onStack && (!supportsBoundSpellEffect(&runtimeEffect) || runtimeEffect.Group.Valid() ||
 			runtimeEffect.AffectedObjectID != 0 || runtimeEffect.CardZone != zone.None) {
 			continue
 		}
@@ -2289,6 +2289,13 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 		snapshotContinuousX(g, obj, &runtimeEffect)
 		if duration != game.DurationPermanent {
 			runtimeEffect.Duration = duration
+		}
+		if runtimeEffect.Duration == game.DurationUntilSourceCastFromExile {
+			version := paidHandSelfExileVersion(obj)
+			if version == 0 || exiledSourceAlreadyCast(g, sourceID, version) {
+				continue
+			}
+			runtimeEffect.ExiledSourceZoneVersion = version
 		}
 		if (runtimeEffect.Duration == game.DurationUntilYourNextTurn ||
 			runtimeEffect.Duration == game.DurationUntilEndOfYourNextUpkeep) &&

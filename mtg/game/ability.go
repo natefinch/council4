@@ -1976,7 +1976,8 @@ type SearchSpec struct {
 	DestinationPosition SearchPosition
 	// FailToFindPolicy controls whether the searching player may choose no card
 	// when matching cards exist. Qualified hidden-zone searches may fail to find;
-	// an unrestricted exact-card search must find one when the library is nonempty.
+	// an unrestricted exact-count face-up exile search must find the required
+	// number (or all available), as must an unrestricted singular search.
 	FailToFindPolicy SearchFailToFindPolicy
 
 	// Filter is the canonical predicate every matched library card must satisfy.
@@ -2136,6 +2137,17 @@ type SearchSpec struct {
 	AnyNumber bool
 }
 
+// SupportsFaceUpExile reports whether the spec uses the bounded, non-revealing
+// library search whose finds all move together to face-up exile. Face-down
+// linked searches and split or separately qualified slots use other routes.
+func (s SearchSpec) SupportsFaceUpExile() bool {
+	return s.SourceZone == zone.Library && s.Destination == zone.Exile &&
+		s.DestinationPosition == SearchPositionUnspecified && !s.EntersTapped &&
+		!s.Reveal && !s.RevealOnly && !s.ExileFaceDown && !s.AlsoGraveyard && !s.ConditionalShuffle &&
+		!s.SplitDestination.Exists && !s.SharedSubtype && !s.DifferentNames &&
+		len(s.SlotFilters) == 0 && !s.AnyNumber
+}
+
 // IsUnrestricted reports whether every library card matches the search filter.
 func (s SearchSpec) IsUnrestricted() bool {
 	return s.Filter.Empty() &&
@@ -2173,8 +2185,8 @@ type SearchFailToFindPolicy uint8
 // Supported library-search fail-to-find policies.
 const (
 	// SearchFailToFindDefault derives the rule from the typed search shape:
-	// qualified or "up to" searches may fail, while a singular unrestricted
-	// search must find a card when the library is nonempty.
+	// qualified searches may fail, while unrestricted singular and face-up
+	// exile searches must find the required quantity, limited by availability.
 	SearchFailToFindDefault SearchFailToFindPolicy = iota
 	SearchMayFailToFind
 	SearchMustFindIfAvailable
@@ -2206,6 +2218,12 @@ type TargetSpec struct {
 
 	// MaxTargets is the maximum number of targets.
 	MaxTargets int
+
+	// DamageDivision is a fixed amount of damage or damage prevention to
+	// divide among this spell target spec's chosen targets during casting
+	// (CR 601.2d). Each chosen target gets at least one. Zero means there is
+	// no division to announce. MaxTargets must not exceed DamageDivision.
+	DamageDivision int
 
 	// MaxTargetsFromTriggerEventX replaces MaxTargets with the triggering
 	// event's X value when the triggered ability is put on the stack.
@@ -2321,6 +2339,13 @@ type TargetSpec struct {
 	// target shares one owner. It is meaningful only for card targets and the
 	// default false leaves the targets independently chosen.
 	SameGraveyard bool
+
+	// ShareCreatureSubtype requires exactly two graveyard card targets to
+	// have at least one creature subtype in common. Use Selection to require
+	// creature cards and restrict whose graveyard may be targeted. At
+	// resolution, a departed target is illegal, but its subtype as it left
+	// still determines whether the other target satisfies the relation.
+	ShareCreatureSubtype bool
 
 	// GraveyardOfPreviousTargetPlayer requires these card targets to come from
 	// the graveyard of the player chosen for the immediately preceding spec.

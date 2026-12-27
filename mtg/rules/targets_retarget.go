@@ -45,7 +45,10 @@ func retargetChoices(g *game.Game, controller game.PlayerID, specs stackObjectSp
 		var appendMembers func(int, []game.Target)
 		appendMembers = func(member int, next []game.Target) {
 			if member == counts[specIndex] {
-				if targetsSatisfySameGraveyard(g, &spec, next[len(prefix):]) {
+				chosen := next[len(prefix):]
+				if targetsSatisfySameGraveyard(g, &spec, chosen) &&
+					(!spec.ShareCreatureSubtype || keepUnchanged && slices.Equal(chosen, targets[targetIndex:targetIndex+member]) ||
+						targetsShareCreatureSubtype(g, chosen, true)) {
 					appendSlots(specIndex+1, targetIndex+member, next)
 				}
 				return
@@ -68,7 +71,16 @@ func retargetChoices(g *game.Game, controller game.PlayerID, specs stackObjectSp
 					(target != original || !keepUnchanged) && !targetSatisfiesXBounds(g, &spec, target, xValue) {
 					continue
 				}
-				if len(filterTargetsDistinctFrom([]game.Target{target}, next[len(prefix):])) == 0 ||
+				sameSpec := next[len(prefix):]
+				isDuplicate := func(prior game.Target) bool {
+					if spec.ShareCreatureSubtype {
+						// An unchanged illegal slot can hold the old object even
+						// when its physical card is now a legal new object (400.7).
+						return sameGraveyardTargetIncarnation(target, prior)
+					}
+					return sameTargetObject(target, prior)
+				}
+				if slices.ContainsFunc(sameSpec, isDuplicate) ||
 					(spec.DistinctFromPriorTargets && len(filterTargetsDistinctFrom([]game.Target{target}, prefix)) == 0) {
 					continue
 				}

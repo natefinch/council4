@@ -23,7 +23,17 @@ func resolveCardReference(g *game.Game, obj *game.StackObject, ref game.CardRefe
 		sourceZone, ok := cardZone(g, obj.SourceCardID)
 		if ok && obj.SourceZone != zone.None {
 			card, cardOK := g.GetCardInstance(obj.SourceCardID)
-			if !cardOK || sourceZone != obj.SourceZone || card.ZoneVersion != obj.SourceZoneVersion {
+			if !cardOK {
+				return 0, zone.None, false
+			}
+			if sourceZone == obj.SourceZone && card.ZoneVersion == obj.SourceZoneVersion {
+				return obj.SourceCardID, sourceZone, true
+			}
+			// CR 400.7j: find the incarnation exiled by this activation's
+			// cost, not a later exile of the same physical card. Preserve
+			// the original hand identity on the stack and on ability copies.
+			version := paidHandSelfExileVersion(obj)
+			if version == 0 || sourceZone != zone.Exile || card.ZoneVersion != version {
 				return 0, zone.None, false
 			}
 		}
@@ -96,6 +106,16 @@ func resolveCardReference(g *game.Game, obj *game.StackObject, ref game.CardRefe
 	default:
 		return 0, zone.None, false
 	}
+}
+
+// paidHandSelfExileVersion identifies the incarnation created by the cost,
+// without requiring that the card still be there when the ability resolves.
+func paidHandSelfExileVersion(obj *game.StackObject) uint64 {
+	if obj.Kind == game.StackActivatedAbility && obj.SourceZone == zone.Hand &&
+		obj.SourceCardID != 0 && slices.Contains(obj.ExiledAsCostIDs, obj.SourceCardID) {
+		return obj.SourceZoneVersion + 1
+	}
+	return 0
 }
 
 func targetOccupiesCardReferenceSlot(target game.Target) bool {
@@ -690,7 +710,7 @@ func prepareTokenEntryWithOptions(e *Engine, g *game.Game, controller game.Playe
 	options.applySneakPaid(g, permanent)
 	initializeReadAhead(e, g, permanent, agents, log)
 	permanent.Tapped = tapped
-	carrySpellColorEffects(g, options.spellID, permanent.ObjectID)
+	carrySpellCharacteristicEffects(g, options.spellID, permanent.ObjectID)
 	destination := applyEnterBattlefieldReplacementEffects(options.entryContext(e, agents, log), g, permanent, fromZone)
 	if destination != zone.Battlefield && options.spellID != 0 {
 		discardPendingEntryContinuousEffects(g, permanent)

@@ -319,6 +319,43 @@ func TestValidateDirectedBlockRequirement(t *testing.T) {
 	}
 }
 
+func TestValidateGroupCantBlockExemption(t *testing.T) {
+	valid := RuleEffect{
+		Kind:              RuleEffectCantBlock,
+		AffectedPlayerRef: TargetPlayerReference(0),
+		PermanentTypes:    []types.Card{types.Creature},
+		ExemptBlockerID:   1,
+	}
+	targets := []TargetSpec{{MinTargets: 1, MaxTargets: 1, Allow: TargetAllowPlayer}}
+	apply := ApplyRule{RuleEffects: []RuleEffect{valid}, Duration: DurationThisTurn}
+	if err := ValidatePrimitive(apply, targets); err != nil {
+		t.Fatalf("valid group can't-block exemption rejected: %v", err)
+	}
+	if err := ValidatePrimitive(apply, []TargetSpec{}); err == nil {
+		t.Fatal("group can't-block exemption with an undeclared target slot accepted")
+	}
+	for _, test := range []struct {
+		name  string
+		alter func(*ApplyRule, *RuleEffect)
+	}{
+		{"wrong rule kind", func(_ *ApplyRule, e *RuleEffect) { e.Kind = RuleEffectCantAttack }},
+		{"missing affected player", func(_ *ApplyRule, e *RuleEffect) { e.AffectedPlayerRef = PlayerReference{} }},
+		{"individual restriction", func(p *ApplyRule, _ *RuleEffect) { p.Object = opt.Val(SourcePermanentReference()) }},
+		{"conditional restriction", func(_ *ApplyRule, e *RuleEffect) { e.BlockedSource = true }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			candidate := ApplyRule{RuleEffects: []RuleEffect{valid}, Duration: DurationThisTurn}
+			test.alter(&candidate, &candidate.RuleEffects[0])
+			if err := ValidatePrimitive(candidate, targets); err == nil {
+				t.Fatal("unsupported group can't-block exemption accepted")
+			}
+		})
+	}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&valid)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+		t.Fatalf("static exemption admitted: issues = %+v", issues)
+	}
+}
+
 func validateApplyRuleTestEffect(effect *RuleEffect) error {
 	return ValidateInstructionSequence([]Instruction{{
 		Primitive: ApplyRule{RuleEffects: []RuleEffect{*effect}},

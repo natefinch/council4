@@ -51,6 +51,9 @@ func emitSpellCastEventsWithTargets(g *game.Game, obj *game.StackObject, castEve
 	castEvent.Kind = game.EventSpellCast
 	castEvent.CardCharacteristicsKnown = true
 	castEvent.PlayerEventOrdinalThisTurn = nextSpellCastOrdinalThisTurn(g, castEvent.Controller)
+	// The cast is paid and committed (CR 601.2i). The grant was still available
+	// for mana payment, but is no longer present when cast triggers are captured.
+	expireExileCastDurations(g, obj, castEvent)
 	emitEvent(g, castEvent)
 	emitCardPlayedFromExileEvent(g, castPlayer, castCardID, fromZone)
 }

@@ -69,6 +69,49 @@ func expireCleanupDurations(g *game.Game) {
 	settleControlChanges(g)
 }
 
+// The cast event names the stack incarnation. Its immediately previous
+// incarnation is the one cast from exile (CR 400.7, 601.2a).
+func isBoundExileCast(event game.Event, cardID id.ID, exileVersion uint64) bool {
+	return event.Kind == game.EventSpellCast && event.FromZone == zone.Exile && event.ToZone == zone.Stack &&
+		cardID != 0 && event.CardID == cardID && exileVersion != 0 && event.CardZoneVersion == exileVersion+1
+}
+
+func expireExileCastDurations(g *game.Game, obj *game.StackObject, event game.Event) {
+	if obj.Copy || event.FromZone != zone.Exile || event.CardID == 0 {
+		return
+	}
+	before := len(g.ContinuousEffects)
+	g.ContinuousEffects = filterContinuousEffects(g.ContinuousEffects, func(effect *game.ContinuousEffect) bool {
+		return effect.Duration == game.DurationUntilSourceCastFromExile &&
+			isBoundExileCast(event, effect.SourceCardID, effect.ExiledSourceZoneVersion)
+	})
+	if len(g.ContinuousEffects) != before {
+		settleControlChanges(g)
+	}
+}
+
+// The card may have been cast through independent permission before the
+// granting ability resolves. Do not create a grant whose end already passed.
+func exiledSourceAlreadyCast(g *game.Game, cardID id.ID, exileVersion uint64) bool {
+	card, ok := g.GetCardInstance(cardID)
+	if !ok || card.ZoneVersion <= exileVersion {
+		return false
+	}
+	for i := len(g.Events) - 1; i >= 0; i-- {
+		event := g.Events[i]
+		if event.CardID != cardID {
+			continue
+		}
+		if isBoundExileCast(event, cardID, exileVersion) {
+			return true
+		}
+		if event.Kind == game.EventZoneChanged && event.CardZoneVersion <= exileVersion {
+			break
+		}
+	}
+	return false
+}
+
 // expireEndOfUpkeepDurations ends "until the end of your next upkeep" effects
 // as the active player's upkeep step ends (CR 500.5). An effect created during
 // this same upkeep step (same turn and upkeep-step ordinal) waits for that

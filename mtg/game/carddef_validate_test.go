@@ -683,7 +683,18 @@ func TestValidateCardDefReportsTypedSearchProblems(t *testing.T) {
 		{name: "missing zones"},
 		{
 			name: "unsupported destination",
-			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Exile},
+			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Command},
+		},
+		{
+			name: "split destination to exile",
+			spec: SearchSpec{
+				SourceZone: zone.Library, Destination: zone.Hand,
+				SplitDestination: opt.Val(SearchDestination{Zone: zone.Exile}),
+			},
+		},
+		{
+			name: "face-up exile with reveal rider",
+			spec: SearchSpec{SourceZone: zone.Library, Destination: zone.Exile, Reveal: true},
 		},
 		{
 			name: "empty supertype",
@@ -1454,6 +1465,31 @@ func TestValidateCardDefAttackTaxRuleEffect(t *testing.T) {
 			issues := ValidateCardDef(card(effect))
 			if !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
 				t.Fatalf("issues = %+v, want %s", issues, CardDefIssueInvalidRuleEffect)
+			}
+		})
+	}
+}
+
+func TestValidateCardDefSacrificeAttackTaxRuleEffect(t *testing.T) {
+	valid := RuleEffect{
+		Kind:                   RuleEffectAttackTaxPerCreature,
+		AffectedPlayer:         PlayerAny,
+		AffectedSelection:      Selection{ColorsAny: []color.Color{color.Green}},
+		AttackTaxSacrificeType: types.Land,
+	}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&valid)); len(issues) != 0 {
+		t.Fatalf("valid sacrifice tax rejected: %+v", issues)
+	}
+	for name, invalidate := range map[string]func(*RuleEffect){
+		"multiple costs":    func(e *RuleEffect) { e.AttackTaxGeneric = 1 },
+		"nonpermanent cost": func(e *RuleEffect) { e.AttackTaxSacrificeType = types.Instant },
+		"other kind":        func(e *RuleEffect) { e.Kind, e.AffectedPlayer, e.AttackTaxGeneric = RuleEffectAttackTax, PlayerYou, 1 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			effect := valid
+			invalidate(&effect)
+			if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+				t.Fatalf("malformed tax accepted: %+v", issues)
 			}
 		})
 	}

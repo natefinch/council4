@@ -27,9 +27,8 @@ func TestWarbreakTrumpeterMorphXFaceUpTriggerProbe(t *testing.T) {
 	// read 603.2c, 603.3d, 702.37e-f and 708.8. CR 702.37f requires X paid
 	// to turn this permanent face up to be available to its other abilities.
 	//
-	// This probe supplies that required event-time X to isolate the trigger
-	// handoff. The ordinary turn-face-up action currently has no X input, and
-	// morph.go emits EventPermanentTurnedFaceUp without XValue.
+	// This retained #4478 probe supplies event-time X to isolate the trigger
+	// handoff; TestMorphTurnFaceUpX exercises the paid special action.
 	const x = 2
 	source := id.ID(1)
 	trigger := &pendingTriggeredAbility{
@@ -44,5 +43,9 @@ func TestWarbreakTrumpeterMorphXFaceUpTriggerProbe(t *testing.T) {
 
 	if got := triggeredAbilityXValue(trigger); got != x {
 		t.Fatalf("Warbreak Trumpeter face-up trigger X = %d, want paid Morph X %d", got, x)
+	}
+	trigger.sourceID++
+	if got := triggeredAbilityXValue(trigger); got != 0 {
+		t.Fatalf("another permanent's trigger inherited X = %d, want 0", got)
 	}
 }

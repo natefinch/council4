@@ -166,6 +166,10 @@ func (s *rulesPaymentState) PermanentMatchesSelection(p *game.Permanent, sel gam
 	return permanentMatchesCostSelection(s.g, p, sel)
 }
 
+func (s *rulesPaymentState) PermanentCantBeSacrificed(p *game.Permanent) bool {
+	return permanentCantBeSacrificed(s.g, s.viewPermanent(p))
+}
+
 func (s *rulesPaymentState) CardMatchesSelection(card *game.CardInstance, sel game.Selection) bool {
 	return cardMatchesCostSelection(s.g, card, sel)
 }
@@ -435,7 +439,12 @@ func (s *rulesPaymentState) RemoveCounters(playerID game.PlayerID, p *game.Perma
 
 func (s *rulesPaymentState) AddCounters(playerID game.PlayerID, p *game.Permanent, kind counter.Kind, amount int) bool {
 	s.assertWritable()
-	return addCountersToPermanentControlledBy(s.g, playerID, p, kind, amount)
+	if p == nil || amount <= 0 {
+		return false
+	}
+	// A replacement modifying the placement does not invalidate payment (CR 118.11).
+	addCountersToPermanentControlledByAmount(s.g, playerID, p, kind, amount)
+	return true
 }
 
 func (s *rulesPaymentState) ExertPermanent(playerID game.PlayerID, p *game.Permanent) bool {
@@ -472,9 +481,12 @@ func (s *rulesPaymentState) SetPlayerEnergyCounters(playerID game.PlayerID, amou
 	return true
 }
 
-func (s *rulesPaymentState) EmitZoneChange(event game.Event) {
+func (s *rulesPaymentState) ExileForDelve(playerID game.PlayerID, cardID id.ID) bool {
 	s.assertWritable()
-	emitZoneChangeEvent(s.g, event)
+	// Preserve delve's direct exile payment, but commit the move through the
+	// same core that captures the departing graveyard incarnation's subtypes.
+	return moveCardBetweenZonesAfterReplacement(s.g, playerID, cardID, zone.Graveyard,
+		zoneChangeReplacementResult{destination: zone.Exile}, game.Event{}, zoneMoveOptions{}, 0)
 }
 
 func (s *rulesPaymentState) EmitCardReveal(playerID game.PlayerID, sourceCardID, cardID id.ID, from zone.Type) {

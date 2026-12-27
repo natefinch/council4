@@ -261,7 +261,8 @@ func visitTargetChoicesForSpec(g *game.Game, controller game.PlayerID, source *g
 	for _, count := range counts {
 		for rest := range targetCombinations(candidates, count-len(required)) {
 			combination := append(slices.Clone(required), rest...)
-			if !targetsSatisfySameGraveyard(g, &spec, combination) {
+			if !targetsSatisfySameGraveyard(g, &spec, combination) ||
+				(spec.ShareCreatureSubtype && !targetsShareCreatureSubtype(g, combination, false)) {
 				continue
 			}
 			next := append(append([]game.Target(nil), prefix...), combination...)
