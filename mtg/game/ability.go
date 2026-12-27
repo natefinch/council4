@@ -2340,6 +2340,13 @@ type TargetSpec struct {
 	// default false leaves the targets independently chosen.
 	SameGraveyard bool
 
+	// ShareCreatureSubtype requires exactly two graveyard card targets to
+	// have at least one creature subtype in common. Use Selection to require
+	// creature cards and restrict whose graveyard may be targeted. At
+	// resolution, a departed target is illegal, but its subtype as it left
+	// still determines whether the other target satisfies the relation.
+	ShareCreatureSubtype bool
+
 	// GraveyardOfPreviousTargetPlayer requires these card targets to come from
 	// the graveyard of the player chosen for the immediately preceding spec.
 	// Use a zone.Graveyard card spec after a required single-player spec on the

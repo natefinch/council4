@@ -1315,6 +1315,7 @@ func moveCardBetweenZonesAfterReplacement(
 		return true
 	}
 	sourceFaceDown := event.FaceDown || from.IsFaceDown(cardID)
+	snapshot := snapshotGraveyardSubtypes(g, cardID, fromZone)
 	if !from.Remove(cardID) {
 		return false
 	}
@@ -1323,6 +1324,7 @@ func moveCardBetweenZonesAfterReplacement(
 		from.SetFaceDown(cardID, sourceFaceDown)
 		return false
 	}
+	snapshot.remember(g)
 	return true
 }
 
@@ -1397,7 +1399,21 @@ func placeMovedCardAfterReplacement(
 
 func removeCardFromZone(g *game.Game, playerID game.PlayerID, cardID id.ID, fromZone zone.Type) bool {
 	from, ok := destinationZone(g, playerID, fromZone)
-	return ok && from.Remove(cardID)
+	if !ok {
+		return false
+	}
+	if fromZone != zone.Graveyard {
+		return from.Remove(cardID)
+	}
+	if !from.Contains(cardID) {
+		return false
+	}
+	snapshot := snapshotGraveyardSubtypes(g, cardID, fromZone)
+	if !from.Remove(cardID) {
+		return false
+	}
+	snapshot.remember(g)
+	return true
 }
 
 func discardCardFromHand(g *game.Game, playerID game.PlayerID, cardID id.ID) bool {

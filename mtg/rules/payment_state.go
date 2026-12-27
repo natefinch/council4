@@ -472,9 +472,12 @@ func (s *rulesPaymentState) SetPlayerEnergyCounters(playerID game.PlayerID, amou
 	return true
 }
 
-func (s *rulesPaymentState) EmitZoneChange(event game.Event) {
+func (s *rulesPaymentState) ExileForDelve(playerID game.PlayerID, cardID id.ID) bool {
 	s.assertWritable()
-	emitZoneChangeEvent(s.g, event)
+	// Preserve delve's direct exile payment, but commit the move through the
+	// same core that captures the departing graveyard incarnation's subtypes.
+	return moveCardBetweenZonesAfterReplacement(s.g, playerID, cardID, zone.Graveyard,
+		zoneChangeReplacementResult{destination: zone.Exile}, game.Event{}, zoneMoveOptions{}, 0)
 }
 
 func (s *rulesPaymentState) EmitCardReveal(playerID game.PlayerID, sourceCardID, cardID id.ID, from zone.Type) {

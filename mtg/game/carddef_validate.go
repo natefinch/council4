@@ -1426,6 +1426,11 @@ func (v *cardDefValidator) validateTargetSpecWithDivision(faceName, path string,
 		(target.Allow != TargetAllowCard || target.TargetZone != zone.Graveyard || target.Chooser != TargetChooserController) {
 		v.add(faceName, appendPath(path, "GraveyardOfPreviousTargetPlayer"), CardDefIssueInvalidTargetSpec, "linked graveyard targets must be graveyard cards chosen by the controller")
 	}
+	if target.ShareCreatureSubtype &&
+		(target.Allow != TargetAllowCard || target.TargetZone != zone.Graveyard || target.Chooser != TargetChooserController ||
+			target.MinTargets != 2 || target.MaxTargets != 2 || target.CountEqualsX || target.CountEqualsKickerPlusOne || target.MaxTargetsFromTriggerEventX) {
+		v.add(faceName, appendPath(path, "ShareCreatureSubtype"), CardDefIssueInvalidTargetSpec, "shared creature subtype requires exactly two graveyard card targets chosen by the controller")
+	}
 	if target.ControlledByActivePlayer && target.MatchableKinds() != TargetAllowPermanent {
 		v.add(faceName, appendPath(path, "ControlledByActivePlayer"), CardDefIssueInvalidTargetSpec, "active-player control requires a permanent-only target")
 	}

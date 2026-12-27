@@ -225,6 +225,11 @@ type Game struct {
 	// LastKnownInformation stores snapshots for objects that have moved zones.
 	LastKnownInformation map[id.ID]ObjectSnapshot
 
+	// GraveyardLastKnownSubtypes records effective subtypes immediately before a
+	// card left its graveyard, keyed by the departed incarnation, not the card
+	// it became. Only public graveyard characteristics are recorded.
+	GraveyardLastKnownSubtypes map[ZoneCardSnapshot][]types.Sub
+
 	// LinkedObjects stores objects associated with linked ability pairs.
 	LinkedObjects map[LinkedObjectKey][]LinkedObjectRef
 
