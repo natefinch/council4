@@ -1778,7 +1778,8 @@ type MoveCommander struct {
 }
 
 // GrantCastPermission allows a referenced card to be cast from a specific zone
-// using a specific face for a bounded duration.
+// using a specific face. Graveyard permissions have a bounded turn duration;
+// exile permissions last only while that exact card remains exiled.
 type GrantCastPermission struct {
 	Card     CardReference
 	FromZone zone.Type

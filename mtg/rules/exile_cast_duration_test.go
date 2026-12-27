@@ -34,8 +34,8 @@ func TestContinuousAbilityGrantUntilBoundExileCast(t *testing.T) {
 	const player = game.Player1
 	def := handSelfExileTestCard()
 	def.Types = []types.Card{types.Instant}
-	def.ManaCost = opt.Val(cost.Mana{cost.O(1), cost.R})
-	manaAbility := game.TapManaChoiceAbility(mana.R, mana.G)
+	def.ManaCost = opt.Val(cost.Mana{cost.O(2), cost.R, cost.G, cost.W})
+	manaAbility := game.TapManaChoiceAbility(mana.R, mana.G, mana.W)
 	const triggerText = "Whenever you cast a spell, you gain 1 life."
 	trigger := &game.TriggeredAbility{
 		Text: triggerText,
@@ -46,12 +46,23 @@ func TestContinuousAbilityGrantUntilBoundExileCast(t *testing.T) {
 			{Primitive: game.GainLife{Player: game.ControllerReference(), Amount: game.Fixed(1)}},
 		}}.Ability(),
 	}
-	def.ActivatedAbilities[0].Content.Modes[0].Sequence[0].Primitive = game.ApplyContinuous{
-		Object:   opt.Val(game.TargetPermanentReference(0)),
-		Duration: game.DurationUntilSourceCastFromExile,
-		ContinuousEffects: []game.ContinuousEffect{{
-			Layer: game.LayerAbility, AddAbilities: []game.Ability{&manaAbility, trigger},
+	def.ActivatedAbilities[0].Content.Modes[0].Sequence = []game.Instruction{
+		{Primitive: game.ApplyContinuous{
+			Object:   opt.Val(game.TargetPermanentReference(0)),
+			Duration: game.DurationUntilSourceCastFromExile,
+			ContinuousEffects: []game.ContinuousEffect{{
+				Layer: game.LayerAbility, AddAbilities: []game.Ability{&manaAbility, trigger},
+			}},
 		}},
+		{Primitive: game.GrantCastPermission{
+			Card:     game.CardReference{Kind: game.CardReferenceSource},
+			FromZone: zone.Exile,
+			Face:     game.FaceFront,
+			Duration: game.DurationPermanent,
+		}},
+	}
+	if issues := game.ValidateCardDef(def); len(issues) != 0 {
+		t.Fatalf("ValidateCardDef() = %+v, want the exact exile cast permission accepted", issues)
 	}
 	g, eng := game.NewGame([game.NumPlayers]game.PlayerConfig{}), NewEngine(nil)
 	setMainPhasePriority(g, player)
@@ -104,7 +115,9 @@ func TestContinuousAbilityGrantUntilBoundExileCast(t *testing.T) {
 	}
 	t.Run("payment_then_cast_trigger_capture_and_replay", func(t *testing.T) {
 		state := g.Clone()
-		state.Players[player].ManaPool.Add(mana.C, 1)
+		state.Players[player].ManaPool.Add(mana.C, 2)
+		state.Players[player].ManaPool.Add(mana.G, 1)
+		state.Players[player].ManaPool.Add(mana.W, 1)
 		replay := state.Clone()
 		play := func(state *game.Game, agent PlayerAgent) {
 			if !containsAction(eng.legalActions(state, player), cast) ||
@@ -180,17 +193,50 @@ func TestContinuousAbilityGrantUntilBoundExileCast(t *testing.T) {
 		if len(castWhileExiledPermissions(state, cardID)) != 0 {
 			t.Fatal("non-cast departure must end permission, not the grant")
 		}
+		land, ok := permanentByObjectID(state, landID)
+		if !ok {
+			t.Fatal("grant target missing after non-cast departure")
+		}
+		manaAbilityIndex := -1
+		for index, ability := range permanentEffectiveAbilities(state, land) {
+			if _, ok := ability.(*game.ManaAbility); ok {
+				manaAbilityIndex = index
+				break
+			}
+		}
+		if manaAbilityIndex < 0 {
+			t.Fatal("granted land mana ability did not remain after the card left exile")
+		}
+		agents := [game.NumPlayers]PlayerAgent{
+			player: &choiceOnlyAgent{choices: [][]int{{1}}},
+		}
+		if !eng.applyActionWithChoices(state, player, action.ActivateAbility(land.ObjectID, manaAbilityIndex, nil, 0), agents, &TurnLog{}) {
+			t.Fatal("retained land mana ability could not be activated after the card left exile")
+		}
+		if got := state.Players[player].ManaPool.Amount(mana.G); got != 1 {
+			t.Fatalf("mana from the retained land ability = %d green, want 1", got)
+		}
 		expireCleanupDurations(state)
 		freeCast(t, state, cardID, zone.Hand, player)
 		checkGrant(t, state, true)
 		eng.resolveTopOfStack(state, &TurnLog{})
 		move(t, state, cardID, zone.Graveyard, zone.Exile)
 		freeCast(t, state, cardID, zone.Exile, player)
+		if len(castWhileExiledPermissions(state, cardID)) != 0 {
+			t.Fatal("the exile permission returned after the card left exile and later reentered")
+		}
 		checkGrant(t, state, true)
 	})
 	t.Run("cast_of_another_card_or_copy_does_not_expire", func(t *testing.T) {
 		state := g.Clone()
 		move(t, state, otherID, zone.Hand, zone.Exile)
+		otherCast := action.CastSpellFromZone(otherID, zone.Exile, nil, 0, nil)
+		if containsAction(eng.legalActions(state, player), otherCast) {
+			t.Fatal("the exact-card exile permission allowed a different exiled card")
+		}
+		if len(castWhileExiledPermissions(state, otherID)) != 0 {
+			t.Fatal("the exact-card exile permission was broadened to the other card")
+		}
 		freeCast(t, state, otherID, zone.Exile, player)
 		checkGrant(t, state, true)
 		assertEvent(t, state.Events, game.EventSpellCast, func(event game.Event) bool {
