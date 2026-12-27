@@ -110,7 +110,7 @@ func resolveSearchControl(g *game.Game, searcher game.PlayerID) searchControl {
 // card they find. You may play those cards ...". Only an actual exile arrival
 // receives the play permission.
 func (e *Engine) exileFoundCard(g *game.Game, obj *game.StackObject, agents [game.NumPlayers]PlayerAgent, log *TurnLog, control searchControl, ownerID game.PlayerID, cardID id.ID, fromZone zone.Type) bool {
-	source := e.chooseSearchExileSource(g, agents, log, control, ownerID, cardID)
+	source := e.chooseSearchExileSource(g, agents, log, control, ownerID, cardID, false)
 	destination, placed := moveSearchCard(g, obj, ownerID, cardID, fromZone, zone.Exile)
 	if !placed {
 		return false
@@ -130,8 +130,9 @@ func (e *Engine) exileFoundCard(g *game.Game, obj *game.StackObject, agents [gam
 // separately for every find and defaults to the newest source. The request
 // names the found card, which is still in its hidden zone, so like a
 // replacement choice for a card leaving a hidden zone (zoneChangeCardHidden) it
-// is private: the log keeps the selection but withholds the card and labels.
-func (e *Engine) chooseSearchExileSource(g *game.Game, agents [game.NumPlayers]PlayerAgent, log *TurnLog, control searchControl, ownerID game.PlayerID, cardID id.ID) searchExileSource {
+// is private. A batch can suppress even the redacted log to avoid correlating
+// a replacement decision with a card from the library.
+func (e *Engine) chooseSearchExileSource(g *game.Game, agents [game.NumPlayers]PlayerAgent, log *TurnLog, control searchControl, ownerID game.PlayerID, cardID id.ID, unlogged bool) searchExileSource {
 	if len(control.exileSources) == 1 {
 		return control.exileSources[0]
 	}
@@ -148,7 +149,11 @@ func (e *Engine) chooseSearchExileSource(g *game.Game, agents [game.NumPlayers]P
 		option.Label = fmt.Sprintf("%s controlled by Player %d", name, source.beneficiary+1)
 		options[i] = option
 	}
-	selected := e.chooseChoice(g, agents, game.ChoiceRequest{
+	choose := e.chooseChoice
+	if unlogged {
+		choose = e.chooseUnloggedChoice
+	}
+	selected := choose(g, agents, game.ChoiceRequest{
 		Kind:             game.ChoiceReplacement,
 		Player:           ownerID,
 		Prompt:           "Choose which effect exiles the found card and lets its controller play it.",

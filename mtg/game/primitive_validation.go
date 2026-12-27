@@ -1609,7 +1609,14 @@ func (p Search) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 	if p.Spec.SourceZone == zone.None || p.Spec.Destination == zone.None {
 		return errors.New("search requires source and destination zones")
 	}
-	if p.Spec.SourceZone != zone.Library || !validSearchDestination(SearchDestination{
+	if p.Spec.SourceZone != zone.Library {
+		return errors.New("search has unsupported source or destination")
+	}
+	if p.Spec.Destination == zone.Exile {
+		if !p.Spec.SupportsFaceUpExile() {
+			return errors.New("face-up exile search requires a bounded single-destination library search without reveal")
+		}
+	} else if !validSearchDestination(SearchDestination{
 		Zone:         p.Spec.Destination,
 		Position:     p.Spec.DestinationPosition,
 		EntersTapped: p.Spec.EntersTapped,
@@ -1650,7 +1657,11 @@ func (p Search) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 			return errors.New("singular unrestricted library search cannot allow fail-to-find")
 		}
 	case SearchMustFindIfAvailable:
-		if p.Amount.IsDynamic() || p.Amount.Value() != 1 || !p.Spec.IsUnrestricted() {
+		if p.Spec.Destination == zone.Exile {
+			if p.Amount.IsDynamic() || p.Amount.Value() < 1 || !p.Spec.IsUnrestricted() {
+				return errors.New("required face-up exile search must find a positive quantity of unrestricted cards")
+			}
+		} else if p.Amount.IsDynamic() || p.Amount.Value() != 1 || !p.Spec.IsUnrestricted() {
 			return errors.New("required library search must find exactly one unrestricted card")
 		}
 	default:
