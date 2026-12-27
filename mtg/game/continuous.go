@@ -134,6 +134,11 @@ type ContinuousEffect struct {
 	// does not expire as that same step ends.
 	CreatedUpkeepStep int
 
+	// ExiledSourceZoneVersion is bound at resolution for
+	// DurationUntilSourceCastFromExile. Together with SourceCardID it names
+	// the exact exile incarnation, even after the card leaves that zone.
+	ExiledSourceZoneVersion uint64
+
 	// ExpiresForRef binds ExpiresFor to a player resolved at application time,
 	// used by DurationForAsLongAsPlayerIsMonarch to bind the duration to the
 	// triggering player who became the monarch ("... for as long as they're the

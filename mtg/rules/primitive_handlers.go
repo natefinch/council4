@@ -2290,6 +2290,13 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 		if duration != game.DurationPermanent {
 			runtimeEffect.Duration = duration
 		}
+		if runtimeEffect.Duration == game.DurationUntilSourceCastFromExile {
+			version := paidHandSelfExileVersion(obj)
+			if version == 0 || exiledSourceAlreadyCast(g, sourceID, version) {
+				continue
+			}
+			runtimeEffect.ExiledSourceZoneVersion = version
+		}
 		if (runtimeEffect.Duration == game.DurationUntilYourNextTurn ||
 			runtimeEffect.Duration == game.DurationUntilEndOfYourNextUpkeep) &&
 			runtimeEffect.ExpiresFor == game.Player1 {

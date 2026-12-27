@@ -62,6 +62,11 @@ const (
 	// creates such effects. Added last so existing durations keep their wire
 	// values.
 	DurationDuringExtraTurn
+	// DurationUntilSourceCastFromExile binds an ApplyContinuous effect to the
+	// source card incarnation exiled to pay for its hand ability (CR 400.7j).
+	// The effect ends on the completed cast of that incarnation from exile,
+	// not on an ordinary departure from exile or on cast announcement.
+	DurationUntilSourceCastFromExile
 )
 
 // DelayedTriggerTiming describes when a delayed triggered ability should fire.

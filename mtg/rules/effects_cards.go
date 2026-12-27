@@ -32,9 +32,8 @@ func resolveCardReference(g *game.Game, obj *game.StackObject, ref game.CardRefe
 			// CR 400.7j: find the incarnation exiled by this activation's
 			// cost, not a later exile of the same physical card. Preserve
 			// the original hand identity on the stack and on ability copies.
-			if obj.Kind != game.StackActivatedAbility || obj.SourceZone != zone.Hand ||
-				sourceZone != zone.Exile || card.ZoneVersion != obj.SourceZoneVersion+1 ||
-				!slices.Contains(obj.ExiledAsCostIDs, obj.SourceCardID) {
+			version := paidHandSelfExileVersion(obj)
+			if version == 0 || sourceZone != zone.Exile || card.ZoneVersion != version {
 				return 0, zone.None, false
 			}
 		}
@@ -107,6 +106,16 @@ func resolveCardReference(g *game.Game, obj *game.StackObject, ref game.CardRefe
 	default:
 		return 0, zone.None, false
 	}
+}
+
+// paidHandSelfExileVersion identifies the incarnation created by the cost,
+// without requiring that the card still be there when the ability resolves.
+func paidHandSelfExileVersion(obj *game.StackObject) uint64 {
+	if obj.Kind == game.StackActivatedAbility && obj.SourceZone == zone.Hand &&
+		obj.SourceCardID != 0 && slices.Contains(obj.ExiledAsCostIDs, obj.SourceCardID) {
+		return obj.SourceZoneVersion + 1
+	}
+	return 0
 }
 
 func targetOccupiesCardReferenceSlot(target game.Target) bool {
