@@ -2937,8 +2937,8 @@ type CreateReplacement struct {
 // single recipient (Object, Player or AnyTarget, without
 // AndControlledCreatures) and no Redirect.
 //
-// PreventedRiders are additional effects of a one-shot shield that use the
-// total damage it prevented in the damage event ("You gain life equal to the
+// PreventedRiders are additional effects that use the total damage the shield
+// prevented in the damage event ("You gain life equal to the
 // damage prevented this way.", "If damage is prevented this way, Deflecting
 // Palm deals that much damage to that source's controller."). They happen once,
 // immediately after that damage event (CR 615.5), and not at all when nothing
@@ -2952,8 +2952,11 @@ type CreateReplacement struct {
 // controller when the rider happens, or when the reflexive trigger resolves,
 // using last-known information once that source has left its zone.
 // PreventedDamageRiderControllerDraws requires RidersReflexive and
-// PreventedDamageRiderControllerExilesLibraryTop excludes it. Riders require
-// OneShot and no Redirect.
+// PreventedDamageRiderControllerExilesLibraryTop excludes it. These riders
+// require OneShot and no Redirect. The exception is
+// PreventedDamageRiderRecipientGetsPlusOneCounters, the sole unfiltered,
+// immediate rider of a finite shield on Object. It places counters as a result
+// of each damage event, even if some of the shield remains.
 //
 // Redirect makes the shield a replacement rather than prevention (CR 614.9).
 // With OneShot and All it redirects the chosen source's in-scope damage.
@@ -2988,7 +2991,7 @@ type PreventDamage struct {
 	RedirectObject             ObjectReference
 }
 
-// PreventedDamageRider is an additional effect of a one-shot prevention shield
+// PreventedDamageRider is an additional effect of a prevention shield
 // that uses the amount of damage the shield prevented ("that much", "that
 // many", "equal to the damage prevented this way").
 type PreventedDamageRider uint8
@@ -3010,6 +3013,10 @@ const (
 	// PreventedDamageRiderControllerDraws has the shield's controller draw that
 	// many cards (New Way Forward).
 	PreventedDamageRiderControllerDraws
+	// PreventedDamageRiderRecipientGetsPlusOneCounters has the shield's
+	// controller put a +1/+1 counter on the shielded permanent for each point
+	// this shield prevents (Temper).
+	PreventedDamageRiderRecipientGetsPlusOneCounters
 )
 
 // DamageRedirect is the outcome of a shield that replaces damage instead of
