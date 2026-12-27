@@ -277,7 +277,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, WizenedSnitches, FieldOfDreams)
 	entries = append(entries, GrowthCurve, InvigoratingSurge)
 	entries = append(entries, Geistwave, BoomerangBasics)
-	entries = append(entries, ThwartTheEnemy, ObscuringHaze)
+	entries = append(entries, ThwartTheEnemy, ObscuringHaze, DeepWood, HeavyFog)
 	entries = append(entries, CompelledDuel, EmergentGrowth)
 	entries = append(entries, MemoryLeak, NeverHappened)
 	entries = append(entries, CovetousUrge, PsychicIntrusion)
