@@ -1129,6 +1129,9 @@ func (p Planner) nextComponentChoices(player game.PlayerID, additional cost.Addi
 	threshold := 0
 	var weight func(id.ID) int
 	switch additional.Kind {
+	case cost.AdditionalPutCounterOnPermanent:
+		amount = 1 // Choose one recipient regardless of the number of counters.
+		candidates = permanentIDs(CandidatePermanentsForCost(p.s, player, additional, source))
 	case cost.AdditionalChoosePermanent:
 		candidates = permanentIDs(CandidatePermanentsForCost(p.s, player, additional, source))
 	case cost.AdditionalSacrifice, cost.AdditionalTapPermanents, cost.AdditionalReturnToHand, cost.AdditionalReturnUnblockedAttacker:
