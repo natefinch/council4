@@ -1,5 +1,3 @@
-import { predict } from "./routing.mjs";
-
 export function issueNumber(value) {
   const text = String(value ?? "").trim();
   const match = /^(?:#|gap-|issue-)?(\d+)$/.exec(text) ?? /\/issues\/(\d+)$/.exec(text);
@@ -57,7 +55,6 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
       const gap = canonical.get(blocked.gap) ?? blocked.gap;
       waiting.set(card.oracleId, { ...card, gap, ...(gap !== blocked.gap && { blocker: blocked.gap }), reason: blocked.reason, evidence: blocked.evidence,
         ...(blocked.facts && { facts: blocked.facts }),
-        ...(Number.isInteger(unit.task.reach?.[card.oracleId]) && { reach: unit.task.reach[card.oracleId] }),
         worktree: unit.worktree, ...(unit.base && { base: unit.base }),
         ...(unit.task.prerequisiteEvidence && { prerequisiteEvidence:
           unit.task.memberPrerequisites?.[card.oracleId] ?? unit.task.prerequisiteEvidence }),
@@ -79,9 +76,12 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
     const gap = gaps.get(group.issue) ?? (group.state === "OPEN" && { issue: group.issue, cards: [] });
     if (gap) gaps.set(gap.issue, { ...gap, covers: group.covers });
   }
-  // Groups go in issue order, so a later group can build on an earlier one.
+  // Keep groups in dependency order. Finish a newly blocked play before
+  // picking up unrelated handoffs from earlier runs.
+  const currentWork = new Set(units.map(u => u.worktree).filter(Boolean));
+  const fresh = gap => gap.cards.some(c => currentWork.has(c.worktree));
   return [...gaps.values()].sort((a, b) => Number(!!b.defect) - Number(!!a.defect) || Number(!!b.covers) - Number(!!a.covers) ||
-    (a.covers && b.covers ? a.issue - b.issue : b.cards.length - a.cards.length));
+    (a.covers && b.covers ? a.issue - b.issue : Number(fresh(b)) - Number(fresh(a)) || b.cards.length - a.cards.length));
 }
 
 // The card links a follow-up unit returns to: grouped units record followups;
@@ -101,23 +101,14 @@ const sameAttempt = (card, inspected) => [inspected.oracleId, inspected.worktree
   card.oracleId === inspected.oracleId && card.worktree === inspected.worktree &&
   card.revision === inspected.revision && card.evidence === inspected.evidence;
 
-// Cards an Engine fix would open up: the waiting cards' families as counted
-// when they were selected. Unknown (older ledgers) is null, never zero.
-export function gapReach(gap) {
-  const known = gap.cards.map(card => card.reach).filter(Number.isInteger);
-  return known.length ? Math.max(gap.cards.length, ...known) : null;
-}
-
-// Complex or unproven Engine work that opens few cards waits until cheaper
-// work runs out. Defects, groups and work of unknown reach keep their priority.
-const waitsForCheaperWork = (gap, minReach) => !gap.defect && !gap.covers && gapReach(gap) !== null && gapReach(gap) < minReach &&
-  ["complex", "unknown"].includes(predict({ taskType: "engine", waitingCards: gap.cards }).complexity);
-
 export function chooseWork({ next, units = [], priorUnits = [], issues = {}, retry = [], gaps = [], cardsOnly = false, records,
-  minReach = 0, deferred = new Set() }) {
+  blockersOnly = false, deferred = new Set() }) {
   const history = [...priorUnits, ...units];
   // An existing claim is stronger than priority and must never be displaced.
-  if (next?.cards?.some(card => card.status === "claimed")) return { kind: "card", batch: next.batch, cards: next.cards };
+  if (next?.cards?.some(card => card.status === "claimed")) {
+    if (blockersOnly) return { kind: "stop", reason: "An existing card claim must be settled before blocker recovery" };
+    return { kind: "card", batch: next.batch, cards: next.cards };
+  }
   const current = records && new Map(records.map(r => [r.oracle_id, r]));
   for (const unit of history.toReversed()) {
     if (!["landed", "already_supported"].includes(unit.status) || !unit.task?.waitingCards?.length) continue;
@@ -146,11 +137,8 @@ export function chooseWork({ next, units = [], priorUnits = [], issues = {}, ret
     return { kind: "followup", card: cards[0], cards, issue, revision, engineWorktree: unit.worktree,
       evidence: [unit.result.summary, ...unit.result.evidence].join("\n") };
   }
-  const postponed = [];
   if (!cardsOnly) {
     for (const gap of gaps) {
-      const optional = !gap.defect && !gap.covers && !retry.includes(gap.issue);
-      if (optional && gap.cards.every(card => deferred.has(card.oracleId))) continue;
       const issue = issues[gap.issue];
       if (issue?.state !== "OPEN" || issue.labels?.includes(parkedLabel)) continue;
       if (!gap.defect && gap.cards.length && gap.cards.every(c => c.repeated) && !retry.includes(gap.issue)) continue;
@@ -160,16 +148,13 @@ export function chooseWork({ next, units = [], priorUnits = [], issues = {}, ret
           w.oracleId === c.oracleId && w.worktree === c.worktree)) : !gap.cards.length || u.status !== "landed") &&
         (!allowRetry || !retry.includes(gap.issue) || ["landed", "already_supported"].includes(u.status)));
       if (alreadyTried(units, false) || alreadyTried(priorUnits, true)) continue;
-      if (!retry.includes(gap.issue) && waitsForCheaperWork(gap, minReach)) {
-        postponed.push({ kind: "engine", gap, issue });
-        continue;
-      }
       return { kind: "engine", gap, issue };
     }
   }
+  if (blockersOnly) return { kind: "stop" };
   const waiting = new Set(gaps.flatMap(g => g.cards.map(c => c.oracleId)));
   if (next?.batch && !next.cards?.some(c => waiting.has(c.oracle_id))) return { kind: "card", batch: next.batch, cards: next.cards };
-  return { kind: "prepare", ...(postponed.length && { postponed }) };
+  return { kind: "prepare" };
 }
 
 // Earlier units the selector should still treat as blocked. A gap that a later
@@ -280,20 +265,17 @@ const scopeCost = { none: 0, extension: 1, new: 2 };
 // A declined batch is a reason to compare the offered cards by what the Engine
 // is missing, not a verdict on the corpus. The cheapest fit wins and larger
 // families break ties; new mechanics are returned for a later reach decision.
-//
-// An Engine change that opens fewer than minReach cards would be postponed
-// anyway, so trying its card now only pays to learn that again.
-export function rankOffers(offers, answer, minReach = 0) {
+export function rankOffers(offers, answer) {
   const assessed = new Map((answer?.assessments ?? []).map(row => [row.key, row]));
   const rows = offers.flatMap(candidate => {
     const row = assessed.get(candidate.key);
     if (!row || !(row.scope in scopeCost)) return [];
     // A route the reviewer cannot name is not evidence of cheap work.
     const scope = row.operations?.some(op => op.trim()) ? row.scope : "new";
-    return [{ candidate, row, scope, later: scope === "new" || (scope === "extension" && candidate.size < minReach) }];
+    return [{ candidate, row, scope }];
   }).sort((a, b) => scopeCost[a.scope] - scopeCost[b.scope] || b.candidate.size - a.candidate.size);
-  const [cheap = null, ...others] = rows.filter(r => !r.later);
-  return { cheap, ready: others.filter(r => r.scope === "none"), costly: rows.filter(r => r.later), assessed: rows.length };
+  const [cheap = null, ...others] = rows.filter(r => r.scope !== "new");
+  return { cheap, ready: others.filter(r => r.scope === "none"), costly: rows.filter(r => r.scope === "new"), assessed: rows.length };
 }
 
 // A fitting family is authored together; a card with a suspected gap goes
@@ -316,15 +298,6 @@ export function nextPlanned({ planned = [], records, waiting = new Set(), units 
     return record?.status === "unclaimed" && !record.batch && !record.owner && record.revision === revision &&
       !waiting.has(id) && !tried.has(id);
   })) ?? null;
-}
-
-// How many eligible cards share each selected card's family.
-export function selectionReach(view, oracleIds) {
-  const offered = [...view.candidates ?? [], ...view.secondary ?? []];
-  return Object.fromEntries(oracleIds.flatMap(id => {
-    const candidate = offered.find(c => c.members.some(m => m.oracle_id === id));
-    return candidate ? [[id, candidate.size ?? candidate.members.length]] : [];
-  }));
 }
 
 // Rebuilds the exact reviewed batch plan from the selector's chosen member

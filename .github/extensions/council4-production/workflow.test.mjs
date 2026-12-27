@@ -11,7 +11,7 @@ import { prepareCardBatch, verifyCardBatch, normalizeBatchPlan } from "./queue.m
 import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } from "./routing.mjs";
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
-import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, selectionReach, probeChoice, probeTask } from "./selection.mjs";
+import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, probeChoice, probeTask } from "./selection.mjs";
 import { askReviewer, recheckGaps, finishedIssues, requestedCardTask, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
@@ -1068,8 +1068,8 @@ test("A group funds one Engine unit for every covered gap and returns their card
   const issues = { 50: open(50), 51: open(51), 77: open(77) };
   const gaps = knownGaps({ records, units: [unit], groups });
   assert.deepEqual(gaps.map(g => [g.issue, g.cards.map(c => c.oracleId)]), [[50, ["a", "b"]], [51, []], [77, ["c"]]]);
-  const choice = chooseWork({ next: {}, units: [unit], gaps, issues, records, minReach: 5 });
-  assert.equal(choice.gap.issue, 50, "a group is chosen work, not postponed for low reach");
+  const choice = chooseWork({ next: {}, units: [unit], gaps, issues, records });
+  assert.equal(choice.gap.issue, 50, "groups take priority over individual gaps");
   const fix = { status: "landed", task: gapTask(choice), worktree: "/fix", landing: { commit: "new" }, result: { summary: "shared", evidence: ["PASS"] } };
   assert.deepEqual(fix.task.covers, [41, 42]);
   // Its cards come back in one batch, and each clears its own recorded blocker.
@@ -2081,6 +2081,7 @@ test("No speculative selection beyond scope or ahead of a resume, Engine return 
   assert.ok(canPrepareNext(args, 0, task, []));
   assert.ok(!canPrepareNext(args, 1, task, []));
   assert.ok(!canPrepareNext({ ...args, resumeUnits: [{}, {}] }, 0, task, []));
+  assert.ok(!canPrepareNext({ ...args, blockersOnly: true }, 0, task, []));
   assert.ok(!canPrepareNext(args, 0, { taskType: "engine" }, []));
   assert.ok(!canPrepareNext(args, 0, task, [{ oracleId: "a", gap: 123 }]));
 });
@@ -2562,12 +2563,10 @@ test("A declined batch becomes the cheapest card to try, and new mechanics are s
   const vague = rankOffers(offers, { assessments: [row("c1", "none", []), row("c2", "new"), row("c9", "none")] });
   assert.equal(vague.cheap, null);
   assert.deepEqual(vague.costly.map(r => r.candidate.key), ["c1", "c2"]);
-  // An extension too small to fund is not tried while other work is left.
-  const small = rankOffers(offers, { assessments: [row("c1", "extension"), row("c2", "none")] }, 5);
+  const small = rankOffers(offers, { assessments: [row("c1", "extension"), row("c2", "none")] });
   assert.equal(small.cheap.candidate.key, "c2");
-  assert.deepEqual(small.costly.map(r => r.candidate.key), ["c1"]);
+  assert.deepEqual(small.costly, []);
   assert.equal(rankOffers(offers, null).assessed, 0);
-  assert.deepEqual(selectionReach(candidateView, ["b", "d", "unknown"]), { b: 2, d: 1 });
 });
 
 test("A planned batch runs once, and only while all its cards are free", () => {
@@ -2598,25 +2597,39 @@ test("A blocker finished by a later Engine unit no longer steers the selector aw
   assert.equal(openBlockers([{ status: "claim_failed", reason: "stale", task: { title: "x" } }]).length, 1);
 });
 
-test("Costly Engine work that opens few cards waits for cheaper work; stickers wait for everything", () => {
-  const records = waitingRecords(), issues = { 41: open(41) };
-  const facts = { scope: "new", mechanisms: ["sheet"], changes: ["identity"], passingRuntimeTest: "" };
-  const choose = (reach, extra = {}, change = {}) => {
-    const unit = blockedCard(41, ["x"]);
-    unit.task.reach = reach === null ? undefined : { x: reach };
-    unit.result.blockedCards = unit.result.blockedCards.map(card => ({ ...card, facts: { ...facts, ...change } }));
-    return chooseWork({ next: {}, issues, gaps: knownGaps({ records, units: [unit] }), records, minReach: 5, ...extra });
-  };
-  assert.equal(choose(6).kind, "engine");
-  assert.equal(choose(null).kind, "engine", "older ledgers have no reach");
-  const small = choose(2);
-  assert.equal(small.kind, "prepare");
-  assert.deepEqual(small.postponed.map(p => p.gap.issue), [41]);
-  assert.equal(choose(2, { retry: [41] }).kind, "engine");
-  assert.equal(choose(2, {}, { scope: "extension", changes: [] }).kind, "engine", "small extensions are cheap");
-  const held = choose(40, { deferred: new Set(["x"]) });
-  assert.equal(held.kind, "prepare");
-  assert.equal(held.postponed, undefined);
+test("A newly demonstrated singleton goes before a larger old gap and ready card work", () => {
+  const records = waitingRecords(), issues = { 41: open(41), 42: open(42) };
+  const old = { ...blockedCard(42, ["y", "z"]), worktree: "/old" };
+  const unit = blockedCard(41);
+  unit.task.reach = { x: 1 };
+  unit.result.blockedCards[0].facts = { scope: "new", mechanisms: ["sheet"], changes: ["identity"], passingRuntimeTest: "" };
+  const input = { records, issues, priorUnits: [old], units: [unit], next: { batch: readyBatch, cards: [] } };
+  const gaps = knownGaps(input);
+  const choice = chooseWork({ ...input, gaps, deferred: new Set(["x"]) });
+  assert.equal(choice.gap.issue, 41);
+  const failed = { task: gapTask(choice), status: "review_rejected" };
+  assert.equal(chooseWork({ ...input, gaps, units: [unit, failed] }).gap.issue, 42);
+});
+
+test("Blocker recovery returns the exact linked card then stops instead of selecting unrelated work", () => {
+  const args = { mode: "produce", maxTasks: 3, blockersOnly: true };
+  checkArgs(args);
+  for (const extra of [{ cardsOnly: true }, { cardBatches: [{}] }, { probeBlocked: 1 }, { blockersOnly: "true" }]) {
+    assert.throws(() => checkArgs({ ...args, ...extra }), /blockersOnly/);
+  }
+  const records = waitingRecords(), priorUnits = [blockedCard(41)];
+  const gaps = knownGaps({ records, priorUnits });
+  const input = { blockersOnly: true, next: { batch: readyBatch, cards: [] }, issues: { 41: open(41) }, records, priorUnits, gaps };
+  const choice = chooseWork(input);
+  assert.equal(choice.gap.issue, 41);
+  const fix = { ...landedGap(41), task: gapTask(choice), worktree: "/fix", result: { summary: "fixed", evidence: ["PASS"] } };
+  const back = chooseWork({ ...input, units: [fix] });
+  assert.equal(back.kind, "followup");
+  assert.deepEqual(back.cards.map(c => c.oracleId), ["x"]);
+  const returned = { task: followupTask(back, { records, corpus_sha256: "pin" }, "return"), status: "landed" };
+  assert.deepEqual(chooseWork({ ...input, units: [fix, returned] }), { kind: "stop" });
+  assert.deepEqual(chooseWork({ ...input, next: {}, gaps: [] }), { kind: "stop" });
+  assert.match(chooseWork({ ...input, next: { cards: [{ status: "claimed" }] } }).reason, /claim/);
 });
 
 test("Historical blockers get one bounded probe only after their issue closes", () => {

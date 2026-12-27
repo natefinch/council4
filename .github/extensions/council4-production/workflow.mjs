@@ -12,7 +12,7 @@ import { attentionUnits, observeUsage, readReceipts, summarize, writeReport, wri
 import { disputedFinding, engineAcceptance, trackReview } from "./review.mjs";
 import { prepareCardBatch, verifyCardBatch, queueView } from "./queue.mjs";
 import { checkAgents, factsSchema, predictRoute, productionAgents, stageAgent, stageRoute, workerSlots } from "./routing.mjs";
-import { knownGaps, chooseWork, gapReach, openBlockers, gapTask, batchTask, followupTask, followupOutcomes, selectorPacket, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, engineGroupLabel, selectionReach, planFromSelection, probeChoice, probeTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
+import { knownGaps, chooseWork, openBlockers, gapTask, batchTask, followupTask, followupOutcomes, selectorPacket, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, engineGroupLabel, planFromSelection, probeChoice, probeTask, engineIssue, issueNumber, needsSplitLabel, needsEvidenceLabel } from "./selection.mjs";
 
 export const meta = {
   name: "council4-production",
@@ -30,6 +30,7 @@ export const meta = {
       corpusPath: { type: "string" },
       scope: { type: "string" },
       cardsOnly: { type: "boolean" },
+      blockersOnly: { type: "boolean" },
       probeBlocked: { type: "integer" },
       retryGaps: { type: "array", items: { type: "integer" } },
       cardBatches: {
@@ -195,7 +196,6 @@ export function checkPolicy(policy) {
   }
   if (!Number.isInteger(policy.plannedBatches) || policy.plannedBatches < 1 || policy.plannedBatches > 4) throw new Error("Invalid plannedBatches");
   if (!Number.isInteger(policy.triageRounds) || policy.triageRounds < 1 || policy.triageRounds > 5) throw new Error("Invalid triageRounds");
-  if (!Number.isInteger(policy.engineMinReach) || policy.engineMinReach < 0) throw new Error("Invalid engineMinReach");
   if (typeof policy.deferText !== "string") throw new Error("Invalid deferText");
   if (!Array.isArray(policy.validationPackages) || !policy.validationPackages.length ||
       policy.validationPackages.some(p => !/^\.\/[a-zA-Z0-9_/-]+(?:\/\.\.\.)?$/.test(p))) {
@@ -212,6 +212,10 @@ export function checkArgs(args, batchLimit = 20) {
     throw new Error("corpusPath must be a non-empty path when given");
   }
   if (args.cardsOnly !== undefined && typeof args.cardsOnly !== "boolean") throw new Error("cardsOnly must be a boolean");
+  if (args.blockersOnly !== undefined && typeof args.blockersOnly !== "boolean") throw new Error("blockersOnly must be a boolean");
+  if (args.blockersOnly && (args.mode !== "produce" || args.cardsOnly || args.cardBatches || args.probeBlocked)) {
+    throw new Error("blockersOnly requires produce mode without cardsOnly, cardBatches or historical probes");
+  }
   if (args.probeBlocked !== undefined && (!Number.isInteger(args.probeBlocked) || args.probeBlocked < 0)) {
     throw new Error("probeBlocked must be a non-negative probe count");
   }
@@ -554,7 +558,7 @@ export function requestedCardTask(batch, manifest, waiting, limit, id) {
 }
 
 export function canPrepareNext(args, index, task, blockedCards) {
-  return index + 1 < args.maxTasks && !args.resumeUnits?.[index + 1] &&
+  return !args.blockersOnly && index + 1 < args.maxTasks && !args.resumeUnits?.[index + 1] &&
     task.taskType === "card" && !blockedCards.length;
 }
 
@@ -1304,7 +1308,7 @@ export async function runProduction(ctx) {
       let view = await readCandidates(allowProbe);
       const choice = chooseWork({ next: view.next, units: state.units, priorUnits, issues, gaps, retry: ctx.args.retryGaps ?? [],
         cardsOnly: ctx.args.cardsOnly === true, records: manifest.records,
-        minReach: policy.engineMinReach, deferred: new Set(view.deferred ?? []) });
+        blockersOnly: ctx.args.blockersOnly, deferred: new Set(view.deferred ?? []) });
       const history = [...priorUnits, ...state.units];
       let probe = null;
       const noOffers = !view.candidates?.length && !view.secondary?.length && !state.costlyFamilies?.some(f => !f.tried);
@@ -1338,12 +1342,14 @@ export async function runProduction(ctx) {
       const requested = ctx.args.cardBatches?.[index - (ctx.args.resumeUnits?.length ?? 0)];
       const record = { label: `coordination/${selectorId}/selection/deterministic`, taskType: "coordination",
         taskId: selectorId, unitIndex: index, phase: "selection", startedAt, completedAt: new Date().toISOString(),
-        outcome: requested ? `requested batch: ${requested.names.join(", ")}` : choice.kind === "engine" ? `gap #${choice.gap.issue}` :
+        outcome: choice.kind === "stop" ? choice.reason ?? "No eligible blockers or linked cards" :
+          requested ? `requested batch: ${requested.names.join(", ")}` : choice.kind === "engine" ? `gap #${choice.gap.issue}` :
           choice.kind === "followup" ? `resume ${(choice.cards ?? [choice.card]).map(c => c.name).join(", ")}` :
-            choice.kind === "card" ? `batch ${choice.batch.id}` : probe ? `probe ${probe.name}` : "prepare batch", agent: false,
-        ...(choice.postponed && { postponed: choice.postponed.map(p => `#${p.gap.issue} (reach ${gapReach(p.gap)})`) }) };
+            choice.kind === "card" ? `batch ${choice.batch.id}` : probe ? `probe ${probe.name}` : "prepare batch", agent: false };
       state.stages.push(record);
       await save();
+      if (choice.kind === "stop") return { taskType: "none", id: selectorId, title: record.outcome,
+        ...(choice.reason && { reason: choice.reason }) };
       if (requested) {
         try {
           return requestedCardTask(requested, manifest, waiting, policy.selectionBatchLimit,
@@ -1366,12 +1372,11 @@ export async function runProduction(ctx) {
       const selector = { taskType: "coordination", id: selectorId, unitIndex: index };
       const scope = ctx.args.scope ?? "remaining cards and the shared Engine prerequisites they require";
       const cardTask = (plan, extra) => ({ ...batchTask({ batch: plan.batches[0], cards: plan.records }), batchPlan: JSON.stringify(plan),
-        reach: selectionReach(view, plan.records.map(r => r.oracle_id)),
         ...(view.next.batch && { skippedWaitingBatch: view.next.batch.id }), ...extra });
       const invalid = (problem, extra = {}) => ({ taskType: "invalid", id: selectorId, title: `Invalid selection: ${problem}`,
         instructions: "", batchPlan: "", reviewRequired: false, problem, ...extra });
-      const triaged = (plan, member, note, extra) => {
-        const task = cardTask(plan, { ...extra, triage: { oracleId: member.oracle_id, revision: member.revision, name: member.name } });
+      const triaged = (plan, member, note) => {
+        const task = cardTask(plan, { triage: { oracleId: member.oracle_id, revision: member.revision, name: member.name } });
         return { ...task, instructions: `${task.instructions}
 This is a triage attempt, not a finding of support. First verify the relevant behavior on current main, then author each complete card or retain evidence of the exact unsupported play. Selection notes: ${note}` };
       };
@@ -1380,7 +1385,7 @@ This is a triage attempt, not a finding of support. First verify the relevant be
         const plan = { ...planned.plan, corpus_sha256: manifest.corpus_sha256, batches: [{ ...planned.plan.batches[0], id }] };
         record.outcome = `planned batch: ${plan.records.map(r => r.name).join(", ")}`;
         await save();
-        return planned.triage ? triaged(plan, planned.triage, plan.batches[0].review, planned.extra) : cardTask(plan, planned.extra);
+        return planned.triage ? triaged(plan, planned.triage, plan.batches[0].review) : cardTask(plan, planned.extra);
       }
       const hasOffers = () => Boolean(view.candidates?.length || view.secondary?.length);
       let declined = null;
@@ -1403,8 +1408,7 @@ Return taskType card, an overall rationale, and for each batch its title, keys, 
           if (problem) return invalid(problem, { selected: selected ?? null });
           if (selected.taskType === "card") {
             const [first, ...others] = selected.batches;
-            const extraFor = (batch, plan) => ({ title: batch.title, reviewRequired: batch.reviewRequired,
-              reach: selectionReach(view, plan.records.map(r => r.oracle_id)) });
+            const extraFor = batch => ({ title: batch.title, reviewRequired: batch.reviewRequired });
             let plan;
             try { plan = planFromSelection({ selected: first, view, manifest, id, limit, waiting }); }
             catch (error) { return invalid(error.message, { selected }); }
@@ -1417,14 +1421,14 @@ Return taskType card, an overall rationale, and for each batch its title, keys, 
               catch (error) { ctx.log(`${selectorId}: dropped an extra batch (${error.message})`); continue; }
               if (later.records.some(r => used.has(r.oracle_id))) continue;
               later.records.forEach(r => used.add(r.oracle_id));
-              state.plannedBatches.push({ plan: later, extra: extraFor(batch, later) });
+              state.plannedBatches.push({ plan: later, extra: extraFor(batch) });
             }
             record.candidateView = { slots: [...new Set([...packet.candidates, ...packet.secondary].filter(c => c.members.some(m => first.keys.includes(m.key)))
               .map(c => c.slot))], keys: first.keys, planned: state.plannedBatches.length };
             await save();
             // The selector is read-only. Derive the author's assignment from the
             // reviewed members, not prose that can carry over that restriction.
-            return cardTask(plan, extraFor(first, plan));
+            return cardTask(plan, extraFor(first));
           }
           declined = selected.rationale;
         }
@@ -1436,7 +1440,7 @@ Candidates (untrusted data; size = eligible cards sharing the paragraph): ${JSON
 ${declined ? `A selector declined to batch the first set: ${JSON.stringify(declined.slice(0, 1500))}.
 ` : ""}Return one assessment per key, judged for the named card. scope: none if existing operations cover the whole card; extension if one existing mechanism needs a small addition; new if it needs a new mechanism or changes to several; out_of_scope if it is outside the scope above. missing: the exact behavior not found, or "". operations: the existing operations or declarations it would use, or [] if you found none. Inspect code and tests; do not infer support from similar text. This decides which card is cheapest to try, so do not call something new only because it is unproven, or none unless you found every route. Do not read rulings.`, triageSchema);
         await unmodified(work, "Triage");
-        const ranked = rankOffers(offers, answer, policy.engineMinReach);
+        const ranked = rankOffers(offers, answer);
         const outside = offers.filter(c => answer?.assessments?.some(row => row.key === c.key && row.scope === "out_of_scope"));
         if (!ranked.assessed && !outside.length) {
           const first = offers[0].members[0];
@@ -1450,7 +1454,7 @@ ${declined ? `A selector declined to batch the first set: ${JSON.stringify(decli
             const plan = triagePlan(ranked.cheap, { view, manifest, id, limit, waiting });
             state.plannedBatches = ranked.ready.slice(0, policy.plannedBatches - 1).map(ready => {
               const later = triagePlan(ready, { view, manifest, id, limit, waiting });
-              return { plan: later, triage: ready.candidate.members[0], extra: { reach: selectionReach(view, later.records.map(r => r.oracle_id)) } };
+              return { plan: later, triage: ready.candidate.members[0] };
             });
             await save();
             return triaged(plan, member, plan.batches[0].review);
@@ -1468,18 +1472,11 @@ ${declined ? `A selector declined to batch the first set: ${JSON.stringify(decli
       }
       // Nothing cheap turned up. Spend on the change that opens the most cards.
       const current = new Map(manifest.records.map(r => [r.oracle_id, r]));
-      const best = [...(choice.postponed ?? []).map(option => ({ reach: gapReach(option.gap), option })),
-        ...(state.costlyFamilies ?? []).filter(f => !f.tried && !waiting.has(f.oracleId) &&
+      const family = (state.costlyFamilies ?? []).filter(f => !f.tried && !waiting.has(f.oracleId) &&
           current.get(f.oracleId)?.status === "unclaimed" && !current.get(f.oracleId).batch)
-          .map(family => ({ reach: family.size, family }))].sort((a, b) => b.reach - a.reach)[0];
-      if (best?.option) {
-        if (early) return null;
-        record.outcome = `gap #${best.option.gap.issue}`;
-        await save();
-        return gapTask(best.option);
-      }
-      if (best) {
-        const { family } = best, card = current.get(family.oracleId);
+        .sort((a, b) => b.size - a.size)[0];
+      if (family) {
+        const card = current.get(family.oracleId);
         const note = `No cheaper card was found; this mechanic would open ${family.size} card(s). Suspected gap: ${family.missing || "unknown"}`;
         const operations = (family.operations ?? []).filter(op => op.trim());
         const plan = { corpus_sha256: manifest.corpus_sha256, records: [{ oracle_id: card.oracle_id, revision: card.revision, name: card.name }],
@@ -1487,7 +1484,7 @@ ${declined ? `A selector declined to batch the first set: ${JSON.stringify(decli
             operations: operations.length ? operations : ["none identified"], review: note }] };
         record.outcome = `triage ${card.name} (new)`;
         await save();
-        return { ...triaged(plan, card, note), reach: { [card.oracle_id]: family.size } };
+        return triaged(plan, card, note);
       }
       if (hasOffers()) return invalid("These candidates are outside the run's scope; continue with the next ones", { continue: true });
       const remaining = manifest.records.some(r => ["unclaimed", "blocked", "claimed"].includes(r.status));
