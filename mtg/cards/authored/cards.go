@@ -124,7 +124,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, GiantDustwasp, ShadeOfTrokair, ShivanMeteor, Gargadon)
 	entries = append(entries, KnightOfOldBenalia)
 	entries = append(entries, AncestralVision, SearchForTomorrow, VisceridDeepwalker,
-		KeldonHalberdier, CorpulentCorpse, ErrantEphemeron, MoxTantalite,
+		KeldonHalberdier, CorpulentCorpse, ErrantEphemeron, MoxTantalite, LotusBloom,
 		InfiltratorIlKor, IthHighArcanist, RiftSower, SolTalisman, PetrifiedPlating)
 	entries = append(entries, ProfaneTutor)
 	entries = append(entries, DurkwoodBaloth, RiftBolt, HeroesRemembered, DuskriderPeregrine)
