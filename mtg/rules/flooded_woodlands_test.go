@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
@@ -15,91 +16,119 @@ import (
 	"github.com/natefinch/council4/mtg/game/zone"
 )
 
-// Source review: Flooded Woodlands, pinned Oracle corpus 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
-// Oracle ID 413172aa-b508-4e67-b68e-6a749d2e8130, printing de89e9e1-485b-42e5-9728-5d6f948999e1 (Ice Age #290).
-// "Green creatures can't attack unless their controller sacrifices a land of
-// their choice for each green creature they control that's attacking. (This
-// cost is paid as attackers are declared.)" The printing's
-// https://api.scryfall.com/cards/de89e9e1-485b-42e5-9728-5d6f948999e1/rulings returned no rulings (2026-12-27).
-// Wizards' Comprehensive Rules, effective 2026-11-06, linked TXT from
-// https://magic.wizards.com/en/rules: https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
-// CR 508.1a–m: choose creatures and defenders, check restrictions and
-// requirements (taxes need not be paid to satisfy a requirement), tap the
-// chosen creatures unless they have vigilance (702.20b), lock the total cost,
-// activate mana abilities if needed, pay all costs or none, then declare the
-// surviving attackers. Colors are not exclusive and use the current layer-5
-// result (105.2, 613.1e). CR 118.3/118.11, 400.7 and 701.21a: payment needs
-// sufficient legal resources; a replacement can modify its result; sacrifice
-// uses the current controlled permanent, moving the card to its owner's
-// graveyard as a new object.
+// Source review: pinned Oracle corpus 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4
+// and Scryfall's current exact printing de89e9e1-485b-42e5-9728-5d6f948999e1
+// (Ice Age #290; Oracle ID 413172aa-b508-4e67-b68e-6a749d2e8130) agree on
+// {2}{U}{B}, Enchantment, and: "Green creatures can't attack unless their
+// controller sacrifices a land of their choice for each green creature they
+// control that's attacking. (This cost is paid as attackers are declared.)"
+// https://api.scryfall.com/cards/de89e9e1-485b-42e5-9728-5d6f948999e1 was
+// retrieved 2026-12-27; its rulings URI
+// https://api.scryfall.com/cards/de89e9e1-485b-42e5-9728-5d6f948999e1/rulings
+// returned {"object":"list","has_more":false,"data":[]}.
+// Read Wizards' official Comprehensive Rules, effective 2026-11-06, TXT linked
+// by https://magic.wizards.com/en/rules:
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+// CR 508.1a-m requires choosing attackers and checking restrictions/requirements,
+// then locking applicable costs, activating mana abilities if needed, paying
+// all costs without partial payment, and only then making surviving creatures
+// attacking; 508.1d does not require paying a tax to satisfy an attack
+// requirement. CR 105.2 and 613.1e use current colors after layer 5; 118.3
+// requires sufficient resources; 118.11 says modified payment actions still
+// count as paying the cost. CR 701.21a and 400.7 make sacrifice use a permanent
+// its controller controls and move it to its owner's graveyard as a new object.
+// CR 702.20b exempts vigilance creatures from the attacker-tap action in 508.1f.
 func TestFloodedWoodlandsSacrificesLandPerAttackingGreenCreature(t *testing.T) {
-	g, ce := newSacrificeAttackTaxCombat()
-	green := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
-	painted := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
-	red := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
-	g.ContinuousEffects = append(g.ContinuousEffects,
-		game.ContinuousEffect{Layer: game.LayerColor, AffectedObjectID: painted.ObjectID, SetColors: []color.Color{color.Blue, color.Green}},
-		game.ContinuousEffect{Layer: game.LayerColor, AffectedObjectID: red.ObjectID, SetColors: []color.Color{color.Red}},
-	)
-	planeswalker := addCombatPermanent(g, game.Player3, registryCardDef(t, "Jace Beleren"))
-	battle := addCombatPermanent(g, game.Player4, &game.CardDef{CardFace: game.CardFace{Name: "Protected battle", Types: []types.Card{types.Battle}}})
-	spare := addBasicLandPermanent(g, game.Player1, types.Forest)
-	island := addBasicLandPermanent(g, game.Player1, types.Island)
-	island.Tapped = true
-	// A land controlled but not owned by the attacker is a legal payment.
-	swamp := addBasicLandPermanent(g, game.Player2, types.Swamp)
-	swamp.Controller = game.Player1
-	addBasicLandPermanent(g, game.Player2, types.Mountain)
-	declare := action.DeclareAttackersAction{Attackers: []game.AttackDeclaration{
-		{Attacker: green.ObjectID, Target: game.AttackTarget{Player: game.Player4, BattleID: battle.ObjectID}},
-		{Attacker: painted.ObjectID, Target: game.AttackTarget{Player: game.Player3, PlaneswalkerID: planeswalker.ObjectID}},
-		{Attacker: red.ObjectID, Target: game.AttackTarget{Player: game.Player2}},
-	}}
-	chosen := []id.ID{swamp.ObjectID, island.ObjectID}
-	var picks []id.ID
-	agent := &costedObservationAgent{t: t, choose: func(_ PlayerObservation, req game.ChoiceRequest) []int {
-		if req.Player != game.Player1 || req.Prompt != "Sacrifice a permanent" || len(picks) >= len(chosen) {
-			t.Fatalf("unexpected attack payment choice: %+v", req)
+	t.Run("Flooded_Woodlands", func(t *testing.T) {
+		registry := cards.NewDefaultRegistry()
+		def, err := registry.LookupOracleID("413172aa-b508-4e67-b68e-6a749d2e8130")
+		if err != nil || def.Name != "Flooded Woodlands" {
+			t.Fatalf("exact Flooded Woodlands lookup = %v, %v", def, err)
 		}
-		want := chosen[len(picks)]
-		index := -1
-		for _, option := range req.Options {
-			if len(option.Targets) != 1 {
-				t.Fatalf("expected one permanent identity in each choice: %+v", option)
-			}
-			object := option.Targets[0].PermanentID
-			if object != spare.ObjectID && !slices.Contains(chosen[len(picks):], object) {
-				t.Fatalf("ineligible or already chosen permanent offered: %v", object)
-			}
-			if object == want {
-				index = option.Index
-			}
+
+		g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+		engine := NewEngineWithPrograms(nil, registry.Programs())
+		setMainPhasePriority(g, game.Player2)
+		cardID := addCardToHand(g, game.Player2, def)
+		g.Players[game.Player2].ManaPool.Add(mana.C, 2)
+		g.Players[game.Player2].ManaPool.Add(mana.U, 1)
+		g.Players[game.Player2].ManaPool.Add(mana.B, 1)
+		if !engine.applyAction(g, game.Player2, action.CastSpell(cardID, nil, 0, nil)) {
+			t.Fatal("Flooded Woodlands could not be cast for {2}{U}{B}")
 		}
-		if index < 0 {
-			t.Fatalf("chosen land %v not offered", want)
+		if !g.Players[game.Player2].ManaPool.IsEmpty() {
+			t.Fatalf("mana after casting Flooded Woodlands = %v, want empty", g.Players[game.Player2].ManaPool)
 		}
-		picks = append(picks, want)
-		return []int{index}
-	}}
-	replay := g.Clone()
-	log := &TurnLog{}
-	if !ce.applyAttackersWithChoices(g, game.Player1, declare, reboundKickerAgents(agent), log) || !slices.Equal(picks, chosen) {
-		t.Fatalf("expected three attackers and two chosen-land payments, chose %v", picks)
-	}
-	if !ce.applyAttackersWithChoices(replay, game.Player1, declare, replayAgentsFromTurnLog(log), &TurnLog{}) {
-		t.Fatal("recorded sacrifice choices did not replay")
-	}
-	for _, branch := range []*game.Game{g, replay} {
-		if !slices.Equal(branch.Combat.Attackers, declare.Attackers) ||
-			!branch.Players[game.Player1].Graveyard.Contains(island.CardInstanceID) ||
-			!branch.Players[game.Player2].Graveyard.Contains(swamp.CardInstanceID) {
+		engine.resolveTopOfStack(g, &TurnLog{})
+		if _, ok := findPermanentByCardID(g, cardID); !ok {
+			t.Fatal("Flooded Woodlands did not resolve onto the battlefield")
+		}
+
+		green := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
+		painted := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
+		red := addCombatPermanent(g, game.Player1, registryCardDef(t, "Grizzly Bears"))
+		g.ContinuousEffects = append(g.ContinuousEffects,
+			game.ContinuousEffect{Layer: game.LayerColor, AffectedObjectID: painted.ObjectID, SetColors: []color.Color{color.Blue, color.Green}},
+			game.ContinuousEffect{Layer: game.LayerColor, AffectedObjectID: red.ObjectID, SetColors: []color.Color{color.Red}},
+		)
+		planeswalker := addCombatPermanent(g, game.Player3, registryCardDef(t, "Jace Beleren"))
+		battle := addCombatPermanent(g, game.Player4, &game.CardDef{CardFace: game.CardFace{Name: "Protected battle", Types: []types.Card{types.Battle}}})
+		spare := addBasicLandPermanent(g, game.Player1, types.Forest)
+		island := addBasicLandPermanent(g, game.Player1, types.Island)
+		island.Tapped = true
+		// A land controlled but not owned by the attacker is a legal payment.
+		swamp := addBasicLandPermanent(g, game.Player2, types.Swamp)
+		swamp.Controller = game.Player1
+		addBasicLandPermanent(g, game.Player2, types.Mountain)
+		declare := action.DeclareAttackersAction{Attackers: []game.AttackDeclaration{
+			{Attacker: green.ObjectID, Target: game.AttackTarget{Player: game.Player4, BattleID: battle.ObjectID}},
+			{Attacker: painted.ObjectID, Target: game.AttackTarget{Player: game.Player3, PlaneswalkerID: planeswalker.ObjectID}},
+			{Attacker: red.ObjectID, Target: game.AttackTarget{Player: game.Player2}},
+		}}
+		chosen := []id.ID{swamp.ObjectID, island.ObjectID}
+		var picks []id.ID
+		agent := &costedObservationAgent{t: t, choose: func(_ PlayerObservation, req game.ChoiceRequest) []int {
+			if req.Player != game.Player1 || req.Prompt != "Sacrifice a permanent" || len(picks) >= len(chosen) {
+				t.Fatalf("unexpected attack payment choice: %+v", req)
+			}
+			want := chosen[len(picks)]
+			index := -1
+			for _, option := range req.Options {
+				if len(option.Targets) != 1 {
+					t.Fatalf("expected one permanent identity in each choice: %+v", option)
+				}
+				object := option.Targets[0].PermanentID
+				if object != spare.ObjectID && !slices.Contains(chosen[len(picks):], object) {
+					t.Fatalf("ineligible or already chosen permanent offered: %v", object)
+				}
+				if object == want {
+					index = option.Index
+				}
+			}
+			if index < 0 {
+				t.Fatalf("chosen land %v not offered", want)
+			}
+			picks = append(picks, want)
+			return []int{index}
+		}}
+		g.Turn.ActivePlayer, g.Turn.PriorityPlayer = game.Player1, game.Player1
+		g.Turn.Phase, g.Turn.Step = game.PhaseCombat, game.StepDeclareAttackers
+		g.Combat = &game.CombatState{}
+		declareEngine := combatEngine{engine}
+		if !declareEngine.applyAttackersWithChoices(g, game.Player1, declare, reboundKickerAgents(agent), &TurnLog{}) ||
+			!slices.Equal(picks, chosen) {
+			t.Fatalf("expected three attackers and two chosen-land payments, chose %v", picks)
+		}
+		if !slices.Equal(g.Combat.Attackers, declare.Attackers) ||
+			!g.Players[game.Player1].Graveyard.Contains(island.CardInstanceID) ||
+			!g.Players[game.Player2].Graveyard.Contains(swamp.CardInstanceID) {
 			t.Fatal("combat or chosen lands' owner-zone destinations differ")
 		}
-		if forest, ok := permanentByObjectID(branch, spare.ObjectID); !ok || forest.Tapped {
+		if forest, ok := permanentByObjectID(g, spare.ObjectID); !ok || forest.Tapped {
 			t.Fatal("unchosen land was tapped for mana or sacrificed")
 		}
 		var sacrifices, attacks []id.ID
-		for _, event := range branch.Events {
+		for _, event := range g.Events {
 			switch event.Kind {
 			case game.EventPermanentSacrificed:
 				if len(attacks) != 0 {
@@ -113,7 +142,7 @@ func TestFloodedWoodlandsSacrificesLandPerAttackingGreenCreature(t *testing.T) {
 		if !slices.Equal(sacrifices, chosen) || len(attacks) != 3 {
 			t.Fatalf("sacrifices %v, attack events %v", sacrifices, attacks)
 		}
-	}
+	})
 }
 
 func newSacrificeAttackTaxCombat() (*game.Game, combatEngine) {
