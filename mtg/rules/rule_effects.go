@@ -960,6 +960,9 @@ func ruleEffectProhibitsBlock(g *game.Game, blocker *game.Permanent) bool {
 		if effect.BlockedSource || !effect.BlockedSelection.Empty() {
 			continue
 		}
+		if effect.ExemptBlockerID != 0 && blocker != nil && effect.ExemptBlockerID == blocker.ObjectID {
+			continue
+		}
 		if ruleEffectMatchesPermanent(g, effect, blocker) {
 			return true
 		}
