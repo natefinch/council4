@@ -259,6 +259,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, PurpleWorm, BonePicker, DreadedBatCloud)
 	entries = append(entries, NaiadOfHiddenCoves, GeyserDrake)
 	entries = append(entries, Badgermole, BadgermoleCub, EarthbendingStudent)
+	entries = append(entries, EmbodimentOfFury, EmbodimentOfInsight)
 	entries = append(entries, TurnBurn)
 	entries = append(entries, EchoMage)
 	entries = append(entries, TenuredConcocter, UlnaAlleyShopkeep)
