@@ -25,6 +25,7 @@ type objectCostChoice struct {
 	// requireUntapped restricts eligibility to untapped permanents, for tap
 	// costs that tap the chosen permanents.
 	requireUntapped bool
+	sacrifice       bool
 }
 
 // objectCostChoiceForCost converts an additional cost's permanent constraint
@@ -41,6 +42,7 @@ func objectCostChoiceForCost(additional cost.Additional) (objectCostChoice, bool
 		excludeSource:   additional.ExcludeSource,
 		requireSource:   additional.Kind == cost.AdditionalReturnToHand && additional.RequireSource,
 		requireUntapped: additional.Kind == cost.AdditionalTapPermanents || additional.RequireUntapped,
+		sacrifice:       additional.Kind == cost.AdditionalSacrifice,
 	}, true
 }
 
@@ -62,7 +64,7 @@ func permanentSatisfiesObjectCost(s State, playerID game.PlayerID, p *game.Perma
 	if choice.excludeSource && source != nil && p.ObjectID == source.ObjectID {
 		return false
 	}
-	return s.PermanentMatchesSelection(p, choice.selection)
+	return s.PermanentMatchesSelection(p, choice.selection) && (!choice.sacrifice || !s.PermanentCantBeSacrificed(p))
 }
 
 // candidatePermanentsForObjectCost enumerates, in battlefield order, every

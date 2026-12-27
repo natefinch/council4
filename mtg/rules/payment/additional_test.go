@@ -284,6 +284,10 @@ func (fakePaymentState) EffectiveController(p *game.Permanent) game.PlayerID {
 	return p.Controller
 }
 
+func (fakePaymentState) PermanentCantBeSacrificed(*game.Permanent) bool {
+	return false
+}
+
 func (fakePaymentState) PermanentCardDef(*game.Permanent) (*game.CardDef, bool) { return nil, false }
 func (fakePaymentState) IsCommanderPermanent(*game.Permanent) bool              { return false }
 

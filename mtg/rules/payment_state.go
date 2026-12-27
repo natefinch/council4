@@ -166,6 +166,10 @@ func (s *rulesPaymentState) PermanentMatchesSelection(p *game.Permanent, sel gam
 	return permanentMatchesCostSelection(s.g, p, sel)
 }
 
+func (s *rulesPaymentState) PermanentCantBeSacrificed(p *game.Permanent) bool {
+	return permanentCantBeSacrificed(s.g, s.viewPermanent(p))
+}
+
 func (s *rulesPaymentState) CardMatchesSelection(card *game.CardInstance, sel game.Selection) bool {
 	return cardMatchesCostSelection(s.g, card, sel)
 }

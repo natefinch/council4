@@ -1882,6 +1882,9 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 			"this rule effect does not honor the turn scope; put the turn condition on the static ability instead")
 	}
 	v.validateCastEntryCounters(faceName, path, effect)
+	if effect.AttackTaxSacrificeType != "" && effect.Kind != RuleEffectAttackTaxPerCreature {
+		v.add(faceName, appendPath(path, "AttackTaxSacrificeType"), CardDefIssueInvalidRuleEffect, "only per-creature attack taxes can charge a sacrifice")
+	}
 	if effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0 {
 		v.add(faceName, appendPath(path, "RequiredBlockAttackerRef"), CardDefIssueInvalidRuleEffect, "a directed block requirement must be created by an ApplyRule instruction")
 	}
@@ -2373,15 +2376,16 @@ func (v *cardDefValidator) validateAttackTaxRuleEffect(faceName, path string, ef
 	}
 }
 
-// validatePerCreatureAttackTaxRuleEffect checks a per-creature attack tax
-// (Baird, Archon of Absolution, Sphere of Safety, Collective Restraint). The
-// protected defending player is the controller and the per-attacker amount is
-// set by exactly one source: a fixed AttackTaxGeneric, a CardSelection permanent
-// count, or an AttackTaxScaledAmount aggregate. No permanent target is allowed.
+// validatePerCreatureAttackTaxRuleEffect checks a filtered or unfiltered tax
+// on declared attackers, with exactly one per-attacker cost declaration.
 func (v *cardDefValidator) validatePerCreatureAttackTaxRuleEffect(faceName, path string, effect *RuleEffect) {
-	if effect.AffectedPlayer != PlayerYou {
-		v.add(faceName, appendPath(path, "AffectedPlayer"), CardDefIssueInvalidRuleEffect, "per-creature attack tax must protect the controller")
+	if effect.AffectedPlayer != PlayerYou && effect.AffectedPlayer != PlayerAny {
+		v.add(faceName, appendPath(path, "AffectedPlayer"), CardDefIssueInvalidRuleEffect, "per-creature attack tax must protect the controller or apply to all attacks")
 	}
+	if effect.AffectedPlayer == PlayerAny && effect.AttackTaxIncludesPlaneswalkers {
+		v.add(faceName, appendPath(path, "AttackTaxIncludesPlaneswalkers"), CardDefIssueInvalidRuleEffect, "an all-attacks tax already covers planeswalkers")
+	}
+	v.validateSelection(faceName, appendPath(path, "AffectedSelection"), effect.AffectedSelection)
 	sources := 0
 	if effect.AttackTaxGeneric != 0 {
 		sources++
@@ -2392,8 +2396,14 @@ func (v *cardDefValidator) validatePerCreatureAttackTaxRuleEffect(faceName, path
 	if effect.AttackTaxScaledAmount != AggregateNone {
 		sources++
 	}
+	if effect.AttackTaxSacrificeType != "" {
+		sources++
+		if !effect.AttackTaxSacrificeType.IsPermanent() {
+			v.add(faceName, appendPath(path, "AttackTaxSacrificeType"), CardDefIssueInvalidRuleEffect, "attack-tax sacrifice must name a permanent type")
+		}
+	}
 	if sources != 1 {
-		v.add(faceName, path, CardDefIssueInvalidRuleEffect, "per-creature attack tax must set exactly one per-attacker amount source")
+		v.add(faceName, path, CardDefIssueInvalidRuleEffect, "per-creature attack tax must set exactly one per-attacker cost")
 	}
 	if effect.AttackTaxGeneric < 0 {
 		v.add(faceName, appendPath(path, "AttackTaxGeneric"), CardDefIssueInvalidRuleEffect, "per-creature attack tax generic amount must be non-negative")
