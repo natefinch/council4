@@ -2786,6 +2786,20 @@
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
    ]
+  },
+  {
+   "issue": 3846,
+   "reason": "Expected Deep Wood to be castable during the declare attackers step only after a creature directly attacked its controller. Actual Engine behavior also permits it after an attack on that player’s planeswalker or protected battle.",
+   "oracle_ids": [
+    "3f01f627-9fbd-470b-8001-974784ccf421"
+   ]
+  },
+  {
+   "issue": 3846,
+   "reason": "Expected Heavy Fog to be uncastable when attackers target only the controller’s planeswalker, as its WotC ruling specifies. Actual Engine behavior permits the cast because PlayersAttacked includes attacks on that planeswalker.",
+   "oracle_ids": [
+    "a2006755-8812-4aad-8567-e8df6e8923da"
+   ]
   }
  ]
 }
