@@ -2273,7 +2273,7 @@ func applyTypedContinuousEffectsToObject(g *game.Game, obj *game.StackObject, ob
 	}
 	for i := range templates {
 		runtimeEffect := templates[i]
-		if onStack && (runtimeEffect.Layer != game.LayerColor || runtimeEffect.Group.Valid() ||
+		if onStack && (!supportsBoundSpellEffect(&runtimeEffect) || runtimeEffect.Group.Valid() ||
 			runtimeEffect.AffectedObjectID != 0 || runtimeEffect.CardZone != zone.None) {
 			continue
 		}

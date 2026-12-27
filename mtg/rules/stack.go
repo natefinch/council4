@@ -166,7 +166,7 @@ func spellResolvedEvent(g *game.Game, obj *game.StackObject) game.Event {
 		Controller:    obj.Controller,
 		CardID:        obj.SourceID,
 	}
-	if obj.FaceDown || (obj.Copy && obj.SourceID == 0) || len(spellColorEffects(g, obj.ID)) != 0 {
+	if obj.FaceDown || (obj.Copy && obj.SourceID == 0) || len(spellEffectsInLayer(g, obj.ID, game.LayerColor)) != 0 {
 		if def, ok := stackSpellCharacteristicsDef(g, obj); ok {
 			event.FaceDown = obj.FaceDown
 			event.CardTypes, event.CardSupertypes, event.CardSubtypes = def.Types, def.Supertypes, def.Subtypes
@@ -1003,7 +1003,7 @@ func (e *Engine) resolveMutateSpell(g *game.Game, obj *game.StackObject, card *g
 		target.Stickers = append(target.Stickers, g.CardStickers[card.ID]...)
 		refreshStickerTimestamps(g, target.Stickers[first:])
 	}
-	carrySpellColorEffects(g, obj.ID, target.ObjectID)
+	carrySpellCharacteristicEffects(g, obj.ID, target.ObjectID)
 	zoneEvent := game.Event{
 		Controller:  effectiveController(g, target),
 		Player:      owner,

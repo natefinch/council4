@@ -2,8 +2,10 @@ package rules
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/natefinch/council4/mtg/game"
+	"github.com/natefinch/council4/mtg/game/color"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
@@ -126,15 +128,22 @@ func stackSpellTypeLine(g *game.Game, obj *game.StackObject, def *game.CardDef) 
 	return spellTypeLineFor(g, stackSpellTypeScope(obj), def, obj.Bestowed)
 }
 
-// Layer 5 changes are bound to a stack object's ID, not its backing card or
-// layer-1 copy values (CR 611.2c, 707.2).
-func spellColorEffects(g *game.Game, spellID id.ID) []game.ContinuousEffect {
+// These changes bind to the stack object's ID, not its backing card or
+// layer-1 copy values (CR 611.2c, 707.2). Of the text layer, only text
+// substitution is supported on spells; the name effects are permanent-only.
+func supportsBoundSpellEffect(effect *game.ContinuousEffect) bool {
+	return effect.Layer == game.LayerColor ||
+		(effect.Layer == game.LayerText && effect.TextFrom != "" &&
+			effect.SetName == "" && effect.InsertName == "" && effect.SetNameFromSourceChoice == "")
+}
+
+func spellEffectsInLayer(g *game.Game, spellID id.ID, layer game.ContinuousLayer) []game.ContinuousEffect {
 	if g == nil || spellID == 0 {
 		return nil
 	}
 	var effects []game.ContinuousEffect
 	for i := range g.ContinuousEffects {
-		if effect := &g.ContinuousEffects[i]; isSpellColorEffect(effect, spellID) {
+		if effect := &g.ContinuousEffects[i]; effect.Layer == layer && isBoundSpellEffect(effect, spellID) {
 			effects = append(effects, *effect)
 		}
 	}
@@ -143,19 +152,118 @@ func spellColorEffects(g *game.Game, spellID id.ID) []game.ContinuousEffect {
 
 // Keep the original timestamps and durations as the effects follow the
 // resolving spell to its resulting permanent (CR 400.7a, 614.12).
-func carrySpellColorEffects(g *game.Game, spellID, permanentID id.ID) {
+func carrySpellCharacteristicEffects(g *game.Game, spellID, permanentID id.ID) {
 	if spellID == 0 {
 		return
 	}
 	for i := range g.ContinuousEffects {
-		if effect := &g.ContinuousEffects[i]; isSpellColorEffect(effect, spellID) {
+		if effect := &g.ContinuousEffects[i]; isBoundSpellEffect(effect, spellID) {
 			effect.AffectedObjectID = permanentID
+			effect.TextCarriedFromSpell = effect.Layer == game.LayerText
 		}
 	}
 }
 
-func isSpellColorEffect(effect *game.ContinuousEffect, spellID id.ID) bool {
-	return effect.Layer == game.LayerColor && effect.AffectedObjectID == spellID && effect.CardZone == zone.None
+func isBoundSpellEffect(effect *game.ContinuousEffect, spellID id.ID) bool {
+	return effect.AffectedObjectID == spellID && effect.CardZone == zone.None && supportsBoundSpellEffect(effect)
+}
+
+// applyTextSubstitution is the LayerText word-replacement payload on both
+// permanents and spells. It never mutates the copiable card definition.
+func applyTextSubstitution(text string, effect *game.ContinuousEffect) string {
+	if effect.TextFrom != "" {
+		return strings.ReplaceAll(text, effect.TextFrom, effect.TextTo)
+	}
+	return text
+}
+
+type textColorSubstitution struct {
+	from, to color.Color
+}
+
+func colorWordsForTextEffect(effect *game.ContinuousEffect) (textColorSubstitution, bool) {
+	var sub textColorSubstitution
+	for _, c := range color.AllColors() {
+		if strings.EqualFold(effect.TextFrom, string(c)) {
+			sub.from = c
+		}
+		if strings.EqualFold(effect.TextTo, string(c)) {
+			sub.to = c
+		}
+	}
+	return sub, sub.from != "" && sub.to != "" && sub.from != sub.to
+}
+
+// replacedColors returns nil if the color word did not occur.
+func (sub textColorSubstitution) replacedColors(colors []color.Color) []color.Color {
+	if !slices.Contains(colors, sub.from) {
+		return nil
+	}
+	replaced := slices.Clone(colors)
+	for i := range replaced {
+		if replaced[i] == sub.from {
+			replaced[i] = sub.to
+		}
+	}
+	return replaced
+}
+
+// rewriteStaticAbility derives the rules meaning of the changed color word,
+// not just its display text (CR 612.1–2). Rewrite typed, explicitly named
+// colors rather than parsing the ability text or changing colors supplied by
+// a choice, a mana symbol, or a characteristic of the object itself.
+func (sub textColorSubstitution) rewriteStaticAbility(body *game.StaticAbility, effect *game.ContinuousEffect) *game.StaticAbility {
+	var changed *game.StaticAbility
+	for i, keyword := range body.KeywordAbilities {
+		switch typed := keyword.(type) {
+		case game.ProtectionKeyword:
+			typed.FromColors = sub.replacedColors(typed.FromColors)
+			if typed.FromColors == nil {
+				continue
+			}
+			keyword = typed
+		case game.HexproofFromKeyword:
+			typed.FromColors = sub.replacedColors(typed.FromColors)
+			if typed.FromColors == nil {
+				continue
+			}
+			keyword = typed
+		default:
+			continue
+		}
+		if changed == nil {
+			next := *body
+			next.Text = applyTextSubstitution(body.Text, effect)
+			next.KeywordAbilities = slices.Clone(body.KeywordAbilities)
+			changed = &next
+		}
+		changed.KeywordAbilities[i] = keyword
+	}
+	if changed != nil {
+		return changed
+	}
+	return body
+}
+
+func applyStackSpellTextLayer(g *game.Game, spellID id.ID, def *game.CardDef) {
+	staticAbilitiesCopied := false
+	for _, effect := range orderContinuousEffects(spellEffectsInLayer(g, spellID, game.LayerText)) {
+		def.OracleText = applyTextSubstitution(def.OracleText, &effect)
+		sub, ok := colorWordsForTextEffect(&effect)
+		if !ok {
+			continue
+		}
+		for i := range def.StaticAbilities {
+			body := &def.StaticAbilities[i]
+			if changed := sub.rewriteStaticAbility(body, &effect); changed != body {
+				if !staticAbilitiesCopied {
+					def.StaticAbilities = slices.Clone(def.StaticAbilities)
+					staticAbilitiesCopied = true
+				}
+				def.StaticAbilities[i] = *changed
+			}
+		}
+	}
 }
 
 // withSpellTypeLine returns a shallow copy of def carrying line as its

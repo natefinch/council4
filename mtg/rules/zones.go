@@ -198,7 +198,7 @@ func createCardPermanentFaceWithOptions(e *Engine, g *game.Game, card *game.Card
 	permanent.Blitzed = options.Blitzed
 	options.applySneakPaid(g, permanent)
 	applyInitialContinuousEffects(g, permanent, continuous)
-	carrySpellColorEffects(g, options.spellID, permanent.ObjectID)
+	carrySpellCharacteristicEffects(g, options.spellID, permanent.ObjectID)
 	registerPermanentReplacementEffects(g, permanent)
 	initializeReadAhead(e, g, permanent, agents, log)
 	if options.ForceTapped {
@@ -473,7 +473,7 @@ func createCardPermanentFaceDownWithChoices(e *Engine, g *game.Game, card *game.
 		SummoningSick:  true,
 	}
 	prepareEntryStickers(g, permanent)
-	carrySpellColorEffects(g, cast.Val.spellID, permanent.ObjectID)
+	carrySpellCharacteristicEffects(g, cast.Val.spellID, permanent.ObjectID)
 	destination := applyEnterBattlefieldReplacementEffects(enterBattlefieldContext{
 		engine:            e,
 		agents:            agents,
