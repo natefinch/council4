@@ -49,7 +49,7 @@ func (e *Engine) attemptSpecialAction(g *game.Game, player game.PlayerID, act ac
 		if !ok {
 			return actionFailed, true
 		}
-		return e.applyTurnFaceUpWithChoices(g, player, turnFaceUp.PermanentID, agents, log), true
+		return e.applyTurnFaceUpWithChoices(g, player, turnFaceUp.PermanentID, turnFaceUp.XValue, agents, log), true
 	case action.ActionEndContinuousEffect:
 		end, ok := act.EndContinuousEffectPayload()
 		if !ok {

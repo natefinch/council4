@@ -526,7 +526,8 @@ type Event struct {
 	// (CR 701.30d).
 	ClashWon bool
 
-	// XValue is the value of X associated with an event-producing instruction.
+	// XValue is the value of X associated with an event-producing instruction
+	// or announced and paid as part of a morph special action (CR 702.37f).
 	// It is distinct from Amount when replacement effects change the result.
 	XValue int
 

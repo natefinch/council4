@@ -208,14 +208,19 @@ func triggeredAbilityXValue(trigger *pendingTriggeredAbility) int {
 	if trigger != nil && trigger.xValue.Exists {
 		return trigger.xValue.Val
 	}
-	if trigger == nil ||
-		!trigger.hasEvent ||
-		trigger.event.Kind != game.EventPermanentEnteredBattlefield ||
-		trigger.event.PermanentID != trigger.sourceID ||
-		!trigger.event.EnterWasCast && !trigger.event.EnterHasSpellAnnouncement {
+	if trigger == nil || !trigger.hasEvent || trigger.event.PermanentID != trigger.sourceID {
 		return 0
 	}
-	return trigger.event.EnterXValue
+	switch trigger.event.Kind {
+	case game.EventPermanentTurnedFaceUp:
+		// Only the permanent turned face up uses its chosen morph X (CR 702.37f).
+		return trigger.event.XValue
+	case game.EventPermanentEnteredBattlefield:
+		if trigger.event.EnterWasCast || trigger.event.EnterHasSpellAnnouncement {
+			return trigger.event.EnterXValue
+		}
+	}
+	return 0
 }
 
 // suppressOpponentEnteringTriggers prevents entering-caused triggered

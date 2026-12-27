@@ -151,6 +151,7 @@ func TestConstructedActionsValidate(t *testing.T) {
 		CastMutateSpell(id.ID(2), id.ID(8)),
 		ActivateAbility(id.ID(3), 0, nil, 0),
 		SuspendCard(id.ID(4)),
+		TurnFaceUpWithX(id.ID(4), 2),
 		DeclareAttackers([]game.AttackDeclaration{{Attacker: id.ID(5), Target: game.AttackTarget{Player: game.Player2}}}),
 		DeclareBlockers([]game.BlockDeclaration{{Blocker: id.ID(6), Blocking: id.ID(7)}}),
 	}
@@ -176,6 +177,8 @@ func TestValidateRejectsMissingRequiredFields(t *testing.T) {
 		CastSpell(0, nil, 0, nil),
 		ActivateAbility(0, 0, nil, 0),
 		SuspendCard(0),
+		TurnFaceUp(0),
+		TurnFaceUpWithX(id.ID(1), -1),
 		DeclareAttackers([]game.AttackDeclaration{{Target: game.AttackTarget{Player: game.Player2}}}),
 		DeclareBlockers([]game.BlockDeclaration{{Blocker: id.ID(1)}}),
 	}
