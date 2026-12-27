@@ -1,5 +1,5 @@
 {
-  "version": "1.42.1",
+  "version": "1.43.0",
   "models": {
     "selection": {
       "model": "gpt-6-luna",
@@ -94,7 +94,6 @@
   "selectionBatchLimit": 4,
   "plannedBatches": 3,
   "triageRounds": 3,
-  "engineMinReach": 5,
   "deferText": "(?i)\\bstickers?\\b|\\{TK\\}",
   "validationPackages": [
     "./cmd/cardqueue",

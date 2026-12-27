@@ -210,9 +210,7 @@ breaking ties:
 
 - **none**: existing operations appear to cover it. The family is authored together.
 - **extension**: one mechanism needs a small addition. One card is tried alone, so
-  finding the blocker costs one card's work. Since policy 1.40.0 a family smaller
-  than `engineMinReach` is set aside instead, because its Engine fix would only
-  be postponed.
+  finding the blocker costs one card's work, even for a small family.
 - **new**: it needs a new mechanism. The whole family is set aside for the run,
   until an Engine change lands, and the next candidates are compared
   (`triageRounds`, 3).
@@ -221,13 +219,20 @@ If nothing cheaper turns up, the change that would open the most cards is
 funded. The normal card worker must still demonstrate the blocker first. A
 failed comparison is recorded and the run continues.
 
-The same rule applies to demonstrated blockers. Complex or unproven Engine work
-that would open fewer than `engineMinReach` (5) cards is postponed while cheaper
-work remains, and listed under `postponed` on the selection stage. Defects,
-`retryGaps` and handoffs from runs that did not record reach are not postponed.
-Cards matching `deferText` (stickers, which have no sheet catalog) wait until
-nothing else is left. The selector is only told about blockers that are still
-open; a blocker finished by a later Engine unit is removed.
+Since policy 1.43.0, a demonstrated Engine blocker takes the next available
+unit before unrelated card work, even for a single card or a complex change.
+After existing claims, linked returns, reproduced defects and Engine groups,
+current-run blockers take priority over older handoffs. Family size still
+helps choose untried cards, but never delays a proven fix. `deferText` holds
+back sticker cards, not demonstrated Engine work. Explicit `resumeUnits`,
+`cardBatches`, `cardsOnly` and the run's unit limit still apply.
+
+To work through saved blockers and their linked cards without starting fresh
+card batches, use `{"mode":"produce","maxTasks":30,"blockersOnly":true}`.
+Each Engine fix and each returning card batch uses a unit. The run stops when
+no eligible handoff or linked return remains, or when it reaches `maxTasks`.
+An unrelated active claim stops recovery rather than being displaced. Do not
+combine this scope with `cardsOnly`, `cardBatches` or historical probes.
 
 `probeBlocked: N` lets up to N historical probes take priority over new unreviewed cards, starting with closed blockers associated with the most eligible Commander identities. By default, the workflow looks for these probes only when it has no new candidates or runnable saved work, within the same unit budget; set `probeBlocked: 0` to disable them. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
@@ -320,8 +325,8 @@ of adding a special case per card. To make one, open an issue labeled
 - a `## Done when` list, with a real card for each behavior. The reviewer checks
   each item. Behavior no card needs doesn't belong in the group.
 
-Open groups run in issue order, after defects and before single gaps, and are
-never postponed for low reach. Cards waiting on any covered issue count as
+Open groups run in issue order, after defects and before single gaps.
+Cards waiting on any covered issue count as
 waiting on the group and return together after it lands. Landing closes the
 covered issues, except any the unit reports as unfinished; those become ordinary
 gaps again. If a group's unit fails, its gaps can be worked one at a time until
