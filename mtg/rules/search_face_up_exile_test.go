@@ -6,18 +6,16 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
-	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/id"
 	"github.com/natefinch/council4/mtg/game/mana"
-	"github.com/natefinch/council4/mtg/game/types"
 	"github.com/natefinch/council4/mtg/game/zone"
-	"github.com/natefinch/council4/opt"
 )
 
 // Source review: Manipulate Fate, Oracle ID 541f13aa-a1ed-453a-b719-82daef1be607,
-// printing 5bb52acb-dedb-4ed6-a6da-8c036f2b2958: {1}{U} Sorcery.
+// printing 5bb52acb-dedb-4ed6-a6da-8c036f2b2958: {1}{U} Sorcery,
 // “Search your library for three cards, exile them, then shuffle. Draw a card.”
 // Foresight, Oracle ID c9640b04-9751-46d5-b7bf-5b8a8ecf145f, printing
 // a12e624c-8879-4e60-a1be-286abc5e0106: {1}{U} Sorcery. Same first sentence,
@@ -29,102 +27,96 @@ import (
 // returned no rulings on 2026-12-27. Official CR effective 2026-11-06, linked at
 // https://magic.wizards.com/en/rules and read from
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt:
-// 307.1, 601.2f-h (sorcery cast and payment), 701.23a,d,e (look, find as many
-// as possible up to the stated number, no reveal), 400.2, 400.6-.7, 401.2, 406.3,
-// 614.5-.6 and 616.1 (private source, face-up arrivals of new objects after
-// replacements), 701.24a/e (shuffle even if empty), 608.2c and 121.1 (draw
-// after shuffle), 503.1 and 603.7a,b,d (Foresight's one-shot upkeep trigger
-// belongs to the spell's controller, not the next turn's active player).
-func TestSearchFaceUpExilePrintedPlays(t *testing.T) {
-	for _, name := range []string{"Manipulate Fate", "Foresight"} {
-		t.Run(name, func(t *testing.T) {
-			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-			engine := NewEngine(rand.New(rand.NewPCG(1, 2)))
-			player := g.Players[game.Player1]
-			search := searchThreeToExile()
-			draw := game.Draw{Player: game.ControllerReference(), Amount: game.Fixed(1)}
-			followup := game.Primitive(draw)
-			delayed := name == "Foresight"
-			if delayed {
-				search.Spec.FailToFindPolicy = game.SearchMustFindIfAvailable
-				followup = game.CreateDelayedTrigger{Trigger: game.DelayedTriggerDef{
-					Timing:  game.DelayedAtBeginningOfNextUpkeep,
-					Content: game.Mode{Sequence: []game.Instruction{{Primitive: draw}}}.Ability(),
-				}}
+// 307.1, 601.2f-h (sorcery cast and payment), 400.2, 401.2, 701.23a/d/e
+// (look through the hidden library, find three or as many as possible, without
+// revealing them), 406.3 (face-up exile by default), 701.24a/e (shuffle),
+// 608.2c and 121.1 (perform the draw after the shuffle). Foresight additionally
+// uses 503.1 and 603.7a/b/d: create a one-shot delayed upkeep trigger while the
+// spell resolves; its controller is the spell's controller, not the next
+// turn's active player. The shared search scenarios below also exercise the
+// documented object changes and replacements under 400.6-.7, 614.5-.6, 616.1.
+func TestManipulateFatePlays(t *testing.T) {
+	searchFaceUpExileCardPlays(t, "Manipulate Fate", "541f13aa-a1ed-453a-b719-82daef1be607", false)
+}
+
+func TestForesightPlays(t *testing.T) {
+	searchFaceUpExileCardPlays(t, "Foresight", "c9640b04-9751-46d5-b7bf-5b8a8ecf145f", true)
+}
+
+func searchFaceUpExileCardPlays(t *testing.T, name, oracleID string, delayed bool) {
+	t.Helper()
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(rand.New(rand.NewPCG(1, 2)))
+	player := g.Players[game.Player1]
+	def, err := cards.NewDefaultRegistry().LookupOracleID(oracleID)
+	if err != nil {
+		t.Fatalf("exact %s registry lookup failed: %v", name, err)
+	}
+	if def.Name != name {
+		t.Fatalf("exact %s registry lookup returned %q", name, def.Name)
+	}
+	chosen := []id.ID{
+		addCardToLibraryNamed(g, game.Player1, "First find"),
+		addCardToLibraryNamed(g, game.Player1, "Second find"),
+		addCardToLibraryNamed(g, game.Player1, "Third find"),
+	}
+	for _, name := range []string{"Remainder A", "Remainder B", "Remainder C", "Remainder D"} {
+		addCardToLibraryNamed(g, game.Player1, name)
+	}
+	expected := g.Clone().Players[game.Player1].Library
+	for _, card := range chosen {
+		expected.Remove(card)
+	}
+	expected.Shuffle(rand.New(rand.NewPCG(1, 2)))
+	wantDraw, _ := expected.Top()
+	epoch := player.Library.ReorderVersion()
+	spell := addCardToHand(g, game.Player1, def)
+	setMainPhasePriority(g, game.Player1)
+	cast := action.CastSpell(spell, nil, 0, nil)
+	player.ManaPool.Add(mana.U, 1)
+	if containsAction(engine.legalActions(g, game.Player1), cast) {
+		t.Fatal("spell should not be castable without the generic mana")
+	}
+	player.ManaPool.Add(mana.C, 1)
+	if !containsAction(engine.legalActions(g, game.Player1), cast) ||
+		!engine.applyAction(g, game.Player1, cast) || !player.ManaPool.IsEmpty() {
+		t.Fatal("spell must be legally cast and pay {1}{U}")
+	}
+	searches := 0
+	agent := &controlScript{choice: func(_ PlayerObservation, req game.ChoiceRequest) []int {
+		if req.Kind != game.ChoiceSearch || !req.Private || req.MinChoices != 3 || req.MaxChoices != 3 {
+			t.Fatalf("want an exact three-card search, got %+v", req)
+		}
+		searches++
+		var indices []int
+		for _, option := range req.Options {
+			if option.Label == "First find" || option.Label == "Second find" || option.Label == "Third find" {
+				indices = append(indices, option.Index)
 			}
-			mode := game.Mode{Sequence: []game.Instruction{{Primitive: search}, {Primitive: followup}}}
-			// Test-only declarations play the printed sequence without registering cards.
-			def := &game.CardDef{CardFace: game.CardFace{
-				Name: name, Types: []types.Card{types.Sorcery},
-				ManaCost: opt.Val(cost.Mana{cost.O(1), cost.U}), SpellAbility: opt.Val(mode.Ability()),
-			}}
-			if issues := game.ValidateCardDef(def); len(issues) != 0 {
-				t.Fatalf("printed sequence rejected: %+v", issues)
-			}
-			chosen := []id.ID{
-				addCardToLibraryNamed(g, game.Player1, "First find"),
-				addCardToLibraryNamed(g, game.Player1, "Second find"),
-				addCardToLibraryNamed(g, game.Player1, "Third find"),
-			}
-			for _, name := range []string{"Remainder A", "Remainder B", "Remainder C", "Remainder D"} {
-				addCardToLibraryNamed(g, game.Player1, name)
-			}
-			expected := g.Clone().Players[game.Player1].Library
-			for _, card := range chosen {
-				expected.Remove(card)
-			}
-			expected.Shuffle(rand.New(rand.NewPCG(1, 2)))
-			wantDraw, _ := expected.Top()
-			epoch := player.Library.ReorderVersion()
-			spell := addCardToHand(g, game.Player1, def)
-			setMainPhasePriority(g, game.Player1)
-			cast := action.CastSpell(spell, nil, 0, nil)
-			player.ManaPool.Add(mana.U, 1)
-			if containsAction(engine.legalActions(g, game.Player1), cast) {
-				t.Fatal("spell should not be castable without the generic mana")
-			}
-			player.ManaPool.Add(mana.C, 1)
-			if !containsAction(engine.legalActions(g, game.Player1), cast) ||
-				!engine.applyAction(g, game.Player1, cast) || !player.ManaPool.IsEmpty() {
-				t.Fatal("spell must be legally cast and pay {1}{U}")
-			}
-			searches := 0
-			agent := &controlScript{choice: func(_ PlayerObservation, req game.ChoiceRequest) []int {
-				if req.Kind != game.ChoiceSearch || !req.Private || req.MinChoices != 3 || req.MaxChoices != 3 {
-					t.Fatalf("want an exact three-card search, got %+v", req)
-				}
-				searches++
-				var indices []int
-				for _, option := range req.Options {
-					if option.Label == "First find" || option.Label == "Second find" || option.Label == "Third find" {
-						indices = append(indices, option.Index)
-					}
-				}
-				return indices
-			}}
-			engine.resolveTopOfStackWithChoices(g, [game.NumPlayers]PlayerAgent{agent}, &TurnLog{})
-			if searches != 1 || g.Execution.InvalidChoices != 0 || player.Library.ReorderVersion() != epoch+1 {
-				t.Fatal("spell did not make one valid search followed by one shuffle")
-			}
-			assertSearchExileArrivals(t, g, spell, chosen)
-			if delayed {
-				if player.Hand.Size() != 0 || len(g.DelayedTriggers) != 1 || !slices.Equal(player.Library.All(), expected.All()) {
-					t.Fatal("Foresight should shuffle now and schedule, not draw")
-				}
-				engine.runEndingPhase(g, allPassAgents())
-				engine.advanceToNextTurn(g)
-				if g.Turn.ActivePlayer != game.Player2 || player.Hand.Size() != 0 {
-					t.Fatal("Foresight should wait until the next turn's upkeep")
-				}
-				engine.runUpkeepStep(g, allPassAgents(), &TurnLog{})
-			}
-			expected.Remove(wantDraw)
-			if player.Hand.Size() != 1 || !player.Hand.Contains(wantDraw) ||
-				!slices.Equal(player.Library.All(), expected.All()) || len(g.DelayedTriggers) != 0 ||
-				g.Players[game.Player2].Hand.Size() != 0 {
-				t.Fatal("expected one draw from the shuffled library for the caster at the printed time")
-			}
-		})
+		}
+		return indices
+	}}
+	engine.resolveTopOfStackWithChoices(g, [game.NumPlayers]PlayerAgent{agent}, &TurnLog{})
+	if searches != 1 || g.Execution.InvalidChoices != 0 || player.Library.ReorderVersion() != epoch+1 {
+		t.Fatal("spell did not make one valid search followed by one shuffle")
+	}
+	assertSearchExileArrivals(t, g, spell, chosen)
+	if delayed {
+		if player.Hand.Size() != 0 || len(g.DelayedTriggers) != 1 || !slices.Equal(player.Library.All(), expected.All()) {
+			t.Fatal("Foresight should shuffle now and schedule, not draw")
+		}
+		engine.runEndingPhase(g, allPassAgents())
+		engine.advanceToNextTurn(g)
+		if g.Turn.ActivePlayer != game.Player2 || player.Hand.Size() != 0 {
+			t.Fatal("Foresight should wait until the next turn's upkeep")
+		}
+		engine.runUpkeepStep(g, allPassAgents(), &TurnLog{})
+	}
+	expected.Remove(wantDraw)
+	if player.Hand.Size() != 1 || !player.Hand.Contains(wantDraw) ||
+		!slices.Equal(player.Library.All(), expected.All()) || len(g.DelayedTriggers) != 0 ||
+		g.Players[game.Player2].Hand.Size() != 0 {
+		t.Fatal("expected one draw from the shuffled library for the caster at the printed time")
 	}
 }
 
@@ -132,7 +124,11 @@ func searchThreeToExile() game.Search {
 	return game.Search{
 		Player: game.ControllerReference(),
 		Amount: game.Fixed(3),
-		Spec:   game.SearchSpec{SourceZone: zone.Library, Destination: zone.Exile},
+		Spec: game.SearchSpec{
+			SourceZone:       zone.Library,
+			Destination:      zone.Exile,
+			FailToFindPolicy: game.SearchMustFindIfAvailable,
+		},
 	}
 }
 
