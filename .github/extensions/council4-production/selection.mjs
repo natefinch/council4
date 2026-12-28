@@ -30,6 +30,23 @@ export function engineGroups(list, issues = {}) {
   return groups;
 }
 
+// Older workers copied UUIDs by hand. For a fully blocked single-card return
+// the coordinator recorded the exact identity twice, independently of that
+// transcription. Never reinterpret another valid UUID or choose among cards.
+function blockedMembers(unit) {
+  const reports = unit.result?.blockedCards ?? [];
+  const cards = unit.claim?.cards ?? [];
+  const links = followupLinks(unit.task);
+  if (unit.status !== "blocked" || unit.result?.status !== "blocked" ||
+      reports.length !== 1 || cards.length !== 1 || links.length !== 1) return reports;
+  const [card] = cards, [link] = links, [report] = reports;
+  const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+  if (!uuid.test(card.oracleId) || !report.oracleId || uuid.test(report.oracleId) ||
+      link.oracleId !== card.oracleId || link.name !== card.name || link.cardRevision !== card.revision ||
+      !report.reason?.includes(card.name)) return reports;
+  return [{ ...report, oracleId: card.oracleId }];
+}
+
 // Keep only the latest demonstrated blocker per claimed identity. A failed
 // batch, a triage association, or a gap listed by an Engine reviewer does not
 // identify which individual card actually hit a missing operation.
@@ -45,7 +62,7 @@ export function knownGaps({ units = [], priorUnits = [], records = [], defects =
   const waiting = new Map();
   for (const unit of [...priorUnits, ...units]) {
     if (unit.task?.taskType !== "card" || !["blocked", "landed"].includes(unit.status)) continue;
-    for (const blocked of unit.result?.blockedCards ?? []) {
+    for (const blocked of blockedMembers(unit)) {
       const card = unit.claim?.cards?.find(c => c.oracleId === blocked.oracleId);
       const record = current.get(blocked.oracleId);
       if (!card || !record || card.revision !== record.revision || card.name !== record.name ||
@@ -218,7 +235,7 @@ export function followupOutcomes(unit) {
   const links = followupLinks(unit.task);
   if (!links.length) return undefined;
   const delivered = new Set((unit.prepared?.delivered?.newlySupported ?? []).map(card => card.oracleId));
-  const blocked = new Map((unit.result?.blockedCards ?? []).map(card => [card.oracleId, card]));
+  const blocked = new Map(blockedMembers(unit).map(card => [card.oracleId, card]));
   return links.map(({ oracleId }) => unit.status === "landed" && delivered.has(oracleId) ? { oracleId, outcome: "landed" }
     : blocked.has(oracleId) && ["landed", "blocked"].includes(unit.status) ? { oracleId, outcome: "blocked", gap: blocked.get(oracleId).gap }
       : unit.status === "claim_failed" ? { oracleId, outcome: "stale" } : { oracleId, outcome: "not_attempted" });

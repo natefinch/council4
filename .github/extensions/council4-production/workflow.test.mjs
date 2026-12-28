@@ -12,7 +12,7 @@ import { checkAgents, predictRoute, productionAgents, stageAgent, stageRoute } f
 import { engineAcceptance } from "./review.mjs";
 import { rankTriage, chunk } from "./triage.mjs";
 import { chooseWork, knownGaps, gapTask, batchTask, followupTask, followupOutcomes, issueNumber, engineIssue, planFromSelection, selectorPacket, openBlockers, triageOffers, rankOffers, triagePlan, nextPlanned, engineGroups, probeChoice, probeTask } from "./selection.mjs";
-import { askReviewer, recheckGaps, finishedIssues, requestedCardTask, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
+import { workSchemaFor, askReviewer, recheckGaps, finishedIssues, requestedCardTask, canPrepareNext, earlyWorkspace, adoptEarly, clearLeftover, retiredDrafts, settleFamilies, alreadyValidated,
   scenarioReferences, namedScenarioCheck, packetLegality, runProbe } from "./workflow.mjs";
 import { earlierUnits, issueStates, reproducedDefects } from "./workflow.mjs";
 import { engineYield } from "./telemetry.mjs";
@@ -2422,6 +2422,37 @@ test("A fully blocked second return carries just its own original reassessment",
   assert.equal(second.memberPrerequisites.a[4113].runtime_revision, "merged-4113");
   assert.equal(second.memberPrerequisites.a[123].runtime_revision, "new-fix");
   assert.equal(second.memberPrerequisites.a[87], undefined);
+});
+
+test("A malformed singleton return recovers only from matching coordinator identities", () => {
+  const id = "054c00b4-c940-455a-ad88-b8aa35931ecf";
+  const { records, gaps, history } = engineReturn(4368, [id]);
+  const task = followupTask(chooseWork({ next: {}, priorUnits: history, gaps, records }), { records, corpus_sha256: "pin" }, "return");
+  const claim = history[0].claim;
+  const report = { oracleId: id.slice(0, -1), gap: 4555, reason: `${records[0].name} did not change protection`, evidence: "probe" };
+  const unit = { status: "blocked", worktree: "/return", task, claim, result: { status: "blocked", blockedCards: [report] } };
+  const recover = extra => knownGaps({ records, priorUnits: [{ ...unit, ...extra }] });
+  const waiting = recover({});
+  assert.equal(waiting[0].cards[0].oracleId, id);
+  assert.equal(waiting[0].cards[0].prerequisiteEvidence[4368].runtime_revision, "merged-4368");
+  assert.deepEqual(followupOutcomes(unit), [{ oracleId: id, outcome: "blocked", gap: 4555 }]);
+  assert.equal(report.oracleId, id.slice(0, -1));
+  for (const extra of [
+    { status: "landed" },
+    { claim: { cards: [...claim.cards, { oracleId: "sibling" }] } },
+    { task: { ...task, followups: [{ ...task.followups[0], cardRevision: "stale" }] } },
+    { result: { ...unit.result, blockedCards: [{ ...report, oracleId: `1${id.slice(1)}` }] } },
+    { result: { ...unit.result, blockedCards: [{ ...report, reason: "another card" }] } },
+  ]) assert.deepEqual(recover(extra), []);
+});
+
+test("Each card author can report only its own claimed identities, without changing other agent schemas", () => {
+  const ids = schema => schema.properties.blockedCards.items.properties.oracleId.enum;
+  const first = workSchemaFor({ cards: [{ oracleId: "a" }, { oracleId: "b" }] });
+  const second = workSchemaFor({ cards: [{ oracleId: "c" }] });
+  assert.deepEqual(ids(first), ["a", "b"]);
+  assert.deepEqual(ids(second), ["c"]);
+  assert.equal(ids(workSchemaFor(null)), undefined);
 });
 
 test("Grouping rejects false matches, stale printings, saved batches and never displaces a claim", () => {
