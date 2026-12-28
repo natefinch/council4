@@ -389,6 +389,9 @@ func (p Planner) completeSinglePayer(request Request, partial Partial) (Plan, co
 			prefs != nil && option.index != prefs.AlternativeIndex {
 			continue
 		}
+		if request.kind != abilityPayment && slices.ContainsFunc(option.additionalCosts, isMaterialExile) {
+			continue
+		}
 		if request.kind == abilityPayment {
 			tapSource = hasTapCostOf(option.additionalCosts)
 			if tapSource && (source == nil || !canTapForAbility(p.s, source)) {
@@ -1150,7 +1153,11 @@ func (p Planner) nextComponentChoices(player game.PlayerID, additional cost.Addi
 			add(Choice{Component: prefix})
 			return
 		}
-		candidates = CandidateCardsForCost(p.s, player, additional, x, sourceCardID, castingCardID)
+		if additional.Kind == cost.AdditionalExile {
+			candidates = additionalExileCandidates(p.s, player, additional, x, source, sourceCardID, castingCardID)
+		} else {
+			candidates = CandidateCardsForCost(p.s, player, additional, x, sourceCardID, castingCardID)
+		}
 		threshold = additional.TotalManaValueAtLeast
 		if additional.Kind == cost.AdditionalCollectEvidence {
 			threshold = amount

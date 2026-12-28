@@ -160,9 +160,16 @@ type Additional struct {
 	// bounded so Additional values are comparable.
 	SubtypesAny SubtypeSet
 
-	// Source identifies the zone cards are chosen from for card costs.
+	// Source identifies the zone cards are chosen from for card costs. For
+	// AdditionalExile on a battlefield activation, zone.Battlefield instead
+	// selects permanents the payer controls.
 	// zone.None delegates to the rules-defined default for the cost kind.
 	Source zone.Type
+
+	// IncludeGraveyard lets a battlefield AdditionalExile cost also choose
+	// matching cards in the payer's graveyard. Amount counts the combined
+	// selection, not the number from each zone (CR 702.167a-b).
+	IncludeGraveyard bool `json:",omitempty"`
 
 	// CounterKind identifies the kind for a counter-removal or placement cost.
 	// It is ignored when AnyCounterKind is set.

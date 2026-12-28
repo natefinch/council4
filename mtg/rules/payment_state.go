@@ -507,6 +507,34 @@ func (s *rulesPaymentState) MovePermanentToZone(p *game.Permanent, dest zone.Typ
 	return movePermanentToZone(s.g, p, dest)
 }
 
+func (s *rulesPaymentState) ExileMaterials(playerID game.PlayerID, permanents []*game.Permanent, graveyardCards []id.ID) {
+	s.assertWritable()
+	batchID := s.g.IDGen.Next()
+	permanentMoves := preparePermanentZoneMovesInBatch(s.g, permanents, zone.Exile, batchID)
+	if len(permanentMoves) != len(permanents) {
+		panic("prevalidated exile cost permanent unavailable")
+	}
+	if len(graveyardCards) > 0 {
+		moves := make([]simultaneousCardMove, 0, len(graveyardCards))
+		for _, cardID := range graveyardCards {
+			card, ok := s.g.GetCardInstance(cardID)
+			if !ok || !s.g.Players[playerID].Graveyard.Contains(cardID) {
+				panic("prevalidated exile cost graveyard card unavailable")
+			}
+			moves = append(moves, simultaneousCardMove{
+				card:     game.ZoneCardSnapshot{CardID: cardID, ZoneVersion: card.ZoneVersion},
+				fromZone: zone.Graveyard, eventAmount: 1,
+			})
+		}
+		// Prepare both origins' replacements before the battlefield materials
+		// leave; their static effects still apply to this same batch.
+		moveCardsBetweenZonesSimultaneously(s.g, moves, zone.Exile, batchID, simultaneousCardMoveOptions{})
+	}
+	if len(permanentMoves) > 0 {
+		applyPreparedPermanentZoneMoves(s.g, permanentMoves)
+	}
+}
+
 func (s *rulesPaymentState) SacrificePermanent(p *game.Permanent) bool {
 	s.assertWritable()
 	return sacrificePermanent(s.g, p)

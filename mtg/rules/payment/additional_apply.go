@@ -70,6 +70,18 @@ func additionalCostPlanStillValid(s State, player *game.Player, plan additionalC
 			return false
 		}
 	}
+	for _, batch := range plan.materialExiles {
+		for _, permanent := range batch.permanents {
+			if !permanentIsCurrent(s, permanent) || !permanentSatisfiesObjectCost(s, player.ID, permanent, batch.filter, nil) {
+				return false
+			}
+		}
+		for _, card := range batch.graveyard {
+			if !player.Graveyard.Contains(card) || !cardSatisfiesObjectCost(s, card, batch.cardFilter) {
+				return false
+			}
+		}
+	}
 	if plan.exertSource != nil {
 		current, ok := s.PermanentByObjectID(plan.exertSource.ObjectID)
 		if !ok ||
@@ -195,6 +207,9 @@ func applyAdditionalCostPlan(s State, plan additionalCostPlan) []game.PaidCostSu
 		if !s.MovePermanentToZone(returned.permanent, zone.Hand) {
 			panic("additional cost plan became invalid while returning permanents")
 		}
+	}
+	for _, batch := range plan.materialExiles {
+		s.ExileMaterials(plan.player, batch.permanents, batch.graveyard)
 	}
 	for _, permanent := range plan.exilePermanents {
 		if !s.MovePermanentToZone(permanent, zone.Exile) {

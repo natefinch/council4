@@ -264,6 +264,14 @@ func additionalManaRestrictions(base map[id.ID]bool, additional additionalCostPl
 			restrictions.reservedGraveyardCardIDs[card.cardID] = true
 		}
 	}
+	for _, batch := range additional.materialExiles {
+		for _, permanent := range batch.permanents {
+			restrictions.nonSacrificingOnly[permanent.ObjectID] = true
+		}
+		for _, card := range batch.graveyard {
+			restrictions.reservedGraveyardCardIDs[card] = true
+		}
+	}
 	if includeTapPermanents {
 		for _, permanent := range additional.permanentsToTap {
 			restrictions.excluded[permanent.ObjectID] = true

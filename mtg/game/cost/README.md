@@ -111,8 +111,29 @@ This selects the ability's exact source permanent, not any matching object.
 Do not add a type filter for "this enchantment": the phrase still identifies
 the source if its type changes (CR 700.7).
 
-`Source` identifies the zone that supplies cards for costs that choose cards
-outside the battlefield. `zone.None` leaves the default to the rules module.
+`Source` identifies the zone that supplies cards for card costs. `zone.None`
+leaves the default to the rules module.
+
+For Craft, use a sorcery-timed activation with `AdditionalExileSource` and a
+separate material cost, for example:
+
+```go
+cost.Additional{
+	Kind:               cost.AdditionalExile,
+	Source:             zone.Battlefield,
+	IncludeGraveyard:   true,
+	Amount:             1,
+	MatchPermanentType: true,
+	PermanentType:      types.Artifact,
+	ExcludeSource:      true,
+}
+```
+
+`Source: zone.Battlefield` selects controlled permanents for this activation
+cost. `IncludeGraveyard` extends the same count and characteristic filter to the
+payer's graveyard, so a multi-object cost may mix origins (CR 702.167a-b). This
+pays for the selection; it does not create links for text about cards “used to
+craft.”
 The current default for `AdditionalExile` is the graveyard, while
 `AdditionalReveal` defaults to the hand. Use an explicit source when another
 zone is required:

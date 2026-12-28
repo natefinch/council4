@@ -147,7 +147,7 @@ func selectedComponentCost(additional cost.Additional, choice ComponentChoice) c
 // a tap does not consume the object. Unresolved alternatives are overapproximated
 // here and checked exactly when their branches are selected.
 func remainingFixedResourcesPayable(s State, playerID game.PlayerID, costs []cost.Additional, x int, source *game.Permanent, sourceCardID id.ID, sourceZone zone.Type, castingCardID id.ID, prefix additionalCostPlan, sourceTap bool, tapReservations []*game.Permanent) bool {
-	var consumed, tapped, cards []resourceCostSlot
+	var consumed, tapped, cards, mixed []resourceCostSlot
 	tapReserved := reservedPermanentIDs(append(slices.Clone(prefix.permanentsToTap), tapReservations...))
 	if source != nil && sourceTap {
 		tapReserved[source.ObjectID] = true
@@ -200,6 +200,15 @@ func remainingFixedResourcesPayable(s State, playerID game.PlayerID, costs []cos
 			}
 		case cost.AdditionalDiscard, cost.AdditionalExile:
 			if additional.TotalManaValueAtLeast > 0 {
+				continue
+			}
+			if isMaterialExile(additional) {
+				candidates := additionalExileCandidates(s, playerID, additional, x, source, sourceCardID, castingCardID)
+				if additional.IncludeGraveyard {
+					mixed = append(mixed, resourceCostSlot{candidates: candidates, amount: amount})
+				} else {
+					consumed = append(consumed, resourceCostSlot{candidates: candidates, amount: amount})
+				}
 				continue
 			}
 			candidates := CandidateCardsForCost(s, playerID, additional, x, sourceCardID, castingCardID)
@@ -274,7 +283,17 @@ func remainingFixedResourcesPayable(s State, playerID game.PlayerID, costs []cos
 	for _, card := range prefix.discards {
 		reservedCards[card] = true
 	}
-	return resourceSlotsAssignable(consumed, reservedPermanentIDs(plannedBattlefieldCosts(prefix))) &&
+	reservedPermanents := reservedPermanentIDs(plannedBattlefieldCosts(prefix))
+	if len(mixed) > 0 {
+		// Battlefield object IDs and card IDs are disjoint. A mixed component
+		// competes with the consuming costs of both origins, but not tap costs.
+		for object := range reservedPermanents {
+			reservedCards[object] = true
+		}
+		return resourceSlotsAssignable(append(append(mixed, consumed...), cards...), reservedCards) &&
+			resourceSlotsAssignable(tapped, tapReserved)
+	}
+	return resourceSlotsAssignable(consumed, reservedPermanents) &&
 		resourceSlotsAssignable(tapped, tapReserved) && resourceSlotsAssignable(cards, reservedCards)
 }
 
@@ -538,7 +557,11 @@ func selectComponent(s State, player game.PlayerID, additional cost.Additional, 
 		if additional.Random {
 			return len(fixed.Objects) == 0 && len(fixed.Counters) == 0 && accept(ComponentChoice{Finished: true})
 		}
-		candidates = CandidateCardsForCost(s, player, additional, x, sourceCardID, castingCardID)
+		if additional.Kind == cost.AdditionalExile {
+			candidates = additionalExileCandidates(s, player, additional, x, source, sourceCardID, castingCardID)
+		} else {
+			candidates = CandidateCardsForCost(s, player, additional, x, sourceCardID, castingCardID)
+		}
 		threshold = additional.TotalManaValueAtLeast
 		if additional.Kind == cost.AdditionalCollectEvidence {
 			threshold = amount
@@ -622,6 +645,11 @@ func componentReservedObjects(prefix additionalCostPlan, additional cost.Additio
 		reserved := reservedFromSelections(plannedEvidenceCards(prefix))
 		for _, card := range prefix.discards {
 			reserved[card] = true
+		}
+		if isMaterialExile(additional) {
+			for _, permanent := range plannedBattlefieldCosts(prefix) {
+				reserved[permanent.ObjectID] = true
+			}
 		}
 		return reserved
 	default:
