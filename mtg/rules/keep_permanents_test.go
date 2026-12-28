@@ -35,6 +35,220 @@ import (
 // and 701.21a (sacrifice ignores indestructible) apply.
 // These fixtures prove the shared KeepPermanents operation; no card is admitted.
 
+// Source review: Slaughter the Strong, Oracle ID
+// 7a3569a0-a55f-40c9-9588-92db35e26567, pinned corpus SHA-256
+// 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4:
+// each player chooses any number of creatures they control with total power 4
+// or less, then sacrifices the rest. The WotC rulings dated 2020-11-10 at
+// https://api.scryfall.com/cards/9b4a42d9-4568-414d-8caf-9a7c33073059/rulings
+// say negative power subtracts, later players know earlier choices, and the
+// unchosen creatures are sacrificed simultaneously. Official Comprehensive
+// Rules effective November 6, 2026,
+// https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt,
+// CR 101.4 and 101.4b (APNAP), 208.5 (missing power), 608.2c-e (resolution
+// and choices), and 701.21a (sacrifice).
+
+func powerBoundedKeepFixture() *game.CardDef {
+	return &game.CardDef{CardFace: game.CardFace{
+		Name: "Power-bounded keep fixture", ManaCost: opt.Val(cost.Mana{cost.W}),
+		Types: []types.Card{types.Sorcery},
+		SpellAbility: opt.Val(game.Mode{Sequence: []game.Instruction{{Primitive: game.KeepPermanents{
+			PlayerGroup: game.AllPlayersReference(), AffectedSelection: game.Selection{RequiredTypes: []types.Card{types.Creature}},
+			MaxTotalPower: opt.Val(4),
+		}}}}.Ability()),
+	}}
+}
+
+func castPowerBoundedKeep(t *testing.T, g *game.Game, engine *Engine) {
+	t.Helper()
+	spell := addCardToHand(g, game.Player1, powerBoundedKeepFixture())
+	g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+	setMainPhasePriority(g, game.Player1)
+	if !engine.applyAction(g, game.Player1, action.CastSpell(spell, nil, 0, nil)) {
+		t.Fatal("power-bounded fixture did not cast")
+	}
+}
+
+func TestPowerBoundedKeepAPNAPSignedEffectivePowerAndSimultaneousSacrifice(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	// Five effective power may be chosen together with negative two. Including
+	// the one- and zero-power creatures makes the final sum exactly four.
+	big := addCreatureWithPowerToughness(g, game.Player1, 3, 5)
+	g.ContinuousEffects = append(g.ContinuousEffects, regModifyEffect(1, big, 2, 0, game.DurationUntilEndOfTurn, g.Turn.TurnNumber))
+	negative := addCreatureWithPowerToughness(g, game.Player1, -2, 5)
+	one := addCreatureWithPowerToughness(g, game.Player1, 1, 5)
+	zero := addCreatureWithPowerToughness(g, game.Player1, 0, 5)
+	unkept := addCombatCreaturePermanentWithPower(g, game.Player1, 3, game.Indestructible)
+	land := addLandPermanent(g, game.Player1, "Unaffected land")
+	p2big := addCreatureWithPowerToughness(g, game.Player2, 5, 5)
+	p2small := addCreatureWithPowerToughness(g, game.Player2, 1, 5)
+	cantSacrificeControlNotOwnEnchantment(g, game.Player2)
+	protected := addCreatureWithPowerToughness(g, game.Player1, 6, 6)
+	protected.Controller = game.Player2
+	p3small := addCreatureWithPowerToughness(g, game.Player3, 1, 5)
+	castPowerBoundedKeep(t, g, engine)
+
+	p1 := &edictChoiceRecorder{g: g, t: t, choice: []int{0, 1, 2, 3}}
+	// An illegal lone five falls back to choosing none, not the first option.
+	p2 := &edictChoiceRecorder{g: g, t: t, choice: []int{0}, mustRemain: unkept.ObjectID}
+	p3 := &edictChoiceRecorder{g: g, t: t, mustRemain: p2small.ObjectID}
+	agents := simPassPolicies()
+	agents[game.Player1], agents[game.Player2], agents[game.Player3] = p1, p2, p3
+	log := &TurnLog{}
+	engine.resolveTopOfStackWithChoices(g, agents, log)
+
+	for _, kept := range []*game.Permanent{big, negative, one, zero, land, protected} {
+		if !permanentStillPresent(g, kept.ObjectID) {
+			t.Fatalf("kept or unaffected permanent %v was sacrificed", kept.ObjectID)
+		}
+	}
+	for _, victim := range []*game.Permanent{unkept, p2big, p2small, p3small} {
+		if permanentStillPresent(g, victim.ObjectID) {
+			t.Fatalf("unchosen permanent %v survived", victim.ObjectID)
+		}
+	}
+	if len(p1.requests) != 1 || p1.requests[0].MaxChoices != 5 || p1.requests[0].MinChoices != 0 ||
+		p1.requests[0].MaxTotalPower != opt.Val(4) {
+		t.Fatalf("power-bounded request = %#v", p1.requests)
+	}
+	for i, power := range []int{5, -2, 1, 0, 3} {
+		if got := p1.requests[0].Options[i].Power; got != opt.Val(power) {
+			t.Fatalf("option %d power = %v, want %d", i, got, power)
+		}
+	}
+	wantP1 := game.KeepDecision{Player: game.Player1, Kept: []id.ID{big.ObjectID, negative.ObjectID, one.ObjectID, zero.ObjectID}}
+	if len(p2.requests) != 1 || !reflect.DeepEqual(p2.requests[0].KeepDecisions, []game.KeepDecision{wantP1}) {
+		t.Fatalf("Player2 earlier choices = %#v", p2.requests)
+	}
+	if len(p2.requests[0].Options) != 3 || p2.requests[0].Options[2].Power != opt.Val(6) {
+		t.Fatalf("can't-be-sacrificed creature was not offered: %#v", p2.requests[0].Options)
+	}
+	wantP3 := []game.KeepDecision{wantP1, {Player: game.Player2}}
+	if len(p3.requests) != 1 || !reflect.DeepEqual(p3.requests[0].KeepDecisions, wantP3) {
+		t.Fatalf("Player3 earlier choices = %#v", p3.requests)
+	}
+	if g.Execution.InvalidChoices != 1 || len(log.Choices) != 3 || !log.Choices[1].UsedFallback || len(log.Choices[1].Selected) != 0 {
+		t.Fatalf("invalid choice/fallback = %d, log %#v", g.Execution.InvalidChoices, log.Choices)
+	}
+	batches := sacrificeBatchIDs(g, unkept, p2big, p2small, p3small)
+	if len(batches) != 4 || batches[0] == 0 || batches[0] != batches[1] || batches[0] != batches[2] || batches[0] != batches[3] {
+		t.Fatalf("sacrifice batches = %v, want one simultaneous batch", batches)
+	}
+}
+
+func TestPowerBoundedKeepRejectsExcessAggregateAndAllowsAnySubset(t *testing.T) {
+	tests := []struct {
+		name    string
+		choice  []int
+		want    []bool
+		invalid int
+	}{
+		{"excess aggregate", []int{0, 1}, []bool{false, false, false}, 1},
+		{"exact four", []int{0, 2}, []bool{true, false, true}, 0},
+		{"fewer than possible", []int{2}, []bool{false, false, true}, 0},
+		{"none", nil, []bool{false, false, false}, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+			engine := NewEngine(nil)
+			pool := []*game.Permanent{
+				addCreatureWithPowerToughness(g, game.Player1, 3, 5),
+				addCreatureWithPowerToughness(g, game.Player1, 2, 5),
+				addCreatureWithPowerToughness(g, game.Player1, 1, 5),
+			}
+			castPowerBoundedKeep(t, g, engine)
+			chooser := &edictChoiceRecorder{g: g, t: t, choice: tc.choice}
+			agents := simPassPolicies()
+			agents[game.Player1] = chooser
+			engine.resolveTopOfStackWithChoices(g, agents, &TurnLog{})
+			for i, permanent := range pool {
+				if got := permanentStillPresent(g, permanent.ObjectID); got != tc.want[i] {
+					t.Errorf("permanent %d present = %v, want %v", i, got, tc.want[i])
+				}
+			}
+			if g.Execution.InvalidChoices != tc.invalid {
+				t.Fatalf("invalid choices = %d, want %d", g.Execution.InvalidChoices, tc.invalid)
+			}
+		})
+	}
+}
+
+func TestPowerBoundedKeepStartsWithActivePlayer(t *testing.T) {
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngine(nil)
+	p1Creature := addCreatureWithPowerToughness(g, game.Player1, 1, 5)
+	p2Kept := addCreatureWithPowerToughness(g, game.Player2, 1, 5)
+	p2Unkept := addCreatureWithPowerToughness(g, game.Player2, 2, 5)
+	fixture := powerBoundedKeepFixture()
+	fixture.Types = []types.Card{types.Instant}
+	spell := addCardToHand(g, game.Player1, fixture)
+	g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+	setMainPhasePriority(g, game.Player2)
+	g.Turn.PriorityPlayer = game.Player1
+	if !engine.applyAction(g, game.Player1, action.CastSpell(spell, nil, 0, nil)) {
+		t.Fatal("off-turn power-bounded fixture did not cast")
+	}
+	p1 := &edictChoiceRecorder{g: g, t: t, choice: []int{0}, mustRemain: p2Unkept.ObjectID}
+	p2 := &edictChoiceRecorder{g: g, t: t, choice: []int{0}}
+	agents := simPassPolicies()
+	agents[game.Player1], agents[game.Player2] = p1, p2
+	log := &TurnLog{}
+	engine.resolveTopOfStackWithChoices(g, agents, log)
+	wantEarlier := []game.KeepDecision{{Player: game.Player2, Kept: []id.ID{p2Kept.ObjectID}}, {Player: game.Player3}, {Player: game.Player4}}
+	if len(p1.requests) != 1 || !reflect.DeepEqual(p1.requests[0].KeepDecisions, wantEarlier) ||
+		len(log.Choices) != 2 || log.Choices[0].Request.Player != game.Player2 || log.Choices[1].Request.Player != game.Player1 {
+		t.Fatalf("APNAP requests: Player1 %#v, log %#v", p1.requests, log.Choices)
+	}
+	if !permanentStillPresent(g, p1Creature.ObjectID) || !permanentStillPresent(g, p2Kept.ObjectID) || permanentStillPresent(g, p2Unkept.ObjectID) {
+		t.Fatal("off-turn choice or sacrifice was incorrect")
+	}
+}
+
+func TestPowerBoundedKeepProgramExecutionPublishesSacrificedObjects(t *testing.T) {
+	var outcome cardprogram.Outcome
+	reference := game.ProgramReference{ID: "test/power-bounded-keep", Version: "1"}
+	catalog, err := cardprogram.NewCatalog([]cardprogram.Program{{
+		Reference: reference,
+		Resolve: func(ctx cardprogram.Context) error {
+			var err error
+			outcome, err = ctx.Execute(game.KeepPermanents{
+				PlayerGroup: game.AllPlayersReference(), AffectedSelection: game.Selection{RequiredTypes: []types.Card{types.Creature}},
+				MaxTotalPower: opt.Val(4),
+			})
+			return err
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
+	engine := NewEngineWithPrograms(nil, catalog)
+	big := addCreatureWithPowerToughness(g, game.Player1, 5, 5)
+	negative := addCreatureWithPowerToughness(g, game.Player1, -1, 5)
+	victim := addCreatureWithPowerToughness(g, game.Player1, 1, 5)
+	fixture := powerBoundedKeepFixture()
+	fixture.SpellAbility = opt.Val(game.Mode{Program: reference}.Ability())
+	spell := addCardToHand(g, game.Player1, fixture)
+	g.Players[game.Player1].ManaPool.Add(mana.W, 1)
+	setMainPhasePriority(g, game.Player1)
+	if !engine.applyAction(g, game.Player1, action.CastSpell(spell, nil, 0, nil)) {
+		t.Fatal("program fixture did not cast")
+	}
+	chooser := &edictChoiceRecorder{g: g, t: t, choice: []int{0, 1}}
+	agents := simPassPolicies()
+	agents[game.Player1] = chooser
+	engine.resolveTopOfStackWithChoices(g, agents, &TurnLog{})
+	if !permanentStillPresent(g, big.ObjectID) || !permanentStillPresent(g, negative.ObjectID) || permanentStillPresent(g, victim.ObjectID) {
+		t.Fatal("program did not keep the legal five plus negative one and sacrifice the remainder")
+	}
+	if !outcome.Available || !outcome.Succeeded || len(outcome.Objects) != 1 ||
+		outcome.Objects[0].ObjectID != victim.ObjectID || outcome.Objects[0].Power != opt.Val(1) {
+		t.Fatalf("program outcome = %#v, want one sacrificed object", outcome)
+	}
+}
+
 func castKeepFixture(t *testing.T, g *game.Game, engine *Engine, def *game.CardDef, generic int) {
 	t.Helper()
 	cardID := addCardToHand(g, game.Player1, def)

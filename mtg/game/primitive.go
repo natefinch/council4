@@ -2026,8 +2026,8 @@ type KeepOnePerType struct {
 }
 
 // KeepPermanents has each affected player choose Keep permanents they control
-// within the affected pool and sacrifice the rest. It models the count-based
-// keep family: "Each player chooses three permanents they control, then
+// within the affected pool and sacrifice the rest. It models the keep family:
+// "Each player chooses three permanents they control, then
 // sacrifices the rest." (Razia's Purification), "Each player chooses six lands
 // they control, then sacrifices the rest." (Planetary Annihilation) and the
 // up-to variant "that player chooses up to two creatures they control, then
@@ -2038,7 +2038,9 @@ type KeepOnePerType struct {
 // choices (CR 101.4b, exposed through ChoiceRequest.KeepDecisions). Without
 // UpTo the player keeps exactly min(Keep, pool size), so a player with Keep or
 // fewer affected permanents keeps all of them without being asked. With UpTo the
-// player may keep any number from zero to Keep. The choice doesn't target.
+// player may keep any number from zero to Keep. Alternatively MaxTotalPower
+// lets a player choose any number whose combined current power is at most that
+// limit, including negative power. The choice doesn't target.
 //
 // All keep choices are gathered before any permanent leaves. Every unkept
 // permanent in each pool is then sacrificed by its controller in one
@@ -2059,6 +2061,9 @@ type KeepPermanents struct {
 	Keep Quantity
 	// UpTo lets each player keep fewer than Keep ("chooses up to two").
 	UpTo bool
+	// MaxTotalPower replaces Keep and UpTo with an any-number choice bounded by
+	// the sum of current signed power. It must be nonnegative.
+	MaxTotalPower opt.V[int]
 }
 
 // SacrificeFallbackKind identifies the per-player rider applied to players who

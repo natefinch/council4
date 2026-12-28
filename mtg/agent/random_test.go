@@ -7,6 +7,7 @@ import (
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/rules"
+	"github.com/natefinch/council4/opt"
 )
 
 func newSeededRandomAgent(seed uint64) RandomAgent {
@@ -60,6 +61,30 @@ func TestRandomAgentChooseChoiceSelectionValid(t *testing.T) {
 			t.Fatalf("selection %v out of bounds [%d,%d]", got, request.MinChoices, request.MaxChoices)
 		}
 		assertDistinctValidIndices(t, request, got)
+	}
+}
+
+func TestRandomAgentPowerBoundedChoiceValid(t *testing.T) {
+	a := newSeededRandomAgent(3)
+	request := game.ChoiceRequest{Kind: game.ChoiceResolution, MaxChoices: 3, MaxTotalPower: opt.Val(4),
+		Options: []game.ChoiceOption{{Index: 0, Power: opt.Val(5)}, {Index: 1, Power: opt.Val(-2)}, {Index: 2, Power: opt.Val(2)}}}
+	sawOffset := false
+	for range 200 {
+		selected := a.ChooseChoice(rules.PlayerObservation{}, request)
+		assertDistinctValidIndices(t, request, selected)
+		total := 0
+		for _, index := range selected {
+			total += request.Options[index].Power.Val
+		}
+		if total > 4 {
+			t.Fatalf("choice %v has illegal total power %d", selected, total)
+		}
+		if len(selected) == 2 && total == 3 {
+			sawOffset = true
+		}
+	}
+	if !sawOffset {
+		t.Fatal("never chose the five-power option offset by negative power")
 	}
 }
 

@@ -150,6 +150,9 @@ type ChoiceOption struct {
 	// that are not a specific card (e.g. "top"/"bottom" or "Pay 2 life").
 	Card opt.V[ChoiceCardInfo]
 
+	// Power is the current signed power for a total-power-bounded keep choice.
+	Power opt.V[int]
+
 	// Targets are the game targets this option would select, when the option
 	// represents a targeting decision (a triggered ability's target, a redirect,
 	// or an opponent-to-target choice). It lets an agent resolve which permanent
@@ -261,6 +264,10 @@ type ChoiceRequest struct {
 	// options. A selection is valid only when the sum of its options' card mana
 	// values does not exceed this cap. Options without card info contribute zero.
 	MaxTotalManaValue opt.V[int]
+
+	// MaxTotalPower caps the sum of the selected options' signed Power values.
+	// It applies to the complete selection, not each intermediate choice.
+	MaxTotalPower opt.V[int]
 
 	// Subject carries the public characteristics of the single card a decision
 	// concerns, when there is one — for example the card being placed by a scry
