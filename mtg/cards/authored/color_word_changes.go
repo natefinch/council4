@@ -18,12 +18,15 @@ const colorWordChangeText = "Change the text of target spell or permanent by rep
 
 var glamerdyeProgram = game.ProgramReference{ID: glamerdyeOracleID + "/spell/0", Version: "1"}
 
-// Glamerdye remains an unregistered draft until intrinsic Retrace is supported.
 var Glamerdye = cardset.Entry{
 	OracleID: glamerdyeOracleID,
 	Name:     "Glamerdye",
 	New:      newGlamerdye,
 	Programs: []cardprogram.Program{{Reference: glamerdyeProgram, Resolve: resolveColorWordChange}},
+	Verification: "mtg/rules/color_word_changes_test.go: TestGlamerdyeRetracesAndChangesTargetPermanentText; " +
+		"printing 829a0a1c-761f-4a7f-b59a-c889d995f446; Scryfall rulings retrieved " +
+		"2026-12-28: 10 WotC rulings; CR Wizards 2026-11-06 " +
+		"117.1a, 400.7a, 601.2b/c/f-h, 608.2b/n, 611.2a/c, 612.1-3, 613.1c/7b, 702.81a",
 }
 
 func newGlamerdye() *game.CardDef {
