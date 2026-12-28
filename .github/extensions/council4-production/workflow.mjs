@@ -100,6 +100,13 @@ const workSchema = {
       properties: { oracleId: text, gap: { type: "integer" }, reason: text, evidence: text, facts: factsSchema } } },
   },
 };
+export function workSchemaFor(claim) {
+  if (!claim?.cards?.length) return workSchema;
+  const schema = structuredClone(workSchema);
+  schema.properties.blockedCards.items.properties.oracleId = { type: "string", enum: claim.cards.map(c => c.oracleId) };
+  return schema;
+}
+
 const reviewSchema = {
   type: "object", required: ["verdict", "findings", "repairKind"],
   properties: {
@@ -1546,7 +1553,7 @@ Shared Engine acceptance checklist (pinned issue and handoff data, not extra aut
 Cover every applicable clause, including interactions on the changed route. For each, give the named executed scenario or trace in your evidence. Only issue clauses explicitly marked allowOutOfScope can be out of scope; explain the untouched route and record the issue remainder. Do not treat passing packages or unrelated tests as proof.` : "";
     // Read-only check of a card's reported gaps, then one more try for any it
     // disproves. Runs inside the author's stage, so early drafts get it too.
-    const checkGaps = async ({ work, task, contract, answer }) => {
+    const checkGaps = async ({ work, task, contract, answer, schema }) => {
       const rechecked = await recheckGaps({ answer,
       check: async claims => {
         const before = (await changes(work.path, ctx.signal)).digest;
@@ -1561,7 +1568,7 @@ For each card set supported=true only after a probe you ran passes: adapt the au
       retry: routes => invoke(task, "gap_retry", 0, `${contract}
 You reported missing Engine behavior for some cards, but an independent check found routes that already work and ran them: ${JSON.stringify(routes)}.
 Finish those cards using these routes, keeping your other work. Replace the failing probes with real scenarios. If a route turns out not to play the card's exact text, leave that card blocked and show the failing scenario.
-Return the complete result for the whole batch in the same form as before: status, summary, reviewRequired, evidence, gaps, and blockedCards listing every card that is still unregistered (including ones you had already reported that were not disproved).`, workSchema) });
+Return the complete result for the whole batch in the same form as before: status, summary, reviewRequired, evidence, gaps, and blockedCards listing every card that is still unregistered (including ones you had already reported that were not disproved).`, schema) });
       // Leave the proof on the issue so nobody builds what already works.
       for (const { oracleId, gap, route } of rechecked.disprovedGaps ?? []) {
         if (!(gap > 0) || rechecked.blockedCards?.some(card => card.oracleId === oracleId)) continue;
@@ -1578,6 +1585,7 @@ Return the complete result for the whole batch in the same form as before: statu
     };
     const workStage = ({ slot, index, work, task, claim, phase, round, feedback, early = false }) => {
       const contract = contractFor(work, task, claim), acceptance = acceptanceFor(task);
+      const schema = workSchemaFor(claim);
       return ctx.step(`work-stage-v1-${slot}-${phase}-${round}`, async () => {
         if (!early) ctx.phase(phase === "implementation" ? "Implementation" : "Review fixes");
         if (await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Agent committed outside landing stage");
@@ -1591,10 +1599,10 @@ Finding IDs (aligned with the findings), reviewer coverage and any cited reviewe
 Only if you disagree with that cited rules position, return rulesDispute with its matching id, your primary source and your conflicting interpretation. An incomplete repair is not a rules dispute.
 Gaps you reported earlier are carried forward automatically. Report only new gaps, and list in resolvedGaps only earlier gap ids this repair fully completed.`
   : `Repair only these demonstrated validation failures; preserve other changes: ${JSON.stringify(feedback)}`}
-Return status complete or blocked (Engine implementation may instead return already_supported with a verified main path and no changes), concise summary, reviewRequired for material rules/identity/timing/replacement/hidden-information changes, exact evidence/test commands and gaps. Never return estimated time, tokens or AIC; runtime measures them.`, workSchema, feedback);
+Return status complete or blocked (Engine implementation may instead return already_supported with a verified main path and no changes), concise summary, reviewRequired for material rules/identity/timing/replacement/hidden-information changes, exact evidence/test commands and gaps. Never return estimated time, tokens or AIC; runtime measures them.`, schema, feedback);
         if (await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Worker committed outside landing stage");
         if (task.taskType === "card" && phase === "implementation" && answer?.blockedCards?.length) {
-          answer = await checkGaps({ work, contract, answer, task: { ...task, names: Object.fromEntries(claim.cards.map(c => [c.oracleId, c.name])) } });
+          answer = await checkGaps({ work, contract, answer, schema, task: { ...task, names: Object.fromEntries(claim.cards.map(c => [c.oracleId, c.name])) } });
           if (await git(work.path, ["rev-parse", "HEAD"], ctx.signal) !== work.base) throw new Error("Worker committed outside landing stage");
         }
         const files = (await changes(work.path, ctx.signal)).files;

@@ -234,6 +234,12 @@ no eligible handoff or linked return remains, or when it reaches `maxTasks`.
 An unrelated active claim stops recovery rather than being displaced. Do not
 combine this scope with `cardsOnly`, `cardBatches` or historical probes.
 
+Card workers select blocker IDs from the exact Oracle IDs in their claim.
+For an older fully blocked singleton return with a malformed Oracle ID, recovery
+requires one report naming the card and agreement between the claim, linked
+return and current queue on identity, printing and name. It never rewrites
+saved reports, substitutes a different valid ID or guesses between siblings.
+
 `probeBlocked: N` lets up to N historical probes take priority over new unreviewed cards, starting with closed blockers associated with the most eligible Commander identities. By default, the workflow looks for these probes only when it has no new candidates or runnable saved work, within the same unit budget; set `probeBlocked: 0` to disable them. A worker writes an unregistered draft and one new named scenario for the original requirement. Only an executed pass becomes `reassess` evidence, after which the card takes the ordinary claim, review and admission path. A failed probe leaves the record blocked, keeps its worktree as `probe_failed` for review and never funds Engine work. A closure never unblocks anything. Failed Engine work is retained rather than retried automatically; `retryGaps` explicitly retries a failed demonstrated need in a later run.
 
 The selector cannot file issues. That restriction does not carry over to the card author: if no existing issue covers a demonstrated blocker, the author may file one and return its number. On a first handoff, no earlier prerequisite evidence is needed.
