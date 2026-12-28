@@ -190,6 +190,10 @@ func translateAdditionalPlan(s State, p additionalCostPlan) additionalCostPlan {
 	p.sacrifices = translate(p.sacrifices)
 	p.permanentsToTap = translate(p.permanentsToTap)
 	p.exilePermanents = translate(p.exilePermanents)
+	p.materialExiles = slices.Clone(p.materialExiles)
+	for i := range p.materialExiles {
+		p.materialExiles[i].permanents = translate(p.materialExiles[i].permanents)
+	}
 	p.untapSource, p.exertSource = resolve(p.untapSource), resolve(p.exertSource)
 	p.returnsToHand = slices.Clone(p.returnsToHand)
 	for i := range p.returnsToHand {

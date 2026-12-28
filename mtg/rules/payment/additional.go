@@ -22,6 +22,7 @@ type additionalCostPlan struct {
 	manaExcluded    []*game.Permanent
 	returnsToHand   []returnToHand
 	exilePermanents []*game.Permanent
+	materialExiles  []materialExile
 	exertSource     *game.Permanent
 	millAmount      int
 	discards        []id.ID
@@ -433,6 +434,13 @@ func buildSelectedAdditionalCostPlan(s State, playerID game.PlayerID, costs []co
 			plan.energyPaid += amount
 			plan.paid = append(plan.paid, AdditionalCostText(additional))
 		case cost.AdditionalExile:
+			if additional.Source == zone.Battlefield {
+				if !planMaterialExile(s, &plan, additional, amount, source, prefs) {
+					return plan, false
+				}
+				plan.paid = append(plan.paid, AdditionalCostText(additional))
+				continue
+			}
 			hadPreference := prefs != nil && len(prefs.ExileChoices) > 0
 			reserved := withCastingReservedSelections(plannedEvidenceCards(plan), castingCardID, sourceZone)
 			if additional.TotalManaValueAtLeast > 0 {
@@ -589,12 +597,20 @@ func plannedBattlefieldCosts(plan additionalCostPlan) []*game.Permanent {
 		permanents = append(permanents, returned.permanent)
 	}
 	permanents = append(permanents, plan.exilePermanents...)
+	for _, batch := range plan.materialExiles {
+		permanents = append(permanents, batch.permanents...)
+	}
 	return permanents
 }
 
 func plannedEvidenceCards(plan additionalCostPlan) []cardZoneSelection {
 	var cards []cardZoneSelection
 	cards = append(cards, plan.exiles...)
+	for _, batch := range plan.materialExiles {
+		for _, card := range batch.graveyard {
+			cards = append(cards, cardZoneSelection{cardID: card, zone: zone.Graveyard})
+		}
+	}
 	for _, evidence := range plan.evidence {
 		cards = append(cards, evidence.cards...)
 	}
@@ -793,6 +809,12 @@ func AdditionalCostText(additional cost.Additional) string {
 	case cost.AdditionalCollectEvidence:
 		return fmt.Sprintf("Collect evidence %d", AdditionalCostAmount(additional))
 	case cost.AdditionalExile:
+		if additional.Source == zone.Battlefield {
+			if additional.IncludeGraveyard {
+				return "Choose materials to exile from your battlefield or graveyard"
+			}
+			return "Choose permanents you control to exile"
+		}
 		return "Exile a card"
 	case cost.AdditionalExileSource:
 		return "Exile this card"

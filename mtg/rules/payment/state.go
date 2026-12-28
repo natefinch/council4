@@ -295,6 +295,10 @@ type stateMutations interface {
 	// handling detach, zone-change events, and token cleanup.
 	MovePermanentToZone(p *game.Permanent, dest zone.Type) bool
 
+	// ExileMaterials moves one prevalidated additional-cost selection as a
+	// batch, even when it contains both permanents and graveyard cards.
+	ExileMaterials(playerID game.PlayerID, permanents []*game.Permanent, graveyardCards []id.ID)
+
 	// SacrificePermanent moves a permanent to its graveyard as a sacrifice and
 	// emits the corresponding sacrifice and zone-change events.
 	SacrificePermanent(p *game.Permanent) bool

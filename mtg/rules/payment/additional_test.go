@@ -364,13 +364,14 @@ func (fakePaymentState) MillCards(game.PlayerID, int)                       {}
 func (fakePaymentState) RemoveCounters(game.PlayerID, *game.Permanent, counter.Kind, int) bool {
 	return false
 }
-func (fakePaymentState) LoseLife(game.PlayerID, int)                           {}
-func (fakePaymentState) SetPlayerEnergyCounters(game.PlayerID, int) bool       { return true }
-func (fakePaymentState) ExileForDelve(game.PlayerID, id.ID) bool               { return false }
-func (fakePaymentState) EmitCardReveal(game.PlayerID, id.ID, id.ID, zone.Type) {}
-func (fakePaymentState) MovePermanentToZone(*game.Permanent, zone.Type) bool   { return true }
-func (fakePaymentState) SacrificePermanent(*game.Permanent) bool               { return true }
-func (fakePaymentState) DiscardAtRandom(game.PlayerID, int) bool               { return false }
+func (fakePaymentState) LoseLife(game.PlayerID, int)                              {}
+func (fakePaymentState) SetPlayerEnergyCounters(game.PlayerID, int) bool          { return true }
+func (fakePaymentState) ExileForDelve(game.PlayerID, id.ID) bool                  { return false }
+func (fakePaymentState) EmitCardReveal(game.PlayerID, id.ID, id.ID, zone.Type)    {}
+func (fakePaymentState) MovePermanentToZone(*game.Permanent, zone.Type) bool      { return true }
+func (fakePaymentState) ExileMaterials(game.PlayerID, []*game.Permanent, []id.ID) {}
+func (fakePaymentState) SacrificePermanent(*game.Permanent) bool                  { return true }
+func (fakePaymentState) DiscardAtRandom(game.PlayerID, int) bool                  { return false }
 func (fakePaymentState) PaySacrificeSubject(*game.Permanent, string) (game.PaidCostSubject, bool) {
 	return game.PaidCostSubject{}, false
 }
