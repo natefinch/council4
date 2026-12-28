@@ -42,6 +42,9 @@ const (
 	// SpellCastPermissionMayhem authorizes only the Mayhem alternative cost
 	// for a card the caster discarded to their graveyard this turn (CR 702.187b).
 	SpellCastPermissionMayhem
+	// SpellCastPermissionRetrace authorizes a graveyard cast by adding a land
+	// discard to its other costs, not by replacing its mana cost (CR 702.81a).
+	SpellCastPermissionRetrace
 )
 
 // SpellRequest bundles all parameters needed to check or pay spell costs.

@@ -219,6 +219,17 @@ func spellCostOptionsForRequest(s State, req SpellRequest) []spellCostOption {
 		return []spellCostOption{option}
 	}
 	options := spellCostOptionsForRequestWithoutModes(s, req)
+	for i := range options {
+		option := &options[i]
+		if option.castPermission == SpellCastPermissionRetrace {
+			// This is an additional cost even when a separate effect replaces
+			// the base mana cost. It never applies to another zone permission.
+			option.additionalCosts = append(slices.Clone(option.additionalCosts), cost.RetraceDiscardCost())
+			if option.index == 0 && !req.Alternative.Exists {
+				option.label = "Retrace"
+			}
+		}
+	}
 	if req.PayFlashSurcharge {
 		if req.Card == nil || req.Card.FlashSurcharge <= 0 || req.FaceDown {
 			return nil
@@ -680,8 +691,9 @@ func escalateModeManaCost(card *game.CardDef, chosenModes []int) cost.Mana {
 	return total
 }
 
-// firstNormalPermission returns the first permission that authorizes paying a
-// spell's ordinary (non-graveyard-alternative) cost.
+// firstNormalPermission returns the first permission that authorizes the
+// spell's ordinary mana cost or an independently available alternative cost.
+// Retrace does not replace that mana cost.
 func firstNormalPermission(permissions []SpellCastPermission) (SpellCastPermission, bool) {
 	for _, permission := range permissions {
 		switch permission {

@@ -72,7 +72,7 @@ func grantedGraveyardCastAlternatives(g *game.Game, playerID game.PlayerID, card
 // Escape uses the computed GraveyardCastCost the compiler lowered from the
 // card's Oracle wording: the card's own mana cost plus the grant's additional
 // costs (Underworld Breach's "exile three other cards from your graveyard").
-// Retrace uses its intrinsic cost defined by the keyword itself (CR 702.83): the
+// Retrace uses its intrinsic cost defined by the keyword itself (CR 702.81a): the
 // card's mana cost plus discarding a land card. Retrace carries no computed cost
 // on the rule effect, so its cost is synthesized here rather than read from the
 // payload, keeping generated card sources for retrace grants byte-identical.
@@ -111,16 +111,10 @@ func grantedGraveyardCastAlternative(def *game.CardDef, effect *game.RuleEffect)
 			return cost.Alternative{}, false
 		}
 		return cost.Alternative{
-			Label:    retraceGrantLabel,
-			ManaCost: opt.Val(slices.Clone(def.ManaCost.Val)),
-			Mechanic: cost.AlternativeMechanicEscape,
-			AdditionalCosts: []cost.Additional{{
-				Kind:          cost.AdditionalDiscard,
-				Amount:        1,
-				MatchCardType: true,
-				CardType:      types.Land,
-				Text:          "Discard a land card",
-			}},
+			Label:           retraceGrantLabel,
+			ManaCost:        opt.Val(slices.Clone(def.ManaCost.Val)),
+			Mechanic:        cost.AlternativeMechanicEscape,
+			AdditionalCosts: []cost.Additional{cost.RetraceDiscardCost()},
 		}, true
 	case game.Sneak:
 		castCost := effect.GraveyardCastCost

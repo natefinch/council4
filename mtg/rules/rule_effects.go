@@ -1769,6 +1769,9 @@ func independentCastPermissions(g *game.Game, playerID game.PlayerID, cardID id.
 	if cardOK && card.Owner == playerID && card.Def.FaceHasAftermath(face) {
 		permissions = append(permissions, payment.SpellCastPermissionAftermath)
 	}
+	if cardOK && card.Owner == playerID && cardFaceOrDefault(card, face).HasKeyword(game.Retrace) {
+		permissions = append(permissions, payment.SpellCastPermissionRetrace)
+	}
 	// A group permission ("You may cast creature spells from your graveyard",
 	// Leonardo, Sewer Samurai) authorizes the cast in whichever cast mode it
 	// matches; spellCastRoutes keeps each cast to the mode's own permissions.
