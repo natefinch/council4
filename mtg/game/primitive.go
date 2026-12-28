@@ -392,10 +392,11 @@ const (
 	PrimitivePrepare
 	PrimitiveGrantFlashbackUntilEndOfTurn
 	PrimitiveSetAllLifeTotals
+	PrimitiveSolveCase
 )
 
 // primitiveKindCount is the number of supported primitive kinds.
-const primitiveKindCount = int(PrimitiveSetAllLifeTotals) + 1
+const primitiveKindCount = int(PrimitiveSolveCase) + 1
 
 // PrimitiveKindCount exposes primitiveKindCount to packages that need fixed-size tables.
 const PrimitiveKindCount = primitiveKindCount

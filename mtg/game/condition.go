@@ -133,7 +133,11 @@ type Condition struct {
 	// SourceSaddled requires the condition source Mount to be saddled
 	// (CR 702.166), as in "if this creature is saddled". Negate models the
 	// "isn't saddled" wording.
-	SourceSaddled        bool
+	SourceSaddled bool
+	// SourceSolved checks the source permanent's solved designation (CR 720.3).
+	// Use true for a Solved ability gate and false alongside the other
+	// intervening conditions of a To Solve trigger. Both require a live source.
+	SourceSolved         opt.V[bool] `json:",omitzero"`
 	SourceTributeNotPaid bool
 	// SourceCameUnderControlSinceLastUpkeep gates the Echo triggered ability
 	// (CR 702.30a) using this object's control history and the triggering
@@ -482,6 +486,7 @@ func (c *Condition) Empty() bool {
 		!c.SourceBestowed &&
 		!c.SourceBlitzed &&
 		!c.SourceSaddled &&
+		!c.SourceSolved.Exists &&
 		!c.SourceTributeNotPaid &&
 		!c.SourceCameUnderControlSinceLastUpkeep &&
 		!c.ControllerHasMaxSpeed &&
