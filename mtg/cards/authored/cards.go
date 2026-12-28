@@ -118,7 +118,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, FearAura, LifelinkAura, VigilanceAura)
 	entries = append(entries, Grounded, SkyTether)
 	entries = append(entries, Undertow, GostaDirk)
-	entries = append(entries, Quagmire)
+	entries = append(entries, Quagmire, UrDrago)
 	entries = append(entries, SeaLegs, ClutchOfUndeath, GiftOfFangs)
 	entries = append(entries, SerrasBoon, PhyrexianBoon)
 	entries = append(entries, EnsoulArtifact, MightstonesAnimation, AerialModification, SiegeModification)
