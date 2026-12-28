@@ -96,6 +96,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 		RuleEffectReduceMaximumHandSize,
 		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
 		RuleEffectGrantSpellAlternativeManaCost,
+		RuleEffectCanBeBlockedAsThoughNoSwampwalk,
 	}
 	for _, kind := range valid {
 		if !kind.Valid() {
@@ -106,7 +107,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 	invalid := []RuleEffectKind{
 		RuleEffectNone,
 		-1,
-		RuleEffectGrantSpellAlternativeManaCost + 1,
+		RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
 		RuleEffectKind(1 << 20),
 	}
 	for _, kind := range invalid {
@@ -125,7 +126,7 @@ func TestValidateApplyRulePlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectGrantSpellAlternativeManaCost + 1,
+		"future":       RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -149,7 +150,7 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectGrantSpellAlternativeManaCost + 1,
+		"future":       RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -168,6 +169,13 @@ func TestValidateCardDefIslandwalkBlockingException(t *testing.T) {
 	effect := RuleEffect{Kind: RuleEffectCanBeBlockedAsThoughNoIslandwalk}
 	if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); len(issues) != 0 {
 		t.Fatalf("islandwalk blocking exception issues = %+v, want none", issues)
+	}
+}
+
+func TestValidateCardDefSwampwalkBlockingException(t *testing.T) {
+	effect := RuleEffect{Kind: RuleEffectCanBeBlockedAsThoughNoSwampwalk}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); len(issues) != 0 {
+		t.Fatalf("swampwalk blocking exception issues = %+v, want none", issues)
 	}
 }
 
