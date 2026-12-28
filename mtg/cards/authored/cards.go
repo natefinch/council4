@@ -55,6 +55,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, DeathDenied, WildestDreams, RatsFeast, ShatteredCrypt, ReturnToTheRanks, ChampionOfStraySouls, DwellOnThePast, MemorySJourney, StreamOfConsciousness)
 	entries = append(entries, KrosanReclamation, AlterReality, SleightOfMind, Glamerdye)
 	entries = append(entries, ScarscaleRitual, LethalSting)
+	entries = append(entries, BogslithersEmbrace, WildUnraveling)
 	entries = append(entries, RenewingTouch, PipersMelody)
 	entries = append(entries, EchoOfEons, Timetwister, GamePlan, TimeReversal)
 	entries = append(entries, BalefulStare, WitheringGaze)
