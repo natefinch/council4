@@ -28,6 +28,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, TemptingLicid, CorruptingLicid, NurturingLicid, EnragingLicid)
 	entries = append(entries, GlidingLicid, DominatingLicid, CalmingLicid, ConvulsingLicid)
 	entries = append(entries, ElvenBow, DraugrsHelm, DwarvenHammer)
+	entries = append(entries, OteclanLandmark, IdolOfTheDeepKing)
 	entries = append(entries, NourishingShoal, SickeningShoal, BlazingShoal)
 	entries = append(entries, SurgingMight, SurgingAether, SurgingSentinels, SurgingFlame, SurgingDementia)
 	entries = append(entries, DictateOfKarametra, ZhurTaaAncient, ManaFlare, HeartbeatOfSpring)
