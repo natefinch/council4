@@ -1,13 +1,10 @@
 package rules
 
 import (
-	"os"
 	"slices"
 	"testing"
 
-	"github.com/natefinch/council4/mtg/cardprogram"
 	"github.com/natefinch/council4/mtg/cards"
-	"github.com/natefinch/council4/mtg/cards/authored"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
@@ -30,26 +27,26 @@ import (
 // Official Wizards Comprehensive Rules, effective 2026-11-06, verified from
 // https://magic.wizards.com/en/rules and
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
-// Read 115.1a, 601.2b/c/f-h, 608.2b, 400.7a, 611.2a/c, 612.1-3, 613.1c/7b,
-// and 702.81a. These require target selection and revalidation, mana plus a
-// land discard for retrace, layer-3 color-word changes (not granted abilities),
-// no-duration persistence, and a text effect on a permanent spell continuing
-// onto the permanent it becomes. The direct intrinsic Retrace cast is currently
-// missing from the Engine's graveyard-cast route; this retained probe is gated
-// from the ordinary suite and fails on demand; blocker #4564. Reproduce with
-// COUNCIL4_RUN_BLOCKED_CARD_PROBES=1.
+// Read 115.1a, 117.1a, 400.7a, 601.2b/c/f-h, 608.2b/n, 611.2a/c,
+// 612.1-3, 613.1c/7b, 701.6a, and 702.81a. Targets are chosen while casting
+// and rechecked on resolution; the instant can be cast with priority, while
+// Retrace adds a land discard to the normal total cost. The text effect applies
+// in layer 3 to color words used as color words (not names or granted abilities),
+// lasts until game end when no duration is stated, and follows a permanent spell
+// onto the permanent it becomes. Retraced Glamerdye returns to its owner's
+// graveyard after resolving or leaving the stack.
 func TestGlamerdyeRetracesAndChangesTargetPermanentText(t *testing.T) {
-	if os.Getenv("COUNCIL4_RUN_BLOCKED_CARD_PROBES") != "1" {
-		t.Skip("intrinsic Retrace route is unsupported; set COUNCIL4_RUN_BLOCKED_CARD_PROBES=1 to reproduce")
-	}
-	def := authored.Glamerdye.New()
-	catalog, err := cardprogram.NewCatalog(authored.Glamerdye.Programs)
+	registry := cards.NewDefaultRegistry()
+	def, err := registry.LookupOracleID("570a5e60-ed0f-4c14-8cc3-af819648030b")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("lookup Glamerdye by Oracle ID: %v", err)
+	}
+	if def.Name != "Glamerdye" {
+		t.Fatalf("Oracle ID resolved to %q", def.Name)
 	}
 
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
-	engine := NewEngineWithPrograms(nil, catalog)
+	engine := NewEngineWithPrograms(nil, registry.Programs())
 	target := addCombatPermanent(g, game.Player2, colorWordProtectionCreature())
 	glamerdyeID := addCardToGraveyard(g, game.Player1, def)
 	landID := addCardToHand(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
