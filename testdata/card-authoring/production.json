@@ -2779,6 +2779,13 @@
    "oracle_ids": [
     "f5aa7385-12ea-4ecb-86eb-e8622ebb6908"
    ]
+  },
+  {
+   "issue": 4564,
+   "reason": "Expected Glamerdye to be cast from the graveyard by paying {1}{U} and discarding a land, then resolve its text change. Actual: the Engine reports castable=false and rejects the cast before payment.",
+   "oracle_ids": [
+    "570a5e60-ed0f-4c14-8cc3-af819648030b"
+   ]
   }
  ]
 }
