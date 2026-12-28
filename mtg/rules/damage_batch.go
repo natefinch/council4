@@ -754,12 +754,32 @@ func (batch *damageBatch) coalesceRedirects() {
 // each input assignment's total damage dealt, including any redirected
 // portions. Independently added damage (e.g. Eye for an Eye) isn't reported.
 func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID, combat bool, log *TurnLog) []damageModificationResult {
-	batch := prepareDamageBatch(g, events, simultaneousID)
+	return prepareDamageBatch(g, events, simultaneousID).resolve(len(events), combat, log)
+}
+
+// damagedCreatureIDs reads the prepared batch after prevention and redirection
+// but before its results can change creature types. It excludes damage added
+// by another effect rather than dealt by an input assignment.
+func (batch *damageBatch) damagedCreatureIDs() []id.ID {
+	var ids []id.ID
+	for _, member := range batch.members {
+		event := member.event
+		if member.origin >= 0 && event.amount > 0 && event.permanent != nil &&
+			!slices.Contains(ids, event.permanent.ObjectID) &&
+			permanentHasType(batch.game, event.permanent, types.Creature) {
+			ids = append(ids, event.permanent.ObjectID)
+		}
+	}
+	return ids
+}
+
+func (batch *damageBatch) resolve(inputs int, combat bool, log *TurnLog) []damageModificationResult {
+	g := batch.game
 	// Report damage by input assignment independently of the occurrences that
 	// will be committed: a single occurrence can contain several assignments.
-	actual := make([]damageModificationResult, len(events))
+	actual := make([]damageModificationResult, inputs)
 	for index, member := range batch.members {
-		if index < len(events) {
+		if index < inputs {
 			actual[index] = damageModificationResult{event: member.event, amount: member.event.amount, redirected: member.redirected}
 		} else if member.origin >= 0 {
 			actual[member.origin].amount += member.event.amount
@@ -767,7 +787,7 @@ func resolveDamageBatch(g *game.Game, events []damageEvent, simultaneousID id.ID
 		}
 	}
 	batch.coalesceRedirects()
-	simultaneousID = batch.simultaneousID
+	simultaneousID := batch.simultaneousID
 	results := make([]preparedDamageResult, len(batch.members))
 	type damageLifeGain struct {
 		cardID     id.ID

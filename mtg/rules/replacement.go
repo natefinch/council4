@@ -2199,6 +2199,9 @@ func replacementEffectMatchesEventWithSource(g *game.Game, replacement *game.Rep
 	if replacement.AffectedObjectID != 0 && replacement.AffectedObjectID != event.PermanentID {
 		return false
 	}
+	if replacement.AffectedObjectIDs != nil && !slices.Contains(replacement.AffectedObjectIDs, event.PermanentID) {
+		return false
+	}
 	if replacement.AffectedCardID != 0 && replacement.AffectedCardID != event.CardID {
 		return false
 	}

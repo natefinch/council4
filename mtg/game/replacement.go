@@ -855,6 +855,11 @@ type ReplacementEffect struct {
 	// other filters alone.
 	AffectedObjectID id.ID
 
+	// AffectedObjectIDs is the fixed set of battlefield object IDs bound to
+	// one resolution-created replacement. Nil means no group restriction.
+	// A card returning to the battlefield has a different object ID (CR 400.7).
+	AffectedObjectIDs []id.ID
+
 	// AffectedObjectMustBeCreature further restricts an AffectedObjectID-bound
 	// zone-change redirect to events whose moving permanent is a creature. It
 	// backs the "a creature dealt damage this way would die this turn, exile it

@@ -797,6 +797,11 @@ func (p Damage) validatePrimitive(targets []TargetSpec, checkTargets bool) error
 	if !p.Recipient.Valid() {
 		return errors.New("damage requires a valid recipient")
 	}
+	if p.ExileDamagedCreaturesThisTurn {
+		if _, ok := p.Recipient.GroupReference(); !ok {
+			return errors.New("exile-damaged-creatures rider requires a permanent group damage recipient")
+		}
+	}
 	if p.Divided && p.EachTarget {
 		return errors.New("damage cannot be both divided and dealt to each target")
 	}
