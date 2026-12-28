@@ -159,7 +159,6 @@ func carrySpellCharacteristicEffects(g *game.Game, spellID, permanentID id.ID) {
 	for i := range g.ContinuousEffects {
 		if effect := &g.ContinuousEffects[i]; isBoundSpellEffect(effect, spellID) {
 			effect.AffectedObjectID = permanentID
-			effect.TextCarriedFromSpell = effect.Layer == game.LayerText
 		}
 	}
 }
