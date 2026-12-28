@@ -117,11 +117,11 @@ type Additional struct {
 	MatchPermanentType bool
 	PermanentType      types.Card
 
-	// PermanentTypeAlt is an optional second permanent type accepted by a
-	// battlefield cost printed as a two-type union, such as "sacrifice an
-	// artifact or creature." It is honored only when MatchPermanentType is
-	// true; an empty value constrains the cost to PermanentType alone.
-	PermanentTypeAlt types.Card
+	// PermanentTypeAlt and PermanentTypeAlt2 are optional second and third
+	// members of the type union, such as "tap an artifact, creature, or land."
+	// Empty alternatives are ignored. Both fields require MatchPermanentType.
+	PermanentTypeAlt  types.Card
+	PermanentTypeAlt2 types.Card `json:",omitempty"`
 
 	// ExcludePermanentType constrains a battlefield cost to permanents that are
 	// not of the named card type, as required by "sacrifice ten nonland

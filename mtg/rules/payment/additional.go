@@ -636,6 +636,9 @@ func SelectionForAdditionalCost(additional cost.Additional) (game.Selection, boo
 		if additional.PermanentTypeAlt != "" {
 			sel.RequiredTypesAny = append(sel.RequiredTypesAny, additional.PermanentTypeAlt)
 		}
+		if additional.PermanentTypeAlt2 != "" {
+			sel.RequiredTypesAny = append(sel.RequiredTypesAny, additional.PermanentTypeAlt2)
+		}
 	}
 	if additional.MatchCardType {
 		sel.RequiredTypes = append(sel.RequiredTypes, additional.CardType)
