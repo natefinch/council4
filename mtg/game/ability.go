@@ -2320,9 +2320,10 @@ type TargetSpec struct {
 
 	// ManaValueEqualsX requires every object chosen for this spec to have mana
 	// value exactly equal to the spell's or ability's chosen X ("target nontoken
-	// artifact you control with mana value X", The Mycosynth Gardens). Like
-	// ManaValueAtMostX the Selection matcher is X-blind, so the equality bound is
-	// enforced against the object's X at announcement and re-checked at
+	// artifact you control with mana value X", The Mycosynth Gardens, or
+	// "target spell with mana value X", Spell Blast). It applies to permanents
+	// and stack spells, using the target spell's own announced X. The bound is
+	// enforced against the source's X at announcement and re-checked at
 	// resolution (CR 608.2b). The default false imposes no bound.
 	ManaValueEqualsX bool
 
