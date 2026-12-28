@@ -57,3 +57,30 @@ func TestValidatePonderPrimitives(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateReorderLibraryTopChooser(t *testing.T) {
+	targets := []TargetSpec{{Allow: TargetAllowPlayer, MinTargets: 1, MaxTargets: 1}}
+	for _, tc := range []struct {
+		name      string
+		chooser   PlayerReference
+		wantError string
+	}{
+		{name: "implicit library player"},
+		{name: "explicit controller", chooser: ControllerReference()},
+		{name: "undeclared chooser target", chooser: TargetPlayerReference(1), wantError: "target index"},
+		{name: "incompatible captured controller", chooser: CapturedTargetControllerReference(0), wantError: "incompatible target kind"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateInstructionSequence([]Instruction{{Primitive: ReorderLibraryTop{
+				Amount: Fixed(3), Player: TargetPlayerReference(0), Chooser: tc.chooser,
+			}}}, targets)
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("validation error = %v, want %q", err, tc.wantError)
+			}
+		})
+	}
+}

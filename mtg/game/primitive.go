@@ -522,11 +522,13 @@ type Draw struct {
 	PublishLinked LinkedKey
 }
 
-// ReorderLibraryTop has a player look at up to Amount cards from the top of
-// their library and put those exact cards back in a chosen top-first order.
+// ReorderLibraryTop privately shows Chooser up to Amount cards from the top of
+// Player's library and puts those exact cards back in the chosen top-first
+// order. If Chooser is unset, Player makes the choice.
 type ReorderLibraryTop struct {
-	Amount Quantity
-	Player PlayerReference
+	Amount  Quantity
+	Player  PlayerReference
+	Chooser PlayerReference
 }
 
 // LookAtLibraryTop privately shows the top card of Player's library to the

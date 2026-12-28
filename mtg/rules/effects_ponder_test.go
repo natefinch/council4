@@ -145,9 +145,12 @@ func TestReorderLibraryTopPreservesChosenExactOrder(t *testing.T) {
 		t.Fatalf("requests = %#v, want one", agent.requests)
 	}
 	request := agent.requests[0]
-	if request.Kind != game.ChoiceOrder || request.Player != game.Player1 ||
+	if request.Kind != game.ChoiceOrder || request.Player != game.Player1 || !request.Private ||
 		request.MinChoices != 3 || request.MaxChoices != 3 {
-		t.Fatalf("request = %#v, want controller ordering three cards", request)
+		t.Fatalf("request = %#v, want controller privately ordering three cards", request)
+	}
+	if len(log.Choices) != 0 {
+		t.Fatal("self-library order appeared in the public choice log")
 	}
 }
 
