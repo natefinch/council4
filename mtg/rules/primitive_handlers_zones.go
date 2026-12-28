@@ -80,30 +80,27 @@ func handleReorderLibraryTop(r *effectResolver, prim game.ReorderLibraryTop) eff
 	if !ok {
 		return res
 	}
+	chooser := playerID
+	if prim.Chooser.Kind() != game.PlayerReferenceNone {
+		chooser, ok = r.resolvePlayer(prim.Chooser)
+		if !ok {
+			return res
+		}
+	}
 	cards := peekLibrary(player, r.quantity(prim.Amount))
 	res.amount = len(cards)
 	if len(cards) == 0 {
 		return res
 	}
-	options := make([]game.ChoiceOption, len(cards))
-	defaultOrder := make([]int, len(cards))
-	for i, cardID := range cards {
-		options[i] = game.ChoiceOption{
-			Index: i,
-			Label: cardChoiceLabel(r.game, cardID),
-			Card:  cardChoiceInfo(r.game, cardID),
-		}
-		defaultOrder[i] = i
+	request := orderChoiceRequest(chooser, "Put the looked-at cards back in order, top card first", libraryCardChoiceOptions(r.game, cards))
+	request.Private = true
+	request.DefaultSelection = make([]int, len(cards))
+	for i := range cards {
+		request.DefaultSelection[i] = i
 	}
-	selected := r.engine.chooseChoice(r.game, r.agents, game.ChoiceRequest{
-		Kind:             game.ChoiceOrder,
-		Player:           playerID,
-		Prompt:           "Put the looked-at cards back in order, top card first",
-		Options:          options,
-		MinChoices:       len(cards),
-		MaxChoices:       len(cards),
-		DefaultSelection: defaultOrder,
-	}, r.log)
+	// Even redacted option indices would disclose the permutation of any
+	// previously known positions. Keep the answer only in the chooser's replay.
+	selected := r.engine.chooseUnloggedChoice(r.game, r.agents, request, r.log)
 	ordered := make([]id.ID, len(selected))
 	for i, index := range selected {
 		ordered[i] = cards[index]

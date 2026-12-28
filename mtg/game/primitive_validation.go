@@ -304,7 +304,10 @@ func (p Draw) validateCapturedTargetControllerReferences(targets []TargetSpec, c
 }
 
 func (p ReorderLibraryTop) validateCapturedTargetControllerReferences(targets []TargetSpec, checkTargets bool) error {
-	return validateCapturedTargetControllerPlayerAndQuantity(p.Player, p.Amount, targets, checkTargets)
+	if err := validateCapturedTargetControllerReferenceList(targets, checkTargets, p.Player, p.Chooser); err != nil {
+		return err
+	}
+	return validateCapturedTargetControllerQuantity(p.Amount, targets, checkTargets)
 }
 
 func (p LookAtLibraryTop) validateCapturedTargetControllerReferences(targets []TargetSpec, checkTargets bool) error {
@@ -917,7 +920,13 @@ func (p ReorderLibraryTop) validatePrimitive(targets []TargetSpec, checkTargets 
 	if !p.Amount.IsDynamic() && p.Amount.Value() < 1 {
 		return errors.New("ReorderLibraryTop requires a positive number of cards")
 	}
-	return validatePlayerReference(p.Player, targets, checkTargets)
+	if err := validatePlayerReference(p.Player, targets, checkTargets); err != nil {
+		return err
+	}
+	if p.Chooser.Kind() != PlayerReferenceNone {
+		return validatePlayerReference(p.Chooser, targets, checkTargets)
+	}
+	return nil
 }
 
 func (p LookAtLibraryTop) validatePrimitive(targets []TargetSpec, checkTargets bool) error {
