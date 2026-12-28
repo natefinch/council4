@@ -49,9 +49,13 @@ AdditionalCosts: []cost.Additional{
 }
 ```
 
-A battlefield cost printed as a two-type union ("sacrifice an artifact or
-creature") sets `MatchPermanentType` with `PermanentType` and the optional
-`PermanentTypeAlt`; the cost is payable by any permanent of either type.
+A battlefield cost can use a union of up to three card types. For a cost
+that taps artifacts, creatures, and/or lands, set `Kind` to
+`AdditionalTapPermanents`, `MatchPermanentType` to true, and `PermanentType`,
+`PermanentTypeAlt`, and `PermanentTypeAlt2` to `types.Artifact`, `types.Creature`,
+and `types.Land`, respectively. Each selected permanent need match only one
+listed type, and a permanent of multiple listed types still counts once.
+Leave unused alternatives empty.
 
 For the common case where tapping the source is the only additional cost, use
 the predeclared slice directly:
