@@ -30,6 +30,7 @@ func TestScorableEffectClassifiesValueDominantPrimitives(t *testing.T) {
 		{"gain life", game.GainLife{Amount: game.Fixed(4), Player: you}, EffectAtom{Kind: EffectLifeGained, Amount: 4, Affected: AffectedYou}},
 		{"lose life", game.LoseLife{Amount: game.Fixed(1), Player: you}, EffectAtom{Kind: EffectLifeLost, Amount: 1, Affected: AffectedYou}},
 		{"set all life totals", game.SetAllLifeTotals{Total: game.LifeExtremumAmount(game.PlayerMaximum)}, EffectAtom{Kind: EffectUnknown, IsDynamic: true}},
+		{"solve case", game.SolveCase{}, EffectAtom{Kind: EffectUnknown, IsDynamic: true}},
 		{"damage", game.Damage{Amount: game.Fixed(3)}, EffectAtom{Kind: EffectDamageDealt, Amount: 3, Affected: AffectedTarget}},
 		{"destroy", game.Destroy{}, EffectAtom{Kind: EffectPermanentRemoved, Affected: AffectedTarget}},
 		{"exile", game.MovePermanent{Destination: zone.Exile}, EffectAtom{Kind: EffectPermanentRemoved, Affected: AffectedTarget}},
