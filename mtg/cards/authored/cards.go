@@ -294,6 +294,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, BrokenFall, MoltingSkin)
 	entries = append(entries, GoblinWarCry, EunuchsIntrigues)
 	entries = append(entries, ReturnFromExtinction)
+	entries = append(entries, RaiseTheDraugr, Unbury)
 	entries = append(entries, RakishRevelers)
 	entries = append(entries, MaskedBandits, ShatteredSeraph)
 	entries = append(entries, AngerOfTheGods, YamabushisStorm, CrushTheWeak)
