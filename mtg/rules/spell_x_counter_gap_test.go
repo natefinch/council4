@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/color"
@@ -35,12 +36,11 @@ import (
 // https://magic.wizards.com/en/rules links
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
 // Sections 107.3a and 202.3e require each spell's announced X to be used for
-// its stack mana value; 115.1a and 601.2b/c and 601.2f-i require Spell Blast to
-// announce its X, choose a legal spell target, pay its total cost, then become
-// cast; 608.2b rechecks that target on resolution and 701.6a removes the
-// countered spell from the stack into its owner's graveyard. Those rules
-// require Spell Blast X=5 to be able to target a spell costing {X}{R}{R} cast
-// with X=3, then counter it.
+// its stack mana value; 601.2b/c and 601.2f-i require Spell Blast to announce
+// its X, choose a legal spell target, pay its total cost, then become cast;
+// 608.2b rechecks that target on resolution and 701.6a removes the countered
+// spell from the stack into its owner's graveyard. Those rules require Spell
+// Blast X=5 to target a spell costing {X}{R}{R} cast with X=3, then counter it.
 //
 // Source review: pinned Oracle corpus SHA-256
 // 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4;
@@ -59,7 +59,7 @@ import (
 // 702.27a, choose the spell whose stack mana value is 5, counter it under
 // 701.6a, and return Spell Burst to its owner's hand as it resolves if buyback
 // was paid. These are per-card sources and expected outcomes for the two
-// blocked runtime probes below.
+// registered-card scenarios below, using each exact default-registry entry.
 
 func spellXCounterGapCard(name string, withBuyback bool) *game.CardDef {
 	counterText := "Counter target spell with mana value X."
@@ -100,8 +100,15 @@ func spellXCounterGapCard(name string, withBuyback bool) *game.CardDef {
 	}
 }
 
-func spellXCounterGapScenario(t *testing.T, name string, withBuyback bool) {
+func spellXCounterCardScenario(t *testing.T, oracleID, name string, withBuyback bool) {
 	t.Helper()
+	def, err := cards.NewDefaultRegistry().LookupOracleID(oracleID)
+	if err != nil {
+		t.Fatalf("exact %s registry lookup failed: %v", name, err)
+	}
+	if def.Name != name {
+		t.Fatalf("exact Oracle ID lookup returned %q, want %q", def.Name, name)
+	}
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 	targetDef := &game.CardDef{CardFace: game.CardFace{
@@ -133,7 +140,7 @@ func spellXCounterGapScenario(t *testing.T, name string, withBuyback bool) {
 	}
 
 	setMainPhasePriority(g, game.Player1)
-	counterCard := addCardToHand(g, game.Player1, spellXCounterGapCard(name, withBuyback))
+	counterCard := addCardToHand(g, game.Player1, def)
 	announcedX := 5
 	genericPayment := announcedX
 	if withBuyback {
@@ -180,11 +187,11 @@ func spellXCounterGapScenario(t *testing.T, name string, withBuyback bool) {
 }
 
 func TestSpellBlastXMatchesTargetSpellManaValue(t *testing.T) {
-	spellXCounterGapScenario(t, "Spell Blast", false)
+	spellXCounterCardScenario(t, "04477339-7ed5-4770-9e5c-6e481ffcc858", "Spell Blast", false)
 }
 
 func TestSpellBurstXMatchesTargetSpellManaValue(t *testing.T) {
-	spellXCounterGapScenario(t, "Spell Burst", true)
+	spellXCounterCardScenario(t, "141d9b88-5326-4e3d-8f16-5293246fab88", "Spell Burst", true)
 }
 
 func TestStackSpellManaValueXAnnouncementAndRecheck(t *testing.T) {
