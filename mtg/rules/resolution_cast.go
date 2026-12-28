@@ -260,6 +260,13 @@ func resolutionSpellXValues(g *game.Game, request payment.SpellRequest, cast act
 			add(pt.power, pt.powerOK)
 		}
 	}
+	if slices.ContainsFunc(specs, func(spec game.TargetSpec) bool {
+		return spec.ManaValueEqualsX && targetSpecAllowsStackObjects(&spec)
+	}) {
+		for _, object := range g.Stack.Objects() {
+			add(stackObjectManaValue(g, object))
+		}
+	}
 	slices.Sort(values)
 	return values
 }

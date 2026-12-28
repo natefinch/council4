@@ -265,8 +265,8 @@ func targetSatisfiesXBounds(g *game.Game, spec *game.TargetSpec, target game.Tar
 }
 
 // targetManaValueAtMost reports whether a permanent target's mana value is at
-// most bound. Only permanent targets carry a mana value, so any other target
-// kind, or a permanent whose card definition is unavailable, fails closed: a
+// most bound. Other target kinds, or a permanent whose card definition is
+// unavailable, fail closed: a
 // ManaValueAtMostX bound never silently admits an object it cannot measure. It
 // reads mana value the same way the Selection matcher does, so the X-derived
 // bound and a fixed Selection.ManaValue bound treat
@@ -286,24 +286,28 @@ func targetManaValueAtMost(g *game.Game, target game.Target, bound int) bool {
 	return manaValue <= bound
 }
 
-// targetManaValueEquals reports whether a permanent target's mana value is
-// exactly bound. It mirrors targetManaValueAtMost for the exactly-X bound
-// (ManaValueEqualsX): only permanent targets carry a mana value, so any other
-// target kind, or a permanent whose mana value cannot be measured, fails closed
-// so the bound never silently admits an object it cannot measure.
+// targetManaValueEquals compares a permanent's effective mana value or a stack
+// spell's mana value (including its own announced X) to the source's X. Other
+// targets, including stack abilities, and unmeasurable objects fail closed.
 func targetManaValueEquals(g *game.Game, target game.Target, bound int) bool {
-	if target.Kind != game.TargetPermanent {
+	switch target.Kind {
+	case game.TargetPermanent:
+		permanent, ok := permanentByObjectID(g, target.PermanentID)
+		if !ok {
+			return false
+		}
+		manaValue, ok := effectivePermanentManaValue(g, permanent)
+		return ok && manaValue == bound
+	case game.TargetStackObject:
+		obj, ok := stackObjectByID(g, target.StackObjectID)
+		if !ok {
+			return false
+		}
+		manaValue, ok := stackObjectManaValue(g, obj)
+		return ok && manaValue == bound
+	default:
 		return false
 	}
-	permanent, ok := permanentByObjectID(g, target.PermanentID)
-	if !ok {
-		return false
-	}
-	manaValue, ok := effectivePermanentManaValue(g, permanent)
-	if !ok {
-		return false
-	}
-	return manaValue == bound
 }
 
 func bodyTargetCounts(g *game.Game, controller game.PlayerID, source *game.CardDef, sourceObjectID id.ID, body game.Ability, targets []game.Target) ([]int, bool) {
