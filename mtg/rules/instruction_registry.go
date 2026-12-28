@@ -95,6 +95,7 @@ func newPrimitiveRegistry() *primitiveRegistry {
 	registerPrimitiveHandler(reg, handleAdapt)
 	registerPrimitiveHandler(reg, handleConnive)
 	registerPrimitiveHandler(reg, handleBecomeSaddled)
+	registerPrimitiveHandler(reg, handleSolveCase)
 	registerPrimitiveHandler(reg, handleDiscoverCards)
 	registerPrimitiveHandler(reg, handlePay)
 	registerPrimitiveHandler(reg, handlePayRepeatedly)

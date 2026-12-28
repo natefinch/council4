@@ -152,7 +152,10 @@ import (
 //
 // SetAllLifeTotals is dynamic EffectUnknown: a total is not a life-change
 // amount, and each player's delta depends on their current life.
-const knownPrimitiveCount = 152
+//
+// SolveCase uses the default dynamic EffectUnknown: it enables the Case's
+// Solved ability, but the payoff depends on that ability and when it is used.
+const knownPrimitiveCount = 153
 
 // TestPrimitiveCountIsReconciled keeps a newly added resolution primitive from
 // silently falling through the translator: adding one trips this guard so its

@@ -1242,6 +1242,17 @@ func handleBecomeSaddled(r *effectResolver, prim game.BecomeSaddled) effectResol
 	return res
 }
 
+func handleSolveCase(r *effectResolver, _ game.SolveCase) effectResolved {
+	permanent, ok := sourcePermanent(r.game, r.obj)
+	if !ok || permanent.Solved {
+		return effectResolved{accepted: true}
+	}
+	// A source that changed characteristics is still the same permanent.
+	// A source that left and returned cannot be found by the trigger's ObjectID.
+	permanent.Solved = true
+	return effectResolved{accepted: true, succeeded: true}
+}
+
 func handlePay(r *effectResolver, prim game.Pay) effectResolved {
 	payment := prim.Payment
 	if payment.Prompt == "" {

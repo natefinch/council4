@@ -334,6 +334,9 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 	if cond.SourceSaddled {
 		matches = matches && ctx.source != nil && ctx.source.Saddled
 	}
+	if cond.SourceSolved.Exists {
+		matches = matches && activeBattlefieldPermanent(ctx.source) && ctx.source.Solved == cond.SourceSolved.Val
+	}
 	if cond.SourceBestowed {
 		matches = matches && ctx.source != nil && ctx.source.Bestowed
 	}

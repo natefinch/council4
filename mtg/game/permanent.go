@@ -196,6 +196,10 @@ type Permanent struct {
 	// A renowned permanent's Renown trigger no longer adds counters.
 	Renowned bool
 
+	// Solved is the Case designation (CR 720.3b). It belongs to this
+	// battlefield object, not its card, counters, or copiable values.
+	Solved bool `json:",omitempty"`
+
 	// Saddled records whether this Mount has been saddled this turn (CR 702.166).
 	// It is set by the BecomeSaddled keyword action and cleared during cleanup.
 	Saddled bool
