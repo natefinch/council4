@@ -457,6 +457,18 @@ func SneakAlternative(manaCost Mana) Alternative {
 	}
 }
 
+// RetraceDiscardCost is the additional cost of using Retrace's graveyard cast
+// permission (CR 702.81a).
+func RetraceDiscardCost() Additional {
+	return Additional{
+		Kind:          AdditionalDiscard,
+		Amount:        1,
+		MatchCardType: true,
+		CardType:      types.Land,
+		Text:          "Discard a land card",
+	}
+}
+
 // AlternativeCondition identifies a condition that must be true to select an
 // alternative cost.
 type AlternativeCondition uint8

@@ -1202,9 +1202,8 @@ func foretellAlternativeCost(card *game.CardDef) cost.Alternative {
 // whichever cost the spell cast through the route pays. A graveyard route
 // separates the rule-effect permission from the card's own graveyard cast
 // permissions: ruleEffectOnly offers only the casts its rule-effect permission
-// authorizes, and graveyardKeywordsOnly only the card's flashback, escape and
-// aftermath casts, so a spell cast by flashback never takes a rider route's
-// counters.
+// authorizes, and graveyardKeywordsOnly only casts authorized by a graveyard
+// keyword, so a spell cast by flashback never takes a rider route's counters.
 type castRoute struct {
 	free                  bool
 	foretell              bool
@@ -1246,7 +1245,8 @@ func (route castRoute) castPermissionEntryCounters(castPermission payment.SpellC
 func isGraveyardKeywordPermission(permission payment.SpellCastPermission) bool {
 	switch permission {
 	case payment.SpellCastPermissionFlashback, payment.SpellCastPermissionEscape, payment.SpellCastPermissionAftermath,
-		payment.SpellCastPermissionSneak, payment.SpellCastPermissionHarmonize, payment.SpellCastPermissionMayhem:
+		payment.SpellCastPermissionSneak, payment.SpellCastPermissionHarmonize, payment.SpellCastPermissionMayhem,
+		payment.SpellCastPermissionRetrace:
 		return true
 	default:
 		return false
@@ -1647,7 +1647,7 @@ func buildSpellCastRoutes(g *game.Game, playerID game.PlayerID, cardID id.ID, so
 // cast the face of cardID from a graveyard in mode. A cast authorized only by
 // its own keywords has a single route. When permissions need to be separated
 // (e.g. a free cast, an entry-counter rider, or a rule-effect cast competing
-// with Harmonize or Mayhem), each rule-effect permission is its own route (CR 118.14,
+// with Retrace, Harmonize or Mayhem), each rule-effect permission is its own route (CR 118.14,
 // 601.2b) and the card's graveyard keywords share a separate route.
 func graveyardPermissionCastRoutes(g *game.Game, playerID game.PlayerID, cardID id.ID, face game.FaceIndex, mode castCostMode) []castRoute {
 	routes, excluded := castFromZonePermissionRoutes(g, playerID, cardID, zone.Graveyard, face, mode.bestowed, !mode.otherAlternative())
@@ -1662,10 +1662,12 @@ func graveyardPermissionCastRoutes(g *game.Game, playerID game.PlayerID, cardID 
 		}
 		return nil
 	}
-	// Harmonize and Mayhem get their own route even if a competing
-	// rule-effect permission has no entry rider (e.g. a free cast).
+	// These keywords get their own route even when a competing rule-effect
+	// permission has no rider. In particular, a land discard only belongs to
+	// the Retrace route, not to an independent permission.
 	separateKeywordRoute := slices.Contains(permissions, payment.SpellCastPermissionHarmonize) ||
-		slices.Contains(permissions, payment.SpellCastPermissionMayhem)
+		slices.Contains(permissions, payment.SpellCastPermissionMayhem) ||
+		slices.Contains(permissions, payment.SpellCastPermissionRetrace)
 	if !(separateKeywordRoute && len(routes) != 0) && !slices.ContainsFunc(routes, func(route castRoute) bool {
 		return route.free || len(route.permission.CastEntryCounters) > 0 || route.permission.Kind == game.RuleEffectCastSpellsFromZone
 	}) {

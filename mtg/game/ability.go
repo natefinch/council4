@@ -538,7 +538,7 @@ var (
 	// RetraceStaticBody is the reusable StaticAbilityBody for retrace (CR
 	// 702.81): "You may cast this card from your graveyard by discarding a land
 	// card in addition to paying its other costs." The runtime reads the retrace
-	// keyword on a card in its owner's graveyard to offer the alternative cast;
+	// keyword on a card in its owner's graveyard to offer that cast;
 	// the keyword itself carries no continuous effect.
 	RetraceStaticBody = simpleKeywordStaticBody("Retrace", Retrace)
 
