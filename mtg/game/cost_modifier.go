@@ -826,6 +826,10 @@ const (
 	// the mana cost of a spell they cast (CR 118.9). It grants neither timing
 	// nor permission to cast from another zone.
 	RuleEffectGrantSpellAlternativeManaCost
+	// RuleEffectCanBeBlockedAsThoughNoSwampwalk ignores only swampwalk when
+	// checking whether affected creatures can be blocked (Quagmire). It does
+	// not remove the ability or change any other blocking restriction.
+	RuleEffectCanBeBlockedAsThoughNoSwampwalk
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -913,7 +917,8 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectSetMaximumHandSize,
 		RuleEffectReduceMaximumHandSize,
 		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
-		RuleEffectGrantSpellAlternativeManaCost:
+		RuleEffectGrantSpellAlternativeManaCost,
+		RuleEffectCanBeBlockedAsThoughNoSwampwalk:
 		return true
 	default:
 		return false
