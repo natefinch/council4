@@ -12,6 +12,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ManipulateFate, Foresight)
 	entries = append(entries, DeepcavernImp, RakdosHeadliner)
 	entries = append(entries, LagonnaBandTrailblazer, FabledHero)
+	entries = append(entries, GuardianOfTheGreatDoor, WarlordSElite)
 	entries = append(entries, Firestorm)
 	entries = append(entries, Restrain, Warning)
 	entries = append(entries, DefendTheHearth, CommencementOfFestivities)
