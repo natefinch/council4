@@ -53,7 +53,7 @@ func verifiedEntries() []cardset.Entry {
 	entries = append(entries, ThunderherdMigration, SpringMind, RoadRuin)
 	entries = append(entries, StartFinish)
 	entries = append(entries, DeathDenied, WildestDreams, RatsFeast, ShatteredCrypt, ReturnToTheRanks, ChampionOfStraySouls, DwellOnThePast, MemorySJourney, StreamOfConsciousness)
-	entries = append(entries, KrosanReclamation)
+	entries = append(entries, KrosanReclamation, AlterReality)
 	entries = append(entries, ScarscaleRitual)
 	entries = append(entries, RenewingTouch, PipersMelody)
 	entries = append(entries, EchoOfEons, Timetwister, GamePlan, TimeReversal)
