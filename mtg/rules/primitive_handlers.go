@@ -2193,13 +2193,17 @@ func handleCreateReflexiveTrigger(r *effectResolver, prim game.CreateReflexiveTr
 	return effectResolved{accepted: true, succeeded: queueReflexiveTrigger(r.game, r.obj, &prim.Trigger, xValue)}
 }
 
-func handleCreateReplacement(r *effectResolver, prim game.CreateReplacement) effectResolved {
-	replacement := *prim.Replacement
+func (r *effectResolver) resolutionReplacement(replacement game.ReplacementEffect) game.ReplacementEffect {
 	replacement.ID = r.game.IDGen.Next()
 	replacement.Controller = r.obj.Controller
 	replacement.SourceCardID, replacement.SourceObjectID = damageSourceIDs(r.game, r.obj)
 	replacement.CreatedTurn = r.game.Turn.TurnNumber
 	replacement.CreatedByResolution = true
+	return replacement
+}
+
+func handleCreateReplacement(r *effectResolver, prim game.CreateReplacement) effectResolved {
+	replacement := r.resolutionReplacement(*prim.Replacement)
 	if prim.Duration != game.DurationPermanent {
 		replacement.Duration = prim.Duration
 	}

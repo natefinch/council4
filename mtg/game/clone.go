@@ -456,6 +456,7 @@ func cloneReplacementDecision(d ReplacementDecision) ReplacementDecision {
 }
 
 func fixupReplacementEffect(e *ReplacementEffect) {
+	e.AffectedObjectIDs = cloneSlice(e.AffectedObjectIDs)
 	e.DamageSourceColors = cloneSlice(e.DamageSourceColors)
 	e.EntersWithCounters = cloneSlice(e.EntersWithCounters)
 	e.EntersBecomesAddTypes = cloneSlice(e.EntersBecomesAddTypes)

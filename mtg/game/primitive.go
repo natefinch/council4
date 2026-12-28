@@ -476,6 +476,12 @@ type Damage struct {
 	// to a player is prevented and redirected normally, and damage redirected
 	// from a player to a creature is locked there.
 	CreatureDamageCantBePreventedOrRedirected bool
+
+	// ExileDamagedCreaturesThisTurn replaces battlefield-to-graveyard moves
+	// this turn for the creatures actually dealt damage by this instruction.
+	// It is valid with a GroupDamageRecipient only. Membership is fixed after
+	// damage redirection and prevention, before checking state-based actions.
+	ExileDamagedCreaturesThisTurn bool
 }
 
 // GroupSourceDamage has each permanent in a battlefield group deal an amount of

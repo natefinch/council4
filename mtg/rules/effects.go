@@ -883,8 +883,10 @@ type effectDamageAssignment struct {
 // committed together before any of them is published. It reports the damage
 // dealt for each assignment and marks deathtouch on each permanent dealt
 // damage. Assignments to a permanent that has left the battlefield or a player
-// who has left the game are dealt nothing.
-func (s effectDamageSource) dealSimultaneously(g *game.Game, assignments []effectDamageAssignment) []int {
+// who has left the game are dealt nothing. When captureCreatures is set it
+// also returns the exact creatures actually dealt that damage, before the
+// damage results change their types.
+func (s effectDamageSource) dealSimultaneously(g *game.Game, assignments []effectDamageAssignment, captureCreatures bool) ([]int, []id.ID) {
 	dealt := make([]int, len(assignments))
 	events := make([]damageEvent, 0, len(assignments))
 	indexes := make([]int, 0, len(assignments))
@@ -917,16 +919,21 @@ func (s effectDamageSource) dealSimultaneously(g *game.Game, assignments []effec
 		indexes = append(indexes, index)
 	}
 	if len(events) == 0 {
-		return dealt
+		return dealt, nil
 	}
 	var simultaneousID id.ID
 	if len(events) > 1 {
 		simultaneousID = g.IDGen.Next()
 	}
-	for position, result := range resolveDamageBatch(g, events, simultaneousID, false, nil) {
+	batch := prepareDamageBatch(g, events, simultaneousID)
+	var creatures []id.ID
+	if captureCreatures {
+		creatures = batch.damagedCreatureIDs()
+	}
+	for position, result := range batch.resolve(len(events), false, nil) {
 		dealt[indexes[position]] = result.amount
 	}
-	return dealt
+	return dealt, creatures
 }
 
 // registerPermanentReplacementEffects registers the replacement abilities a

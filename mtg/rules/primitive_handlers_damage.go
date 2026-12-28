@@ -5,6 +5,7 @@ import (
 
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/types"
+	"github.com/natefinch/council4/mtg/game/zone"
 )
 
 func (r *effectResolver) damageSource(source game.ObjectReference) (effectDamageSource, bool) {
@@ -100,12 +101,12 @@ func handleDamage(r *effectResolver, prim game.Damage) effectResolved {
 		return r.damageReferencedPermanent(res, source, prim.ResultAmountKind, object)
 	}
 	if group, ok := prim.Recipient.GroupReference(); ok {
-		total := r.damageEach(source, r.groupPermanentsWithSource(group, source.permanent), nil, res.amount)
+		total := r.damageEach(source, r.groupPermanentsWithSource(group, source.permanent), nil, res.amount, prim.ExileDamagedCreaturesThisTurn)
 		res.succeeded = total > 0
 		return res
 	}
 	if group, ok := prim.Recipient.PlayerGroupReference(); ok {
-		total := r.damageEach(source, nil, r.playerGroupMembers(group), res.amount)
+		total := r.damageEach(source, nil, r.playerGroupMembers(group), res.amount, false)
 		res.succeeded = total > 0
 		// Publish the total damage dealt across the whole group so a follow-on
 		// "...equal to the damage dealt this way." life gain (Creeping
@@ -114,7 +115,7 @@ func handleDamage(r *effectResolver, prim game.Damage) effectResolved {
 		return res
 	}
 	if permanents, players, ok := prim.Recipient.PermanentsAndPlayers(); ok {
-		total := r.damageEach(source, r.groupPermanentsWithSource(permanents, source.permanent), r.playerGroupMembers(players), res.amount)
+		total := r.damageEach(source, r.groupPermanentsWithSource(permanents, source.permanent), r.playerGroupMembers(players), res.amount, false)
 		res.succeeded = total > 0
 		res.amount = total
 	}
@@ -124,7 +125,7 @@ func handleDamage(r *effectResolver, prim game.Damage) effectResolved {
 // damageEach deals amount to each of permanents and players as one
 // simultaneous damage event and reports the total damage dealt, from which the
 // source's lifelink gains life once.
-func (r *effectResolver) damageEach(source effectDamageSource, permanents []*game.Permanent, players []game.PlayerID, amount int) int {
+func (r *effectResolver) damageEach(source effectDamageSource, permanents []*game.Permanent, players []game.PlayerID, amount int, exileDamagedCreatures bool) int {
 	assignments := make([]effectDamageAssignment, 0, len(permanents)+len(players))
 	for _, permanent := range permanents {
 		assignments = append(assignments, effectDamageAssignment{permanent: permanent, amount: amount})
@@ -132,8 +133,18 @@ func (r *effectResolver) damageEach(source effectDamageSource, permanents []*gam
 	for _, player := range players {
 		assignments = append(assignments, effectDamageAssignment{player: player, amount: amount})
 	}
+	damage, creatures := source.dealSimultaneously(r.game, assignments, exileDamagedCreatures)
+	if len(creatures) != 0 {
+		replacement := r.resolutionReplacement(game.ReplacementEffect{
+			Description: "Exile creatures dealt damage this way if they would die this turn",
+			MatchEvent:  game.EventZoneChanged, MatchFromZone: true, FromZone: zone.Battlefield,
+			MatchToZone: true, ToZone: zone.Graveyard, ReplaceToZone: zone.Exile,
+			Duration: game.DurationThisTurn, AffectedObjectIDs: creatures,
+		})
+		r.game.ReplacementEffects = append(r.game.ReplacementEffects, replacement)
+	}
 	total := 0
-	for _, dealt := range source.dealSimultaneously(r.game, assignments) {
+	for _, dealt := range damage {
 		total += dealt
 	}
 	return total
@@ -224,7 +235,8 @@ func (r *effectResolver) damageChosenTargets(source effectDamageSource, targets 
 			assignments = append(assignments, effectDamageAssignment{player: entry.target.PlayerID, amount: amount})
 		}
 	}
-	return slices.ContainsFunc(source.dealSimultaneously(r.game, assignments), func(dealt int) bool { return dealt > 0 })
+	dealt, _ := source.dealSimultaneously(r.game, assignments, false)
+	return slices.ContainsFunc(dealt, func(amount int) bool { return amount > 0 })
 }
 
 // dividedTargets returns every target chosen for the spec at specIndex, using
@@ -393,7 +405,7 @@ func (r *effectResolver) damagePermanentRedirectingExcess(res effectResolved, so
 	if playerID, playerOK := r.resolvePlayer(excessPlayer); playerOK && excessAmount > 0 {
 		assignments = append(assignments, effectDamageAssignment{player: playerID, amount: excessAmount})
 	}
-	dealt := source.dealSimultaneously(r.game, assignments)
+	dealt, _ := source.dealSimultaneously(r.game, assignments, false)
 	dealtToPermanent, dealtToPlayer := dealt[0], 0
 	if len(dealt) > 1 {
 		dealtToPlayer = dealt[1]
