@@ -3199,6 +3199,14 @@ func (p KeepPermanents) validatePrimitive(targets []TargetSpec, checkTargets boo
 	if err := firstProblem(p.AffectedSelection.Validate()); err != nil {
 		return err
 	}
+	if p.MaxTotalPower.Exists {
+		if p.MaxTotalPower.Val < 0 {
+			return errors.New("KeepPermanents MaxTotalPower must be nonnegative")
+		}
+		if p.UpTo || p.Keep.IsDynamic() || p.Keep.Value() != 0 {
+			return errors.New("KeepPermanents MaxTotalPower cannot be combined with Keep or UpTo")
+		}
+	}
 	if err := validateQuantity(p.Keep, targets, checkTargets); err != nil {
 		return err
 	}

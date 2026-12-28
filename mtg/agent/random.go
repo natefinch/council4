@@ -156,7 +156,22 @@ func (a RandomAgent) randomSelection(request game.ChoiceRequest) []int {
 	a.rng.Shuffle(len(indices), func(i, j int) {
 		indices[i], indices[j] = indices[j], indices[i]
 	})
-	return indices[:count]
+	selected := indices[:count]
+	if request.MaxTotalPower.Exists {
+		total := 0
+		for _, index := range selected {
+			for _, option := range request.Options {
+				if option.Index == index && option.Power.Exists {
+					total += option.Power.Val
+					break
+				}
+			}
+		}
+		if total > request.MaxTotalPower.Val {
+			return append([]int(nil), request.DefaultSelection...)
+		}
+	}
+	return selected
 }
 
 func optionIndices(request game.ChoiceRequest) []int {

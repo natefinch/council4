@@ -246,6 +246,9 @@ func choiceSelectionValid(request game.ChoiceRequest, selected []int) bool {
 	if request.MaxTotalManaValue.Exists && !choiceTotalManaValueValid(request, selected) {
 		return false
 	}
+	if request.MaxTotalPower.Exists && !choiceTotalPowerValid(request, selected) {
+		return false
+	}
 	switch request.Kind {
 	case game.ChoiceNumber:
 		if !request.NumberRange.Exists || len(request.Options) != 0 ||
@@ -347,6 +350,18 @@ func choiceTotalManaValueValid(request game.ChoiceRequest, selected []int) bool 
 		}
 	}
 	return total <= request.MaxTotalManaValue.Val
+}
+
+func choiceTotalPowerValid(request game.ChoiceRequest, selected []int) bool {
+	total := 0
+	for _, index := range selected {
+		option, ok := choiceOption(request, index)
+		if !ok || !option.Power.Exists {
+			return false
+		}
+		total += option.Power.Val
+	}
+	return total <= request.MaxTotalPower.Val
 }
 
 func choiceOption(request game.ChoiceRequest, index int) (game.ChoiceOption, bool) {
