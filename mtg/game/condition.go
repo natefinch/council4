@@ -116,6 +116,8 @@ type Condition struct {
 	// permanent to be blocking or blocked by a creature with either subtype.
 	SourceAttachedCombatCounterpartSubtypes [2]types.Sub
 	SourceNotMonstrous                      bool
+	// SourceIsUntapped requires a source permanent that is currently untapped.
+	SourceIsUntapped bool `json:",omitempty"`
 	// SourceNotPrepared checks that the source permanent lacks the prepared
 	// designation (CR 723.3a), using last-known information on resolution.
 	SourceNotPrepared bool `json:",omitempty"`
@@ -482,6 +484,7 @@ func (c *Condition) Empty() bool {
 		c.SourceCountersAtLeast == 0 &&
 		c.SourceAttachedCombatCounterpartSubtypes == [2]types.Sub{} &&
 		!c.SourceNotMonstrous &&
+		!c.SourceIsUntapped &&
 		!c.SourceNotPrepared &&
 		!c.SourceBestowed &&
 		!c.SourceBlitzed &&

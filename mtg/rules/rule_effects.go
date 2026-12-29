@@ -1287,8 +1287,7 @@ func ruleEffectLimitsBlockerToCreaturesWith(g *game.Game, blocker, attacker *gam
 	return false
 }
 
-func ruleEffectPreventsUntap(g *game.Game, permanent *game.Permanent) bool {
-	effects := activeRuleEffects(g)
+func ruleEffectPreventsOwnStepUntap(g *game.Game, effects []game.RuleEffect, permanent *game.Permanent) bool {
 	for i := range effects {
 		effect := &effects[i]
 		if effect.Kind != game.RuleEffectDoesntUntap || !ruleEffectMatchesPermanent(g, effect, permanent) {

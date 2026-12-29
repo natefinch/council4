@@ -2036,6 +2036,11 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 		if effect.CastLimitPerTurn < 1 {
 			v.add(faceName, appendPath(path, "CastLimitPerTurn"), CardDefIssueInvalidRuleEffect, "cast limit must allow at least one spell each turn")
 		}
+	case RuleEffectUntapLimit:
+		if effect.UntapLimit < 1 {
+			v.add(faceName, appendPath(path, "UntapLimit"), CardDefIssueInvalidRuleEffect, "untap limit must be positive")
+		}
+		v.validateSelection(faceName, appendPath(path, "AffectedSelection"), effect.AffectedSelection)
 	case RuleEffectAttackTax:
 		v.validateAttackTaxRuleEffect(faceName, path, effect)
 	case RuleEffectAttackTaxPerCreature:

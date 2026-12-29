@@ -317,6 +317,9 @@ func conditionSatisfied(g *game.Game, ctx conditionContext, condition opt.V[game
 	if cond.SourceAttachedCombatCounterpartSubtypes != [2]types.Sub{} {
 		matches = matches && sourceAttachedCombatCounterpartMatches(g, ctx.source, cond.SourceAttachedCombatCounterpartSubtypes)
 	}
+	if cond.SourceIsUntapped {
+		matches = matches && ctx.source != nil && !ctx.source.Tapped
+	}
 	if cond.SourceNotMonstrous {
 		matches = matches && ctx.source != nil && !ctx.source.Monstrous
 	}

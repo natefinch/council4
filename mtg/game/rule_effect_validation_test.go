@@ -97,6 +97,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 		RuleEffectCanBeBlockedAsThoughNoIslandwalk,
 		RuleEffectGrantSpellAlternativeManaCost,
 		RuleEffectCanBeBlockedAsThoughNoSwampwalk,
+		RuleEffectUntapLimit,
 	}
 	for _, kind := range valid {
 		if !kind.Valid() {
@@ -107,7 +108,7 @@ func TestRuleEffectKindValid(t *testing.T) {
 	invalid := []RuleEffectKind{
 		RuleEffectNone,
 		-1,
-		RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
+		RuleEffectUntapLimit + 1,
 		RuleEffectKind(1 << 20),
 	}
 	for _, kind := range invalid {
@@ -126,7 +127,7 @@ func TestValidateApplyRulePlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
+		"future":       RuleEffectUntapLimit + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -150,7 +151,7 @@ func TestValidateCardDefPlayFromZone(t *testing.T) {
 	}
 
 	for name, kind := range map[string]RuleEffectKind{
-		"future":       RuleEffectCanBeBlockedAsThoughNoSwampwalk + 1,
+		"future":       RuleEffectUntapLimit + 1,
 		"out of range": RuleEffectKind(1 << 20),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -435,6 +436,16 @@ func cardDefWithRuleEffect(effect *RuleEffect) *CardDef {
 		Name:            "Play Permission Tester",
 		StaticAbilities: []StaticAbility{{RuleEffects: []RuleEffect{*effect}}},
 	}}
+}
+
+func TestValidateUntapLimitRuleEffect(t *testing.T) {
+	for _, quantity := range []int{1, 0, -1} {
+		effect := RuleEffect{Kind: RuleEffectUntapLimit, UntapLimit: quantity, PermanentTypes: []types.Card{types.Artifact}}
+		issues := ValidateCardDef(cardDefWithRuleEffect(&effect))
+		if got, want := hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect), quantity < 1; got != want {
+			t.Errorf("limit %d: issues = %+v, want invalid rule effect = %v", quantity, issues, want)
+		}
+	}
 }
 
 func TestValidateGrantSpellKeywordRuleEffect(t *testing.T) {
