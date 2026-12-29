@@ -1495,6 +1495,31 @@ func TestValidateCardDefSacrificeAttackTaxRuleEffect(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefPhyrexianAttackTaxRuleEffect(t *testing.T) {
+	valid := RuleEffect{
+		Kind: RuleEffectAttackTaxPerCreature, AffectedPlayer: PlayerYou,
+		AttackTaxIncludesPlaneswalkers: true, AttackTaxPhyrexianColor: mana.W,
+	}
+	if issues := ValidateCardDef(cardDefWithRuleEffect(&valid)); len(issues) != 0 {
+		t.Fatalf("valid Phyrexian tax rejected: %+v", issues)
+	}
+	for name, invalidate := range map[string]func(*RuleEffect){
+		"multiple costs": func(e *RuleEffect) { e.AttackTaxGeneric = 1 },
+		"colorless":      func(e *RuleEffect) { e.AttackTaxPhyrexianColor = mana.C },
+		"other kind": func(e *RuleEffect) {
+			e.Kind, e.AttackTaxGeneric = RuleEffectAttackTax, 1
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			effect := valid
+			invalidate(&effect)
+			if issues := ValidateCardDef(cardDefWithRuleEffect(&effect)); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+				t.Fatalf("malformed Phyrexian tax accepted: %+v", issues)
+			}
+		})
+	}
+}
+
 func TestValidateCardDefManaProductionMultiplierRuleEffect(t *testing.T) {
 	valid := RuleEffect{
 		Kind:                     RuleEffectManaProductionMultiplier,
