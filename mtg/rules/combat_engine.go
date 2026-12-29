@@ -676,17 +676,17 @@ func (ce combatEngine) applyAttackersWithPayment(g *game.Game, playerID game.Pla
 	if !ce.attackersLegal(g, playerID, declare) {
 		return 0, false
 	}
-	// For a sacrifice tax, tap before locking and paying the tax: a chosen
-	// attacker can itself be a payment object. Keep the existing mana-only
-	// route's timing when no sacrifice tax is in play.
-	earlyTaps := sacrificeAttackTaxTaps(g, declare.Attackers)
+	// Tap before locking and paying sacrifice and Phyrexian taxes (CR 508.1f–j).
+	// A chosen attacker can itself be a payment object. Keep the legacy
+	// generic-only route's timing unchanged.
+	earlyTaps := earlyAttackTaxTaps(g, declare.Attackers)
 	before := g.Events
 	for _, attacker := range earlyTaps {
 		setPermanentTapped(g, attacker, true)
 	}
 	afterTaps := len(g.Events)
 	if tax, ok := attackTaxCostFromState(g, declare.Attackers); ok {
-		if !ce.payAttackTax(g, playerID, declare.Attackers, tax.request(playerID, declare.Attackers), earlyTaps != nil, agents, log) {
+		if !ce.payAttackTax(g, playerID, declare.Attackers, tax, earlyTaps != nil, agents, log) {
 			reverseAttackTaxTaps(g, earlyTaps, before, afterTaps)
 			return 0, false
 		}
@@ -1034,8 +1034,14 @@ func (ce combatEngine) canPayAttackTax(g *game.Game, playerID game.PlayerID, dec
 }
 
 // payAttackTax pays the attack tax for the given attack declarations.
-func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declarations []game.AttackDeclaration, request payment.GenericRequest, afterDeclarationTaps bool, agents [game.NumPlayers]PlayerAgent, log *TurnLog) bool {
+func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declarations []game.AttackDeclaration, tax attackTax, afterDeclarationTaps bool, agents [game.NumPlayers]PlayerAgent, log *TurnLog) bool {
 	present := func(g *game.Game) bool {
+		// After declaration taps, a Phyrexian tax's mana abilities may
+		// consume a chosen creature. CR 508.1k checks who is still around
+		// after paying; losing a creature doesn't undo the declaration.
+		if len(tax.phyrexian) > 0 {
+			return true
+		}
 		for _, declaration := range declarations {
 			attacker, ok := permanentByObjectID(g, declaration.Attacker)
 			if !ok || attacker.Tapped && !afterDeclarationTaps || attacker.PhasedOut || effectiveController(g, attacker) != playerID {
@@ -1044,14 +1050,20 @@ func (ce combatEngine) payAttackTax(g *game.Game, playerID game.PlayerID, declar
 		}
 		return true
 	}
-	return ce.e.costedAction(g, playerID, costedAction{cost: genericRequestCost(request, present)}, agents, log) == actionApplied
+	return ce.e.costedAction(g, playerID, costedAction{cost: genericRequestCost(tax.request(playerID, declarations), present)}, agents, log) == actionApplied
 }
 
-// Nil means the mana-only route; a non-nil empty slice means all chosen
+// Nil means the legacy generic-only route; a non-nil empty slice means all chosen
 // creatures already skipped tapping under vigilance.
-func sacrificeAttackTaxTaps(g *game.Game, declarations []game.AttackDeclaration) []*game.Permanent {
+func earlyAttackTaxTaps(g *game.Game, declarations []game.AttackDeclaration) []*game.Permanent {
 	if len(declarations) == 0 || !slices.ContainsFunc(activeRuleEffects(g), func(effect game.RuleEffect) bool {
-		return effect.Kind == game.RuleEffectAttackTaxPerCreature && effect.AttackTaxSacrificeType != ""
+		if effect.Kind != game.RuleEffectAttackTaxPerCreature {
+			return false
+		}
+		return effect.AttackTaxSacrificeType != "" ||
+			effect.AttackTaxPhyrexianColor != "" && slices.ContainsFunc(declarations, func(declaration game.AttackDeclaration) bool {
+				return ruleEffectPerCreatureAttackTaxApplies(g, &effect, declaration)
+			})
 	}) {
 		return nil
 	}
@@ -1067,7 +1079,7 @@ func sacrificeAttackTaxTaps(g *game.Game, declarations []game.AttackDeclaration)
 // attackTaxPreview makes affordability pure while letting the planner see
 // the state after the turn-based taps of CR 508.1f.
 func attackTaxPreview(g *game.Game, declarations []game.AttackDeclaration) *game.Game {
-	taps := sacrificeAttackTaxTaps(g, declarations)
+	taps := earlyAttackTaxTaps(g, declarations)
 	if len(taps) == 0 {
 		return g
 	}
@@ -1101,15 +1113,21 @@ func reverseAttackTaxTaps(g *game.Game, taps []*game.Permanent, before []game.Ev
 
 type attackTax struct {
 	generic    int
+	phyrexian  cost.Mana
 	sacrifices []cost.Additional
 }
 
 func (t attackTax) request(player game.PlayerID, declarations []game.AttackDeclaration) payment.GenericRequest {
-	request := payment.GenericRequest{
-		PlayerID: player, Exclude: attackingPermanentExclusions(declarations), AdditionalCosts: t.sacrifices,
+	request := payment.GenericRequest{PlayerID: player, AdditionalCosts: t.sacrifices}
+	if len(t.phyrexian) == 0 {
+		request.Exclude = attackingPermanentExclusions(declarations)
 	}
+	manaCost := slices.Clone(t.phyrexian)
 	if t.generic > 0 {
-		request.Cost = &cost.Mana{cost.O(t.generic)}
+		manaCost = append(manaCost, cost.O(t.generic))
+	}
+	if len(manaCost) > 0 {
+		request.Cost = &manaCost
 	}
 	return request
 }
@@ -1145,16 +1163,21 @@ func attackTaxCostFromState(g *game.Game, declarations []game.AttackDeclaration)
 		if matching == 0 {
 			continue
 		}
-		if cardType := effect.AttackTaxSacrificeType; cardType != "" {
+		switch {
+		case effect.AttackTaxSacrificeType != "":
 			tax.sacrifices = append(tax.sacrifices, cost.Additional{
 				Kind: cost.AdditionalSacrifice, Amount: matching,
-				MatchPermanentType: true, PermanentType: cardType,
+				MatchPermanentType: true, PermanentType: effect.AttackTaxSacrificeType,
 			})
-		} else {
+		case effect.AttackTaxPhyrexianColor != "":
+			for range matching {
+				tax.phyrexian = append(tax.phyrexian, cost.PhyrexianMana(effect.AttackTaxPhyrexianColor))
+			}
+		default:
 			tax.generic += matching * perCreatureAttackTaxAmount(g, effect)
 		}
 	}
-	return tax, tax.generic > 0 || len(tax.sacrifices) != 0
+	return tax, tax.generic > 0 || len(tax.phyrexian) != 0 || len(tax.sacrifices) != 0
 }
 
 func ruleEffectAttackTaxApplies(effect *game.RuleEffect, declaration game.AttackDeclaration) bool {

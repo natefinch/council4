@@ -1885,6 +1885,9 @@ func (v *cardDefValidator) validateRuleEffect(faceName, path string, effect *Rul
 	if effect.AttackTaxSacrificeType != "" && effect.Kind != RuleEffectAttackTaxPerCreature {
 		v.add(faceName, appendPath(path, "AttackTaxSacrificeType"), CardDefIssueInvalidRuleEffect, "only per-creature attack taxes can charge a sacrifice")
 	}
+	if effect.AttackTaxPhyrexianColor != "" && effect.Kind != RuleEffectAttackTaxPerCreature {
+		v.add(faceName, appendPath(path, "AttackTaxPhyrexianColor"), CardDefIssueInvalidRuleEffect, "only per-creature attack taxes can charge Phyrexian mana")
+	}
 	if effect.RequiredBlockAttackerRef.Exists || effect.RequiredBlockAttacker != 0 {
 		v.add(faceName, appendPath(path, "RequiredBlockAttackerRef"), CardDefIssueInvalidRuleEffect, "a directed block requirement must be created by an ApplyRule instruction")
 	}
@@ -2395,6 +2398,12 @@ func (v *cardDefValidator) validatePerCreatureAttackTaxRuleEffect(faceName, path
 	}
 	if effect.AttackTaxScaledAmount != AggregateNone {
 		sources++
+	}
+	if effect.AttackTaxPhyrexianColor != "" {
+		sources++
+		if !manaColorValid(effect.AttackTaxPhyrexianColor) {
+			v.add(faceName, appendPath(path, "AttackTaxPhyrexianColor"), CardDefIssueInvalidRuleEffect, "Phyrexian attack tax must name a mana color")
+		}
 	}
 	if effect.AttackTaxSacrificeType != "" {
 		sources++

@@ -493,6 +493,8 @@ const (
 	// cost is set:
 	//   - AttackTaxGeneric, a fixed generic value ("... pays {1} for each of those
 	//     creatures.", Baird, Archon of Absolution);
+	//   - AttackTaxPhyrexianColor, one symbol of that color ("... pays {W/P}
+	//     for each of those creatures.", Norn's Annex);
 	//   - CardSelection, the number of permanents the controller controls matching
 	//     it ("... where X is the number of enchantments you control.", Sphere of
 	//     Safety);
@@ -925,8 +927,8 @@ func (k RuleEffectKind) Valid() bool {
 	}
 }
 
-// manaColorValid reports whether c is one of the five real colors of mana
-// (colorless is rejected), backing RuleEffectPayLifeForColoredMana validation.
+// manaColorValid reports whether c is one of the five colors of mana
+// (colorless is rejected).
 func manaColorValid(c mana.Color) bool {
 	switch c {
 	case mana.W, mana.U, mana.B, mana.R, mana.G:
@@ -1312,6 +1314,11 @@ type RuleEffect struct {
 	// amount is the fixed AttackTaxGeneric or the CardSelection permanent count,
 	// and is unused for every other kind.
 	AttackTaxScaledAmount AggregateKind
+
+	// AttackTaxPhyrexianColor charges one Phyrexian symbol per matching
+	// attacker, payable with one mana of this color or 2 life. It is an
+	// alternative to the other per-attacker cost declarations on this effect.
+	AttackTaxPhyrexianColor mana.Color `json:",omitempty"`
 
 	// AttackTaxSacrificeType makes a RuleEffectAttackTaxPerCreature cost one
 	// permanent of this type, chosen from those controlled by the attacking
