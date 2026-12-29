@@ -39,6 +39,10 @@ type stateQueries interface {
 	// CanPayLife reports whether the player may currently pay life.
 	CanPayLife(playerID game.PlayerID) bool
 
+	// CanHaveOpponentsGainLife reports whether all remaining opponents can
+	// gain life, before any replacement effects are applied.
+	CanHaveOpponentsGainLife(playerID game.PlayerID) bool
+
 	// PayLifeForManaColor reports whether an active rule effect lets the player
 	// pay 2 life rather than a mana of color c for each such colored symbol in a
 	// cost ("For each {B} in a cost, you may pay 2 life rather than pay that
@@ -281,6 +285,9 @@ type stateMutations interface {
 	// LoseLife applies life loss to a player, including any applicable
 	// replacement effects.
 	LoseLife(playerID game.PlayerID, amount int)
+
+	// HaveOpponentsGainLife applies one simultaneous life-gain payment.
+	HaveOpponentsGainLife(playerID game.PlayerID, amount int)
 
 	// SetPlayerEnergyCounters sets a player's energy counter total.
 	SetPlayerEnergyCounters(playerID game.PlayerID, amount int) bool

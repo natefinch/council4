@@ -258,6 +258,8 @@ func (fakePaymentState) Player(playerID game.PlayerID) (*game.Player, bool) {
 
 func (fakePaymentState) CanPayLife(game.PlayerID) bool { return true }
 
+func (fakePaymentState) CanHaveOpponentsGainLife(game.PlayerID) bool { return true }
+
 func (fakePaymentState) PayLifeForManaColor(game.PlayerID, mana.Color) bool { return false }
 func (fakePaymentState) ManaProductionMultiplier(game.PlayerID) int         { return 1 }
 func (fakePaymentState) ActivateAbilitiesAsThoughHaste(game.PlayerID) bool  { return false }
@@ -365,6 +367,7 @@ func (fakePaymentState) RemoveCounters(game.PlayerID, *game.Permanent, counter.K
 	return false
 }
 func (fakePaymentState) LoseLife(game.PlayerID, int)                              {}
+func (fakePaymentState) HaveOpponentsGainLife(game.PlayerID, int)                 {}
 func (fakePaymentState) SetPlayerEnergyCounters(game.PlayerID, int) bool          { return true }
 func (fakePaymentState) ExileForDelve(game.PlayerID, id.ID) bool                  { return false }
 func (fakePaymentState) EmitCardReveal(game.PlayerID, id.ID, id.ID, zone.Type)    {}

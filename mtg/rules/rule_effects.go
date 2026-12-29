@@ -738,8 +738,7 @@ func gainLife(g *game.Game, playerID game.PlayerID, amount int) int {
 }
 
 func prepareLifeGain(g *game.Game, playerID game.PlayerID, amount int) int {
-	if amount <= 0 || !canGainLife(g, playerID) ||
-		playerRuleEffectActive(g, playerID, game.RuleEffectLifeTotalCantChange) {
+	if amount <= 0 || !canIncreaseLifeTotal(g, playerID) {
 		return 0
 	}
 	amount = replacementLifeGainAmount(g, playerID, amount)
@@ -751,6 +750,10 @@ func prepareLifeGain(g *game.Game, playerID game.PlayerID, amount int) int {
 		return 0
 	}
 	return amount
+}
+
+func canIncreaseLifeTotal(g *game.Game, playerID game.PlayerID) bool {
+	return canGainLife(g, playerID) && !playerRuleEffectActive(g, playerID, game.RuleEffectLifeTotalCantChange)
 }
 
 func commitLifeGain(g *game.Game, playerID game.PlayerID, amount int, simultaneousID id.ID) game.Event {

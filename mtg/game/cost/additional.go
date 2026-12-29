@@ -83,6 +83,9 @@ const (
 	// AdditionalPutCounterOnPermanent puts Amount counters of CounterKind on
 	// one matching permanent the payer controls. The choice is not a target.
 	AdditionalPutCounterOnPermanent
+	// AdditionalOpponentsGainLife has each other player gain Amount life
+	// simultaneously as payment, without targeting any of them.
+	AdditionalOpponentsGainLife
 )
 
 // Additional describes a typed non-mana cost printed on a spell, ability, or
