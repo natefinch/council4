@@ -232,28 +232,7 @@ func (e *Engine) beginningPhase(g *game.Game, agents [game.NumPlayers]PlayerAgen
 	// Only the turn's own beginning phase starts that continuous control; an
 	// additional beginning phase leaves summoning sickness unchanged.
 	observeBattlefieldControl(g)
-	exerted := consumeExertions(g, g.Turn.ActivePlayer)
-	for _, permanent := range g.Battlefield {
-		if !activeBattlefieldPermanent(permanent) ||
-			effectiveController(g, permanent) != g.Turn.ActivePlayer {
-			continue
-		}
-		if turnStart {
-			permanent.SummoningSick = false
-		}
-		if permanent.SkipsNextUntap {
-			permanent.SkipsNextUntap = false
-			continue
-		}
-		if exerted[permanent] {
-			continue
-		}
-		if ruleEffectPreventsUntap(g, permanent) {
-			continue
-		}
-		setPermanentTapped(g, permanent, false)
-	}
-	untapDuringOtherPlayersUntapStep(g, exerted)
+	e.untapStep(g, agents, log, turnStart)
 	completeTurnBoundary(g)
 
 	e.runUpkeepStep(g, agents, log)
@@ -326,52 +305,6 @@ func (e *Engine) runUpkeepStep(g *game.Game, agents [game.NumPlayers]PlayerAgent
 	// CR 500.5: "until the end of your next upkeep" effects end as this step ends.
 	expireEndOfUpkeepDurations(g)
 	completeTurnBoundary(g)
-}
-
-// untapDuringOtherPlayersUntapStep grants the extra untap that Seedborn
-// Muse-style static abilities give during every other player's untap step.
-// Because the active player's permanents have already untapped, it untaps only
-// the permanents of controllers other than the active player whose static
-// RuleEffectUntapDuringOtherPlayersUntapStep applies. Summoning sickness is not
-// cleared (that is tied to the controller's own turn) and a skipped next untap
-// is not consumed (it is spent only on the controller's own untap step). A
-// permanent the active player exerted won't untap during this untap step even
-// though another player controls it now (CR 701.43a).
-func untapDuringOtherPlayersUntapStep(g *game.Game, exerted map[*game.Permanent]bool) {
-	effects := activeRuleEffects(g)
-	seen := make(map[*game.Permanent]bool)
-	for i := range effects {
-		effect := &effects[i]
-		if effect.Kind != game.RuleEffectUntapDuringOtherPlayersUntapStep ||
-			effect.Controller == g.Turn.ActivePlayer {
-			continue
-		}
-		if effect.AffectedSource {
-			if permanent, ok := permanentByObjectID(g, effect.AffectedObjectID); ok && !seen[permanent] && !exerted[permanent] {
-				seen[permanent] = true
-				untapForOtherPlayersStep(g, permanent)
-			}
-			continue
-		}
-		for _, permanent := range g.Battlefield {
-			if !activeBattlefieldPermanent(permanent) ||
-				!ruleEffectMatchesPermanent(g, effect, permanent) || seen[permanent] || exerted[permanent] {
-				continue
-			}
-			seen[permanent] = true
-			untapForOtherPlayersStep(g, permanent)
-		}
-	}
-}
-
-// untapForOtherPlayersStep untaps one permanent during another player's untap
-// step, honoring the same untap prohibitions and stun-counter replacement the
-// active player's own untap applies.
-func untapForOtherPlayersStep(g *game.Game, permanent *game.Permanent) {
-	if ruleEffectPreventsUntap(g, permanent) {
-		return
-	}
-	setPermanentTapped(g, permanent, false)
 }
 
 func (e *Engine) runMainPhase(g *game.Game, agents [game.NumPlayers]PlayerAgent, phase game.Phase, log *TurnLog) {

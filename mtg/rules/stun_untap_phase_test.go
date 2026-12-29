@@ -90,7 +90,9 @@ func TestStunUntapStepRestrictionsPrecedeReplacement(t *testing.T) {
 				g.Turn.PriorityPlayer = active
 				addCardToLibrary(g, active, &game.CardDef{CardFace: game.CardFace{Name: "Draw"}})
 				NewEngine(nil).runBeginningPhase(g, [game.NumPlayers]PlayerAgent{}, &TurnLog{})
-				attempted := (restriction == "exerted" && otherStep) || (restriction == "phased-out" && !otherStep)
+				// An own-step prohibition (including a skipped next untap)
+				// does not block the granted attempt in someone else's step.
+				attempted := (restriction != "phased-out" && otherStep) || (restriction == "phased-out" && !otherStep)
 				wantStun := 2
 				if attempted {
 					wantStun = 1
@@ -107,7 +109,7 @@ func TestStunUntapStepRestrictionsPrecedeReplacement(t *testing.T) {
 					NewEngine(nil).resolveInstructionWithChoices(g, obj, &game.Instruction{
 						Primitive: game.Untap{Object: game.TargetPermanentReference(0)},
 					}, [game.NumPlayers]PlayerAgent{}, &TurnLog{})
-					if !target.Tapped || target.Counters.Get(counter.Stun) != 1 {
+					if !target.Tapped || target.Counters.Get(counter.Stun) != wantStun-1 {
 						t.Fatal("step-only restriction incorrectly blocked ability-based stun replacement")
 					}
 				}

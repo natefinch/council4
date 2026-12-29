@@ -242,6 +242,8 @@ const (
 	// Emblem), optionally narrowed to AffectedCardID for a targeted grant.
 	// RestrictedDuringControllerTurn scopes the grant to the controller's turn.
 	RuleEffectGrantGraveyardCardKeyword
+	// RuleEffectDoesntUntap prevents matching permanents from untapping in
+	// their controllers' own untap steps, not in another player's untap step.
 	RuleEffectDoesntUntap
 	RuleEffectCantBeBlockedByMoreThanOne
 	// RuleEffectNoMaximumHandSize removes the maximum hand size of the affected
@@ -828,6 +830,9 @@ const (
 	// checking whether affected creatures can be blocked (Quagmire). It does
 	// not remove the ability or change any other blocking restriction.
 	RuleEffectCanBeBlockedAsThoughNoSwampwalk
+	// RuleEffectUntapLimit caps how many matching permanents the active player
+	// can untap as a turn-based action in their own untap step (CR 502.3).
+	RuleEffectUntapLimit
 )
 
 // Valid reports whether k identifies a supported rule effect.
@@ -845,6 +850,7 @@ func (k RuleEffectKind) Valid() bool {
 		RuleEffectGrantHandCardAbility,
 		RuleEffectGrantGraveyardCardKeyword,
 		RuleEffectDoesntUntap,
+		RuleEffectUntapLimit,
 		RuleEffectCantBeBlockedByMoreThanOne,
 		RuleEffectNoMaximumHandSize,
 		RuleEffectCantBeBlockedByCreaturesWith,
@@ -1246,6 +1252,11 @@ type RuleEffect struct {
 	// currently holds the monarch designation, and is prohibited from untapping
 	// otherwise. It is false for every other kind.
 	UntapUnlessControllerIsMonarch bool
+
+	// UntapLimit is the positive cap for RuleEffectUntapLimit. PermanentTypes,
+	// AffectedSelection and AffectedController filter the permanents it counts;
+	// without filters, it counts all the active player's permanents.
+	UntapLimit int `json:",omitempty"`
 
 	// AdditionalBlockCount is the number of extra creatures a
 	// RuleEffectCanBlockAdditional lets the affected creature block, beyond the
