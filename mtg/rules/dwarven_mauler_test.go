@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
 	"github.com/natefinch/council4/mtg/game/cost"
@@ -15,7 +16,7 @@ import (
 // pinned corpus 6da9ced0e19bd384771ab8f14051cc45a8dc90302082b875fa6e039d2399a1b4,
 // printing bd0f0415-43af-4f5d-8999-853c5d42780d (HOB 95).
 // https://api.scryfall.com/cards/bd0f0415-43af-4f5d-8999-853c5d42780d
-// confirmed {R}, Creature — Dwarf Warrior, 2/1 and its static ability
+// retrieved 2026-12-29, confirmed {R}, Creature — Dwarf Warrior, 2/1 and its static ability
 // reducing its controller's Equip activation costs by {2} only when they
 // target this permanent. The printing's rulings endpoint
 // https://api.scryfall.com/cards/bd0f0415-43af-4f5d-8999-853c5d42780d/rulings
@@ -24,69 +25,73 @@ import (
 // Official Magic Comprehensive Rules, effective November 6, 2026:
 // https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
 // (linked from https://magic.wizards.com/en/rules). Read CR 113.6 (a creature's
-// static ability normally functions on the battlefield); 601.2c and 601.2f
-// (targets are chosen before total cost is determined and locked in); 602.2,
-// 602.2a-b (activating an ability follows the spell-announcement process and
-// uses its activation cost); 118.7 and 118.7a-b (cost reductions and their
-// application to generic mana); 400.7 (a permanent is a distinct object); and
-// 702.6a,c,d (Equip is sorcery-speed, and each ability has its own target
-// restriction). The {2} reduction applies only when the chosen Equip target
-// is this exact Dwarven Mauler.
+// static ability normally functions on the battlefield); 201.5 (self-reference
+// identifies just that object, not other objects with the same name); 601.2c
+// and 601.2f (targets are announced before total cost determination and the
+// cost is locked); 602.2 and 602.2a-b (activating an ability follows the
+// announcement process and uses its activation cost); 118.7 and 118.7a-b
+// (cost reductions and their application to generic mana); and 702.6a,c,d
+// (Equip targets a creature its controller controls, is sorcery-speed and
+// each Equip ability retains its own target restriction). Therefore the {2}
+// reduction applies only to Equip activations by this creature's controller
+// whose chosen target is this exact Dwarven Mauler.
 func TestDwarvenMaulerTargetGatedEquipCostReduction(t *testing.T) {
-	t.Run("targeting_mauler_reduces_cost_and_attaches", func(t *testing.T) {
-		g, engine, mauler, equipment, _ := dwarvenMaulerEquipScenario(t)
-		activate := action.ActivateAbility(
-			equipment.ObjectID, 0, []game.Target{game.PermanentTarget(mauler.ObjectID)}, 0,
-		)
-		if !engine.applyAction(g, game.Player1, activate) {
-			t.Fatal("Equip targeting Dwarven Mauler was not activatable for {1}")
-		}
-		if got := g.Players[game.Player1].ManaPool.Total(); got != 2 {
-			t.Fatalf("mana left after reduced Equip activation = %d, want 2", got)
-		}
-		engine.resolveTopOfStack(g, nil)
-		if !equipment.AttachedTo.Exists || equipment.AttachedTo.Val != mauler.ObjectID {
-			t.Fatalf("equipment attached to %v, want Dwarven Mauler %v", equipment.AttachedTo, mauler.ObjectID)
-		}
-	})
+	t.Run("Dwarven_Mauler", func(t *testing.T) {
+		t.Run("targeting_mauler_reduces_cost_and_attaches", func(t *testing.T) {
+			g, engine, mauler, equipment, _ := dwarvenMaulerEquipScenario(t)
+			activate := action.ActivateAbility(
+				equipment.ObjectID, 0, []game.Target{game.PermanentTarget(mauler.ObjectID)}, 0,
+			)
+			if !engine.applyAction(g, game.Player1, activate) {
+				t.Fatal("Equip targeting Dwarven Mauler was not activatable for {1}")
+			}
+			if got := g.Players[game.Player1].ManaPool.Total(); got != 2 {
+				t.Fatalf("mana left after reduced Equip activation = %d, want 2", got)
+			}
+			engine.resolveTopOfStack(g, nil)
+			if !equipment.AttachedTo.Exists || equipment.AttachedTo.Val != mauler.ObjectID {
+				t.Fatalf("equipment attached to %v, want Dwarven Mauler %v", equipment.AttachedTo, mauler.ObjectID)
+			}
+		})
 
-	t.Run("targeting_other_creature_pays_full_cost", func(t *testing.T) {
-		g, engine, _, equipment, other := dwarvenMaulerEquipScenario(t)
-		activate := action.ActivateAbility(
-			equipment.ObjectID, 0, []game.Target{game.PermanentTarget(other.ObjectID)}, 0,
-		)
-		if !engine.applyAction(g, game.Player1, activate) {
-			t.Fatal("Equip targeting another creature was not activatable for {3}")
-		}
-		if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
-			t.Fatalf("mana left after full-price Equip activation = %d, want 0", got)
-		}
-		engine.resolveTopOfStack(g, nil)
-		if !equipment.AttachedTo.Exists || equipment.AttachedTo.Val != other.ObjectID {
-			t.Fatalf("equipment attached to %v, want other creature %v", equipment.AttachedTo, other.ObjectID)
-		}
-	})
+		t.Run("targeting_other_creature_pays_full_cost", func(t *testing.T) {
+			g, engine, _, equipment, other := dwarvenMaulerEquipScenario(t)
+			activate := action.ActivateAbility(
+				equipment.ObjectID, 0, []game.Target{game.PermanentTarget(other.ObjectID)}, 0,
+			)
+			if !engine.applyAction(g, game.Player1, activate) {
+				t.Fatal("Equip targeting another creature was not activatable for {3}")
+			}
+			if got := g.Players[game.Player1].ManaPool.Total(); got != 0 {
+				t.Fatalf("mana left after full-price Equip activation = %d, want 0", got)
+			}
+			engine.resolveTopOfStack(g, nil)
+			if !equipment.AttachedTo.Exists || equipment.AttachedTo.Val != other.ObjectID {
+				t.Fatalf("equipment attached to %v, want other creature %v", equipment.AttachedTo, other.ObjectID)
+			}
+		})
 
-	t.Run("one_mana_only_offers_and_accepts_the_discounted_target", func(t *testing.T) {
-		g, engine, mauler, equipment, other := dwarvenMaulerEquipScenario(t)
-		pool := &g.Players[game.Player1].ManaPool
-		pool.Empty()
-		pool.Add(mana.C, 1)
-		onTarget := action.ActivateAbility(equipment.ObjectID, 0, []game.Target{game.PermanentTarget(mauler.ObjectID)}, 0)
-		offTarget := action.ActivateAbility(equipment.ObjectID, 0, []game.Target{game.PermanentTarget(other.ObjectID)}, 0)
-		actions := engine.legalActions(g, game.Player1)
-		if !containsAction(actions, onTarget) || containsAction(actions, offTarget) {
-			t.Fatal("only the Equip targeting the modifier's source should be offered")
-		}
-		if !engine.announcementLegal(g, game.Player1, onTarget) || engine.announcementLegal(g, game.Player1, offTarget) {
-			t.Fatal("exact announcement validation disagrees with target-specific affordability")
-		}
-		if engine.applyAction(g, game.Player1, offTarget) || pool.Total() != 1 || !g.Stack.IsEmpty() || equipment.AttachedTo.Exists {
-			t.Fatal("unaffordable Equip was not rejected atomically")
-		}
-		if !engine.applyAction(g, game.Player1, onTarget) || pool.Total() != 0 {
-			t.Fatal("Equip targeting the source did not spend the one available mana")
-		}
+		t.Run("one_mana_only_offers_and_accepts_the_discounted_target", func(t *testing.T) {
+			g, engine, mauler, equipment, other := dwarvenMaulerEquipScenario(t)
+			pool := &g.Players[game.Player1].ManaPool
+			pool.Empty()
+			pool.Add(mana.C, 1)
+			onTarget := action.ActivateAbility(equipment.ObjectID, 0, []game.Target{game.PermanentTarget(mauler.ObjectID)}, 0)
+			offTarget := action.ActivateAbility(equipment.ObjectID, 0, []game.Target{game.PermanentTarget(other.ObjectID)}, 0)
+			actions := engine.legalActions(g, game.Player1)
+			if !containsAction(actions, onTarget) || containsAction(actions, offTarget) {
+				t.Fatal("only the Equip targeting the modifier's source should be offered")
+			}
+			if !engine.announcementLegal(g, game.Player1, onTarget) || engine.announcementLegal(g, game.Player1, offTarget) {
+				t.Fatal("exact announcement validation disagrees with target-specific affordability")
+			}
+			if engine.applyAction(g, game.Player1, offTarget) || pool.Total() != 1 || !g.Stack.IsEmpty() || equipment.AttachedTo.Exists {
+				t.Fatal("unaffordable Equip was not rejected atomically")
+			}
+			if !engine.applyAction(g, game.Player1, onTarget) || pool.Total() != 0 {
+				t.Fatal("Equip targeting the source did not spend the one available mana")
+			}
+		})
 	})
 }
 
@@ -95,26 +100,9 @@ func dwarvenMaulerEquipScenario(t *testing.T) (*game.Game, *Engine, *game.Perman
 	g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 	engine := NewEngine(nil)
 
-	maulerDef := &game.CardDef{CardFace: game.CardFace{
-		Name:      "Dwarven Mauler",
-		ManaCost:  opt.Val(cost.Mana{cost.R}),
-		Types:     []types.Card{types.Creature},
-		Subtypes:  []types.Sub{types.Dwarf, types.Warrior},
-		Power:     opt.Val(game.PT{Value: 2}),
-		Toughness: opt.Val(game.PT{Value: 1}),
-		StaticAbilities: []game.StaticAbility{{RuleEffects: []game.RuleEffect{{
-			Kind:           game.RuleEffectCostModifier,
-			AffectedPlayer: game.PlayerYou,
-			CostModifier: game.CostModifier{
-				Kind:             game.CostModifierAbility,
-				AbilityKeyword:   game.Equip,
-				GenericReduction: 2,
-				TargetsSource:    true,
-			},
-		}}}},
-	}}
-	if issues := game.ValidateCardDef(maulerDef); len(issues) != 0 {
-		t.Fatalf("target-gated Equip modifier rejected: %+v", issues)
+	maulerDef, err := cards.NewDefaultRegistry().LookupOracleID("70538676-2ffb-4cad-827e-b55e81088678")
+	if err != nil || maulerDef.Name != "Dwarven Mauler" {
+		t.Fatalf("exact Dwarven Mauler default-registry lookup = %v, %v", maulerDef, err)
 	}
 	mauler := addCombatPermanent(g, game.Player1, maulerDef)
 	equipment := addCombatPermanent(g, game.Player1, &game.CardDef{CardFace: game.CardFace{
