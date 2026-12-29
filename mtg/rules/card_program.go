@@ -140,9 +140,17 @@ func (e *Engine) resolveProgram(g *game.Game, obj *game.StackObject, mode game.M
 			AlternativeCost: obj.AlternativeCost, SneakPaid: obj.Sneaked, SneakPaidThisTurn: obj.Sneaked,
 		},
 	}
-	if source := abilitySourceLastKnownPermanent(g, obj); source != nil && source.SneakPaid {
-		ctx.source.SneakPaid = true
-		ctx.source.SneakPaidThisTurn = source.SneakPaidTurn == g.Turn.TurnNumber
+	if source := abilitySourceLastKnownPermanent(g, obj); source != nil {
+		ctx.source.MutateCount = len(source.MergedCards)
+		if ctx.source.MutateCount > 0 {
+			// A later mutation can move the card captured when the ability
+			// triggered below the top. Do not expose that component identity.
+			ctx.source.CardID = source.CardInstanceID
+		}
+		if source.SneakPaid {
+			ctx.source.SneakPaid = true
+			ctx.source.SneakPaidThisTurn = source.SneakPaidTurn == g.Turn.TurnNumber
+		}
 	}
 	if obj.HasTriggerEvent {
 		if player, known := triggeringEventPlayer(obj.TriggerEvent); known {
