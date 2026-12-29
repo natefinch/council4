@@ -4,13 +4,11 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/natefinch/council4/mtg/cards"
 	"github.com/natefinch/council4/mtg/game"
 	"github.com/natefinch/council4/mtg/game/action"
-	"github.com/natefinch/council4/mtg/game/color"
-	"github.com/natefinch/council4/mtg/game/cost"
 	"github.com/natefinch/council4/mtg/game/mana"
 	"github.com/natefinch/council4/mtg/game/types"
-	"github.com/natefinch/council4/opt"
 )
 
 // Source review: Oracle text and identities below were read from the pinned
@@ -69,8 +67,9 @@ import (
 // continuously affect the game while active), and 701.26a-b (tap/untap only
 // changes tapped permanents). These cards create ongoing rules effects that
 // cap the matching type during each player's untap step, not general untap
-// prohibitions at other times. These unregistered Engine fixtures reproduce
-// the four retained handoff plays after wiring them to RuleEffectUntapLimit.
+// prohibitions at other times. The named scenarios cast each registered card
+// for its printed cost, then run the active player's untap step and verify
+// exactly one matching permanent untaps.
 func TestUntapCapCardsThroughEngine(t *testing.T) {
 	type manaDeposit struct {
 		color  mana.Color
@@ -78,55 +77,31 @@ func TestUntapCapCardsThroughEngine(t *testing.T) {
 	}
 	tests := []struct {
 		name         string
-		def          *game.CardDef
+		oracleID     string
 		affectedType types.Card
 		payment      []manaDeposit
 	}{
 		{
 			name:         "Imi Statue",
-			def:          &game.CardDef{CardFace: game.CardFace{Name: "Imi Statue", Types: []types.Card{types.Artifact}, ManaCost: opt.Val(cost.Mana{cost.O(3)}), OracleText: "Players can't untap more than one artifact during their untap steps."}},
+			oracleID:     "1201520a-d76a-4c8a-be5c-ff37ffd2c024",
 			affectedType: types.Artifact,
 			payment:      []manaDeposit{{mana.C, 3}},
 		},
 		{
-			name: "Damping Field",
-			def: &game.CardDef{
-				ColorIdentity: color.NewIdentity(color.White),
-				CardFace: game.CardFace{
-					Name: "Damping Field", Types: []types.Card{types.Enchantment},
-					Colors: []color.Color{color.White}, ManaCost: opt.Val(cost.Mana{cost.O(2), cost.W}),
-					OracleText: "Players can't untap more than one artifact during their untap steps.",
-				},
-			},
+			name:         "Damping Field",
+			oracleID:     "6b2184ce-d6b1-411e-80ac-05a6e5993a39",
 			affectedType: types.Artifact,
 			payment:      []manaDeposit{{mana.C, 2}, {mana.W, 1}},
 		},
 		{
-			name: "Smoke",
-			def: &game.CardDef{
-				ColorIdentity: color.NewIdentity(color.Red),
-				CardFace: game.CardFace{
-					Name: "Smoke", Types: []types.Card{types.Enchantment},
-					Colors: []color.Color{color.Red}, ManaCost: opt.Val(cost.Mana{cost.R, cost.R}),
-					OracleText: "Players can't untap more than one creature during their untap steps.",
-				},
-			},
+			name:         "Smoke",
+			oracleID:     "8aa97d25-cd51-4ceb-b7eb-af64f0914a8c",
 			affectedType: types.Creature,
 			payment:      []manaDeposit{{mana.R, 2}},
 		},
 		{
-			name: "Stoic Angel",
-			def: &game.CardDef{
-				ColorIdentity: color.NewIdentity(color.Green, color.White, color.Blue),
-				CardFace: game.CardFace{
-					Name: "Stoic Angel", Types: []types.Card{types.Creature}, Subtypes: []types.Sub{types.Angel},
-					Colors:   []color.Color{color.Green, color.White, color.Blue},
-					ManaCost: opt.Val(cost.Mana{cost.O(1), cost.G, cost.W, cost.U}),
-					Power:    opt.Val(game.PT{Value: 3}), Toughness: opt.Val(game.PT{Value: 4}),
-					OracleText:      "Flying, vigilance\nPlayers can't untap more than one creature during their untap steps.",
-					StaticAbilities: []game.StaticAbility{game.FlyingStaticBody, game.VigilanceStaticBody},
-				},
-			},
+			name:         "Stoic Angel",
+			oracleID:     "b50c865b-705f-489e-9ffc-ba8060ba262f",
 			affectedType: types.Creature,
 			payment:      []manaDeposit{{mana.C, 1}, {mana.G, 1}, {mana.W, 1}, {mana.U, 1}},
 		},
@@ -137,10 +112,14 @@ func TestUntapCapCardsThroughEngine(t *testing.T) {
 			g := game.NewGame([game.NumPlayers]game.PlayerConfig{})
 			engine := NewEngine(nil)
 			setMainPhasePriority(g, game.Player2)
-			tc.def.StaticAbilities = append(tc.def.StaticAbilities, game.StaticAbility{
-				RuleEffects: []game.RuleEffect{{Kind: game.RuleEffectUntapLimit, UntapLimit: 1, PermanentTypes: []types.Card{tc.affectedType}}},
-			})
-			cardID := addCardToHand(g, game.Player2, tc.def)
+			def, err := cards.NewDefaultRegistry().LookupOracleID(tc.oracleID)
+			if err != nil {
+				t.Fatalf("default-registry lookup for %s (%s): %v", tc.name, tc.oracleID, err)
+			}
+			if def.Name != tc.name {
+				t.Fatalf("oracle %s resolved to %q, want %q", tc.oracleID, def.Name, tc.name)
+			}
+			cardID := addCardToHand(g, game.Player2, def)
 			for _, deposit := range tc.payment {
 				g.Players[game.Player2].ManaPool.Add(deposit.color, deposit.amount)
 			}
