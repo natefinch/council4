@@ -73,21 +73,21 @@ func TestSpellCostModifierMatchesTargets(t *testing.T) {
 	sourceID := id.ID(7)
 	modifier := game.CostModifier{Kind: game.CostModifierSpell, TargetsSource: true}
 
-	if !spellCostModifierMatchesTargets(modifier, sourceID, []game.Target{game.PermanentTarget(sourceID)}) {
+	if !costModifierMatchesTargets(modifier, sourceID, []game.Target{game.PermanentTarget(sourceID)}) {
 		t.Fatal("targets-source modifier rejected a spell targeting the source")
 	}
-	if spellCostModifierMatchesTargets(modifier, sourceID, []game.Target{game.PermanentTarget(sourceID + 1)}) {
+	if costModifierMatchesTargets(modifier, sourceID, []game.Target{game.PermanentTarget(sourceID + 1)}) {
 		t.Fatal("targets-source modifier matched a spell targeting another permanent")
 	}
-	if spellCostModifierMatchesTargets(modifier, sourceID, nil) {
+	if costModifierMatchesTargets(modifier, sourceID, nil) {
 		t.Fatal("targets-source modifier matched a spell with no targets")
 	}
-	if spellCostModifierMatchesTargets(modifier, 0, []game.Target{game.PermanentTarget(sourceID)}) {
+	if costModifierMatchesTargets(modifier, 0, []game.Target{game.PermanentTarget(sourceID)}) {
 		t.Fatal("targets-source modifier matched with no source object id")
 	}
 
 	unfiltered := game.CostModifier{Kind: game.CostModifierSpell}
-	if !spellCostModifierMatchesTargets(unfiltered, 0, nil) {
+	if !costModifierMatchesTargets(unfiltered, 0, nil) {
 		t.Fatal("modifier without targets-source filter rejected a spell")
 	}
 }

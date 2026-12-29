@@ -1507,7 +1507,7 @@ func staticCostModifiersForContext(g *game.Game, playerID game.PlayerID, card *g
 		if !spellCostModifierMatchesZone(modifier, sourceZone) {
 			continue
 		}
-		if !spellCostModifierMatchesTargets(modifier, effect.SourceObjectID, targets) {
+		if !costModifierMatchesTargets(modifier, effect.SourceObjectID, targets) {
 			continue
 		}
 		if modifier.SharedExiledCardTypeReduction > 0 {
@@ -1609,12 +1609,9 @@ func exiledLinkedCardTypes(g *game.Game, key game.LinkedObjectKey) map[types.Car
 	return distinct
 }
 
-// spellCostModifierMatchesTargets reports whether a spell cost modifier's
-// optional targets-source filter admits the spell being cast. A modifier
-// without the filter applies regardless of the spell's targets; one with the
-// filter applies only when one of the spell's chosen targets is exactly the
-// permanent (sourceObjectID) whose static ability carries the modifier.
-func spellCostModifierMatchesTargets(modifier game.CostModifier, sourceObjectID id.ID, targets []game.Target) bool {
+// costModifierMatchesTargets checks the optional relation between the chosen
+// targets of a spell or Equip ability and the object supplying the modifier.
+func costModifierMatchesTargets(modifier game.CostModifier, sourceObjectID id.ID, targets []game.Target) bool {
 	if !modifier.TargetsSource {
 		return true
 	}

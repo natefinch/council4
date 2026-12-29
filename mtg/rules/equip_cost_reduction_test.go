@@ -21,18 +21,18 @@ func TestEquipCostReductionGatedByMonarch(t *testing.T) {
 		ReductionCondition: opt.Val(game.Condition{ControllerIsMonarch: true}),
 	})
 
-	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody); manaString(got) != "{4}" {
+	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody, nil); manaString(got) != "{4}" {
 		t.Fatalf("equip cost while not monarch = %q, want {4}", manaString(got))
 	}
 
 	g.Players[game.Player1].IsMonarch = true
-	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody); manaString(got) != "{1}" {
+	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody, nil); manaString(got) != "{1}" {
 		t.Fatalf("equip cost while monarch = %q, want {1}", manaString(got))
 	}
 
 	g.Players[game.Player1].IsMonarch = false
 	g.Players[game.Player2].IsMonarch = true
-	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody); manaString(got) != "{4}" {
+	if got := effectiveActivatedAbilityCost(g, game.Player1, nil, &equipBody, nil); manaString(got) != "{4}" {
 		t.Fatalf("equip cost while opponent is monarch = %q, want {4}", manaString(got))
 	}
 }

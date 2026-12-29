@@ -630,7 +630,9 @@ func (e *Engine) legalActivateAbilityActions(g *game.Game, playerID game.PlayerI
 				continue
 			}
 			if body, ok := ability.(*game.ActivatedAbility); ok {
-				effectiveCost := effectiveActivatedAbilityCost(g, playerID, permanent, body)
+				// This pre-target preview only discovers X. Each candidate's
+				// actual cost is determined with its chosen targets below.
+				effectiveCost := effectiveActivatedAbilityCost(g, playerID, permanent, body, nil)
 				for _, xValue := range costedAbilityXValues(body, manaCostPtr(effectiveCost)) {
 					for _, modes := range modeChoicesForBody(body) {
 						targetResult := targetChoicesForBodyFromSourceObjectWithModes(g, playerID, card, permanent.ObjectID, game.Event{}, body, modes, xValue)
