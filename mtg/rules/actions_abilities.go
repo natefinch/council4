@@ -308,7 +308,7 @@ func ninjutsuActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, body
 	}
 	return abilityRequestCost(payment.AbilityRequest{
 		PlayerID: playerID, SourceCardID: cardID, SourceZone: zone.Hand, ManaCost: body.ManaCost,
-		CostModifiers:   activatedAbilityCostModifiers(g, playerID, card, body),
+		CostModifiers:   activatedAbilityCostModifiers(g, playerID, card, body, nil),
 		AdditionalCosts: abilityAdditionalCosts(body.AdditionalCosts),
 	}, cardSource(cardSourcePresent(handActivatedAbilitySource, playerID, cardID, abilityIndex)))
 }

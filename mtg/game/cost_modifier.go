@@ -178,15 +178,11 @@ type CostModifier struct {
 	// impose no zone filter.
 	SourceZones []zone.Type
 
-	// TargetsSource constrains a spell cost modifier to spells that target the
-	// permanent whose static ability carries the modifier ("Spells your
-	// opponents cast that target this creature cost {2} more to cast.", Boreal
-	// Elemental; "Spells you cast that target this creature cost {2} less to
-	// cast.", Elderwood Scion). The rules layer applies the modifier only when
-	// one of the casting spell's chosen targets is exactly the source
-	// permanent. It is meaningful only on a CostModifierSpell and combines with
-	// the affected-player caster filter (PlayerOpponent for the defensive tax,
-	// PlayerYou for the controller's discount).
+	// TargetsSource limits a rule effect's cost modifier to spells or Equip
+	// activations that target the permanent supplying the effect (Boreal
+	// Elemental, Elderwood Scion, Dwarven Mauler). It compares battlefield
+	// object identity, not card identity, and combines with the rule effect's
+	// AffectedPlayer filter. An ability modifier must name the Equip keyword.
 	TargetsSource bool
 
 	// SharedExiledCardTypeReduction, when positive on a CostModifierSpell,

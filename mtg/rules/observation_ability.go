@@ -121,6 +121,6 @@ func (o PlayerObservation) RepeatedFreeActivation(act action.Action) bool {
 	if !ok || len(game.BodyAdditionalCosts(activated)) != 0 {
 		return false
 	}
-	manaCost := manaCostPtr(effectiveActivatedAbilityCost(o.g, o.Player, permanent, activated))
+	manaCost := manaCostPtr(effectiveActivatedAbilityCost(o.g, o.Player, permanent, activated, payload.Targets))
 	return manaCost == nil || manaCost.ManaValue() == 0
 }

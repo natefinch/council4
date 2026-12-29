@@ -103,6 +103,33 @@ func TestValidateCardDefValidatesSourceAbilityCostModifiers(t *testing.T) {
 	}
 }
 
+func TestValidateCardDefRejectsUnsupportedTargetsSourceAbilityModifiers(t *testing.T) {
+	modifier := CostModifier{
+		Kind: CostModifierAbility, AbilityKeyword: Equip, GenericReduction: 2, TargetsSource: true,
+	}
+	t.Run("inline_ability_has_no_rule_effect_source", func(t *testing.T) {
+		ability := EquipActivatedAbility(cost.Mana{cost.O(3)})
+		ability.CostModifiers = []CostModifier{modifier}
+		card := &CardDef{CardFace: CardFace{
+			Name: "Inline modifier", Types: []types.Card{types.Artifact}, Subtypes: []types.Sub{types.Equipment},
+			ActivatedAbilities: []ActivatedAbility{ability},
+		}}
+		if issues := ValidateCardDef(card); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+			t.Fatalf("issues = %+v, want invalid inline ability modifier", issues)
+		}
+	})
+	t.Run("non_equip_ability_is_not_supported", func(t *testing.T) {
+		notEquip := modifier
+		notEquip.AbilityKeyword = Cycling
+		card := cardDefWithRuleEffect(&RuleEffect{
+			Kind: RuleEffectCostModifier, AffectedPlayer: PlayerYou, CostModifier: notEquip,
+		})
+		if issues := ValidateCardDef(card); !hasCardDefIssue(issues, CardDefIssueInvalidRuleEffect) {
+			t.Fatalf("issues = %+v, want invalid non-Equip modifier", issues)
+		}
+	})
+}
+
 func TestValidateCardDefValidatesDynamicSpellCostReduction(t *testing.T) {
 	t.Parallel()
 

@@ -2528,8 +2528,9 @@ func (v *cardDefValidator) validateCostModifier(faceName, path string, modifier 
 			}
 		}
 	}
-	if modifier.TargetsSource && modifier.Kind != CostModifierSpell {
-		v.add(faceName, appendPath(path, "TargetsSource"), CardDefIssueInvalidRuleEffect, "targets-source cost modifiers must be spell modifiers")
+	if modifier.TargetsSource && (sourceAbility ||
+		modifier.Kind != CostModifierSpell && (modifier.Kind != CostModifierAbility || modifier.AbilityKeyword != Equip)) {
+		v.add(faceName, appendPath(path, "TargetsSource"), CardDefIssueInvalidRuleEffect, "targets-source cost modifiers require a rule effect modifying spell or Equip costs")
 	}
 	if modifier.PerObjectReduction < 0 {
 		v.add(faceName, appendPath(path, "PerObjectReduction"), CardDefIssueInvalidRuleEffect, "per-object cost reduction cannot be negative")

@@ -15,23 +15,23 @@ import (
 	"github.com/natefinch/council4/opt"
 )
 
-func effectiveActivatedAbilityCost(g *game.Game, playerID game.PlayerID, source *game.Permanent, body *game.ActivatedAbility) opt.V[cost.Mana] {
+func effectiveActivatedAbilityCost(g *game.Game, playerID game.PlayerID, source *game.Permanent, body *game.ActivatedAbility, targets []game.Target) opt.V[cost.Mana] {
 	if body == nil {
 		return opt.V[cost.Mana]{}
 	}
-	effective := payment.EffectiveAbilityManaCost(manaCostPtr(body.ManaCost), battlefieldAbilityCostModifiers(g, playerID, source, body))
+	effective := payment.EffectiveAbilityManaCost(manaCostPtr(body.ManaCost), battlefieldAbilityCostModifiers(g, playerID, source, body, targets))
 	if effective == nil {
 		return opt.V[cost.Mana]{}
 	}
 	return opt.Val(*effective)
 }
 
-func battlefieldAbilityCostModifiers(g *game.Game, playerID game.PlayerID, source *game.Permanent, body *game.ActivatedAbility) []game.CostModifier {
+func battlefieldAbilityCostModifiers(g *game.Game, playerID game.PlayerID, source *game.Permanent, body *game.ActivatedAbility, targets []game.Target) []game.CostModifier {
 	var card *game.CardInstance
 	if source != nil {
 		card, _ = g.GetCardInstance(source.CardInstanceID)
 	}
-	modifiers := activatedAbilityCostModifiers(g, playerID, card, body)
+	modifiers := activatedAbilityCostModifiers(g, playerID, card, body, targets)
 	if !body.ReduceBySourceManaCostIfEnteredThisTurn || source == nil || !permanentEnteredThisTurn(g, source.ObjectID) {
 		return modifiers
 	}
@@ -56,27 +56,10 @@ func battlefieldAbilityCostModifiers(g *game.Game, playerID game.PlayerID, sourc
 	return append(modifiers, reduction)
 }
 
-func activatedAbilityCostModifiers(g *game.Game, playerID game.PlayerID, card *game.CardInstance, body *game.ActivatedAbility) []game.CostModifier {
-	modifiers := cyclingCostModifiers(g, playerID, card, body)
-	for _, modifier := range body.CostModifiers {
-		if !costModifierAppliesToAbility(g, modifier, playerID, card, body) {
-			continue
-		}
-		if modifier.PerObjectReduction > 0 {
-			count := countPermanentsMatchingGroup(g, nil, playerID, game.BattlefieldGroup(*modifier.CountSelection))
-			modifier.GenericReduction += count * modifier.PerObjectReduction
-			modifier.PerObjectReduction = 0
-			modifier.CountSelection = nil
-		}
-		modifiers = append(modifiers, modifier)
-	}
-	return modifiers
-}
-
-func cyclingCostModifiers(g *game.Game, playerID game.PlayerID, card *game.CardInstance, body *game.ActivatedAbility) []game.CostModifier {
+func activatedAbilityCostModifiers(g *game.Game, playerID game.PlayerID, card *game.CardInstance, body *game.ActivatedAbility, targets []game.Target) []game.CostModifier {
 	var modifiers []game.CostModifier
 	for _, modifier := range g.CostModifiers {
-		if costModifierAppliesToAbility(g, modifier, playerID, card, body) {
+		if !modifier.TargetsSource && costModifierAppliesToAbility(g, modifier, playerID, card, body) {
 			modifiers = append(modifiers, modifier)
 		}
 	}
@@ -87,9 +70,22 @@ func cyclingCostModifiers(g *game.Game, playerID game.PlayerID, card *game.CardI
 			!playerRelationMatches(effect.Controller, playerID, effect.AffectedPlayer) {
 			continue
 		}
-		if costModifierAppliesToAbility(g, effect.CostModifier, playerID, card, body) {
+		if costModifierMatchesTargets(effect.CostModifier, effect.SourceObjectID, targets) &&
+			costModifierAppliesToAbility(g, effect.CostModifier, playerID, card, body) {
 			modifiers = append(modifiers, effect.CostModifier)
 		}
+	}
+	for _, modifier := range body.CostModifiers {
+		if modifier.TargetsSource || !costModifierAppliesToAbility(g, modifier, playerID, card, body) {
+			continue
+		}
+		if modifier.PerObjectReduction > 0 {
+			count := countPermanentsMatchingGroup(g, nil, playerID, game.BattlefieldGroup(*modifier.CountSelection))
+			modifier.GenericReduction += count * modifier.PerObjectReduction
+			modifier.PerObjectReduction = 0
+			modifier.CountSelection = nil
+		}
+		modifiers = append(modifiers, modifier)
 	}
 	return modifiers
 }
@@ -569,9 +565,11 @@ func equipActivation(g *game.Game, playerID game.PlayerID, permanent *game.Perma
 	if !ok || effectiveController(g, target) != playerID || !canAttachPermanent(g, permanent, target) {
 		return activationCost{}
 	}
+	// Equip has one controller-chosen permanent target, already fixed here.
+	// Price that exact choice before the payment window can change the board.
 	return abilityRequestCost(payment.AbilityRequest{
 		PlayerID: playerID, Source: permanent, ManaCost: body.ManaCost,
-		CostModifiers:    battlefieldAbilityCostModifiers(g, playerID, permanent, body),
+		CostModifiers:    battlefieldAbilityCostModifiers(g, playerID, permanent, body, targets),
 		AdditionalCosts:  abilityAdditionalCosts(body.AdditionalCosts),
 		AlternativeCosts: body.AlternativeCosts,
 	}, permanentSource(permanent.ObjectID))
@@ -611,7 +609,7 @@ func generalActivation(g *game.Game, playerID game.PlayerID, permanent *game.Per
 		PlayerID:             playerID,
 		Source:               permanent,
 		ManaCost:             body.ManaCost,
-		CostModifiers:        battlefieldAbilityCostModifiers(g, playerID, permanent, body),
+		CostModifiers:        battlefieldAbilityCostModifiers(g, playerID, permanent, body, nil),
 		AdditionalCosts:      abilityAdditionalCosts(body.AdditionalCosts),
 		AlternativeCosts:     append([]cost.Alternative(nil), body.AlternativeCosts...),
 		XValue:               xValue,
@@ -641,7 +639,7 @@ func cyclingActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, body 
 	}
 	return abilityRequestCost(payment.AbilityRequest{
 		PlayerID: playerID, SourceCardID: cardID, SourceZone: zone.Hand,
-		ManaCost: body.ManaCost, CostModifiers: activatedAbilityCostModifiers(g, playerID, card, body),
+		ManaCost: body.ManaCost, CostModifiers: activatedAbilityCostModifiers(g, playerID, card, body, nil),
 		AdditionalCosts: abilityAdditionalCosts(body.AdditionalCosts),
 	}, cardSource(cardSourcePresent(cyclingAbilitySource, playerID, cardID, abilityIndex)))
 }
@@ -692,7 +690,7 @@ func handActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, body *ga
 		SourceCardID:     card.ID,
 		SourceZone:       zone.Hand,
 		ManaCost:         body.ManaCost,
-		CostModifiers:    activatedAbilityCostModifiers(g, playerID, card, body),
+		CostModifiers:    activatedAbilityCostModifiers(g, playerID, card, body, nil),
 		AdditionalCosts:  abilityAdditionalCosts(body.AdditionalCosts),
 		AlternativeCosts: append([]cost.Alternative(nil), body.AlternativeCosts...),
 		XValue:           xValue,
@@ -732,7 +730,7 @@ func graveyardActivation(g *game.Game, playerID game.PlayerID, cardID id.ID, bod
 		SourceCardID:     cardID,
 		SourceZone:       zone.Graveyard,
 		ManaCost:         body.ManaCost,
-		CostModifiers:    activatedAbilityCostModifiers(g, playerID, card, body),
+		CostModifiers:    activatedAbilityCostModifiers(g, playerID, card, body, nil),
 		AdditionalCosts:  abilityAdditionalCosts(body.AdditionalCosts),
 		AlternativeCosts: append([]cost.Alternative(nil), body.AlternativeCosts...),
 		XValue:           xValue,
