@@ -41,6 +41,7 @@ type additionalCostPlan struct {
 	chosenPermanents     []chosenPermanent
 	evidence             []evidencePayment
 	lifePaid             int
+	opponentLifeGains    []int // one simultaneous batch per cost component
 	energyPaid           int
 	untapSource          *game.Permanent
 	counterRemovals      []counterRemoval
@@ -426,6 +427,14 @@ func buildSelectedAdditionalCostPlan(s State, playerID game.PlayerID, costs []co
 			}
 			plan.lifePaid += amount
 			plan.paid = append(plan.paid, AdditionalCostText(additional))
+		case cost.AdditionalOpponentsGainLife:
+			if amount > 0 {
+				if !s.CanHaveOpponentsGainLife(playerID) {
+					return plan, false
+				}
+				plan.opponentLifeGains = append(plan.opponentLifeGains, amount)
+			}
+			plan.paid = append(plan.paid, AdditionalCostText(additional))
 		case cost.AdditionalEnergy:
 			player, ok := s.Player(playerID)
 			if !ok || player.EnergyCounters < plan.energyPaid+amount {
@@ -792,6 +801,8 @@ func AdditionalCostText(additional cost.Additional) string {
 		return "Discard a card"
 	case cost.AdditionalPayLife:
 		return "Pay life"
+	case cost.AdditionalOpponentsGainLife:
+		return fmt.Sprintf("Have each other player gain %d life", AdditionalCostAmount(additional))
 	case cost.AdditionalEnergy:
 		return fmt.Sprintf("Pay {E}x%d", AdditionalCostAmount(additional))
 	case cost.AdditionalReturnToHand:

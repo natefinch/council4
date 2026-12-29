@@ -138,6 +138,9 @@ func additionalCostPlanStillValid(s State, player *game.Player, plan additionalC
 	if plan.lifePaid > 0 && (player.Life < plan.lifePaid || !s.CanPayLife(player.ID)) {
 		return false
 	}
+	if len(plan.opponentLifeGains) != 0 && !s.CanHaveOpponentsGainLife(plan.player) {
+		return false
+	}
 	if plan.energyPaid > 0 && player.EnergyCounters < plan.energyPaid {
 		return false
 	}
@@ -156,6 +159,11 @@ func applyAdditionalCostPlan(s State, plan additionalCostPlan) []game.PaidCostSu
 		if !ok || player.Life < plan.lifePaid || !s.CanPayLife(plan.player) {
 			panic("additional cost plan life payment was not prevalidated before application")
 		}
+	}
+	// Pay the life-gain components before other non-mana costs can change
+	// the battlefield. CR 601.2h allows this order.
+	for _, amount := range plan.opponentLifeGains {
+		s.HaveOpponentsGainLife(plan.player, amount)
 	}
 	for _, removal := range plan.counterRemovals {
 		amount := removal.amount

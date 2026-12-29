@@ -43,6 +43,16 @@ func (s *rulesPaymentState) CanPayLife(playerID game.PlayerID) bool {
 	return !playerRuleEffectActive(s.g, playerID, game.RuleEffectLifeTotalCantChange)
 }
 
+func (s *rulesPaymentState) CanHaveOpponentsGainLife(playerID game.PlayerID) bool {
+	for i := range s.g.Players {
+		opponent := game.PlayerID(i)
+		if opponent != playerID && isPlayerAlive(s.g, opponent) && !canIncreaseLifeTotal(s.g, opponent) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *rulesPaymentState) PayLifeForManaColor(playerID game.PlayerID, c mana.Color) bool {
 	return payLifeForManaColorActive(s.g, playerID, c)
 }
@@ -469,6 +479,33 @@ func (s *rulesPaymentState) MillCards(playerID game.PlayerID, amount int) {
 func (s *rulesPaymentState) LoseLife(playerID game.PlayerID, amount int) {
 	s.assertWritable()
 	loseLife(s.g, playerID, amount)
+}
+
+func (s *rulesPaymentState) HaveOpponentsGainLife(playerID game.PlayerID, amount int) {
+	s.assertWritable()
+	// Prepare every replacement against the same game state, then commit all
+	// gains before emitting any events. A replacement may change the gain
+	// (including to zero) without making the cost unpayable (CR 118.11).
+	players := triggerAPNAPPlayers(s.g)
+	var amounts [game.NumPlayers]int
+	for _, opponent := range players {
+		if opponent != playerID && isPlayerAlive(s.g, opponent) {
+			amounts[opponent] = prepareLifeGain(s.g, opponent, amount)
+		}
+	}
+	var simultaneousID id.ID
+	var events []game.Event
+	for _, opponent := range players {
+		if amounts[opponent] > 0 {
+			if simultaneousID == 0 {
+				simultaneousID = s.g.IDGen.Next()
+			}
+			events = append(events, commitLifeGain(s.g, opponent, amounts[opponent], simultaneousID))
+		}
+	}
+	for _, event := range events {
+		emitEvent(s.g, event)
+	}
 }
 
 func (s *rulesPaymentState) SetPlayerEnergyCounters(playerID game.PlayerID, amount int) bool {
