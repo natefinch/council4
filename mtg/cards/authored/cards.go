@@ -133,7 +133,7 @@ func verifiedEntries() []cardset.Entry {
 		MosquitoGuard, Earthbrawn, WrensRunHydra, RusticClachan, BannerhideKrushok)
 	entries = append(entries, KatakiWarsWage, EnergyFlux)
 	entries = append(entries, MagusOfTheTabernacle, PendrellMists)
-	entries = append(entries, FloodedWoodlands, Reclamation)
+	entries = append(entries, FloodedWoodlands, NornsAnnex, Reclamation)
 	entries = append(entries, MinionOfTeveshSzat, ForceOfNature)
 	entries = append(entries, Sangrophage, Carnophage)
 	entries = append(entries, DefilerOfSouls, WoebringerDemon, WasitoraNekoruQueen)
