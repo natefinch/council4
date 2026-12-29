@@ -166,9 +166,15 @@ card is added only after its entire behavior and relevant scenarios are complete
   `View().Players(group)` returns living members in APNAP order.
 - `View().Permanents(group)` returns immutable current public snapshots,
   including ownership and token identity, before a later operation changes them.
+  Battlefield snapshots expose only the top card in `ZoneCards`; lower merged
+  components remain private (including when the top component is a token).
   Native bodies can use `CapturedPlayerReference` for a resolved seat; it retains
   that seat rather than substituting its controller/decision maker, and becomes
   unavailable when that player leaves.
+- `View().Source().MutateCount` is the source permanent's number of mutations
+  when the program starts resolving, using last-known information after it
+  leaves. It supplies a scalar without exposing merged component identities;
+  spells and unmerged or unavailable sources report zero.
 - `Execute(primitive)` validates the operation's target scope and dispatches
   the existing Effect Resolver. Its `Outcome` distinguishes unavailable from
   executed-but-ineffective, with copied public result snapshots. It does not
@@ -187,7 +193,8 @@ card is added only after its entire behavior and relevant scenarios are complete
   its actual destination, and its arrived card incarnations. Protected members
   remain correlated but have no arrival; an unavailable single reference is
   distinct from an available empty group. `Before.ZoneCards` uses the actual
-  pre-move versions, not LKI's predicted destination versions.
+  pre-move top-card version, not LKI's predicted destination versions; it does
+  not expose lower merged components.
   Each member's `Cards` mints placement authority for its actual still-current
   graveyard/face-up-exile arrivals. Filter by the actual `Destination`, then
   compose recorded choices and `MoveCards`; never rebuild handles from raw

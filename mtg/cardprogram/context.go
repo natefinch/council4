@@ -9,6 +9,8 @@ import (
 )
 
 // Source is immutable invocation metadata, not a pointer to a live object.
+// For a merged source permanent, CardID identifies its current or last-known
+// top card (zero for a token), not a component captured when the ability fired.
 type Source struct {
 	CardID     id.ID
 	ObjectID   id.ID
@@ -18,6 +20,12 @@ type Source struct {
 	// AlternativeCost is the declared alternative selected for the resolving
 	// spell, including copies. Zero means no declared alternative was selected.
 	AlternativeCost cost.AlternativeIndex
+	// MutateCount is the number of times this ability's source permanent has
+	// mutated, evaluated when the program begins resolving (CR 113.7a,
+	// 702.140c-d). If it has left the battlefield, use its last known count.
+	// It is zero for spells and for an unmerged or unavailable source.
+	// The scalar does not expose the identities of the merged components.
+	MutateCount int
 	// EventPlayer is a captured historical identity, even if that player left.
 	EventPlayer opt.V[game.PlayerID]
 	// EventClash is the captured clash fact of a triggered ability whose

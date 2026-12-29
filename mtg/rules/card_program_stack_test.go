@@ -31,6 +31,9 @@ func TestProgramActivatedTriggeredAndChapterResolveOnStack(t *testing.T) {
 					if info.CardID != source.CardInstanceID || info.ObjectID != source.ObjectID || info.Controller != game.Player1 {
 						t.Fatal("program source identity/controller changed")
 					}
+					if info.MutateCount != 0 {
+						t.Fatalf("unmerged ability source mutate count = %d, want 0", info.MutateCount)
+					}
 					_, err := ctx.Execute(game.Draw{Amount: game.Fixed(1), Player: game.ControllerReference()})
 					return err
 				},

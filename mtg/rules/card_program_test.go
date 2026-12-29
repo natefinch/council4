@@ -23,6 +23,9 @@ func TestAuthoredSpellMatchesLegacyLightningBolt(t *testing.T) {
 	catalog, err := cardprogram.NewCatalog([]cardprogram.Program{{
 		Reference: reference,
 		Resolve: func(ctx cardprogram.Context) error {
+			if got := ctx.View().Source().MutateCount; got != 0 {
+				t.Fatalf("spell source mutate count = %d, want 0", got)
+			}
 			_, err := ctx.Execute(originalMode.Sequence[0].Primitive)
 			return err
 		},

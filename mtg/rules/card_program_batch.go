@@ -121,7 +121,18 @@ func currentProgramSnapshot(g *game.Game, permanent *game.Permanent) game.Object
 
 func publicProgramSnapshot(snapshot game.ObjectSnapshot) game.ObjectSnapshot {
 	// These are immutable template pointers in engine snapshots, but authoring
-	// results expose copied values only. Component identities remain in ZoneCards.
+	// results expose copied values only. A battlefield permanent's top card
+	// remains identifiable, but its lower component identities are engine-private.
 	snapshot.TokenDef, snapshot.CopiableDef, snapshot.MergedCards = nil, nil, nil
+	cards := snapshot.ZoneCards
+	snapshot.ZoneCards = nil
+	if snapshot.CardID != 0 {
+		for _, card := range cards {
+			if card.CardID == snapshot.CardID {
+				snapshot.ZoneCards = []game.ZoneCardSnapshot{card}
+				break
+			}
+		}
+	}
 	return snapshot
 }
